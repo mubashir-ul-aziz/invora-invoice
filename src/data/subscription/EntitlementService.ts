@@ -1,15 +1,11 @@
-import { canAccessHistoricalCustomer, canUsePricingMethod } from '@/domain/subscription/customerAccess';
+import { canUsePricingMethod } from '@/domain/subscription/customerAccess';
 import {
   InvoiceLimitError,
   computeInvoiceUsage,
-  createdAtToMs,
   decideInvoiceCreation,
-  getInvoiceAccess,
-  type InvoiceAccess,
   type InvoiceCreationDecision,
   type InvoiceUsage,
 } from '@/domain/subscription/invoiceAccess';
-import { effectiveNow } from '@/domain/subscription/offlinePolicy';
 import { getPlanConfig, type PlanConfig, type PlanId } from '@/domain/subscription/plans';
 import type { SubscriptionSnapshot } from '@/domain/subscription/types';
 
@@ -43,7 +39,6 @@ export class EntitlementService implements InvoiceCreationGate {
   constructor(
     private readonly subscription: { getSnapshot(): SubscriptionSnapshot },
     private readonly usage: Pick<InvoiceUsageTracker, 'getUsage' | 'recordCreated'>,
-    private readonly now: () => number = Date.now,
   ) {}
 
   getPlan(): PlanId {
@@ -52,11 +47,6 @@ export class EntitlementService implements InvoiceCreationGate {
 
   getPlanConfig(): PlanConfig {
     return getPlanConfig(this.getPlan());
-  }
-
-  /** Device time, never earlier than the latest time already seen (defeats a rolled-back clock). */
-  private currentTime(): number {
-    return effectiveNow(this.now(), this.subscription.getSnapshot().clockHighWaterMs);
   }
 
   async getInvoiceUsage(): Promise<InvoiceUsage> {
@@ -86,18 +76,6 @@ export class EntitlementService implements InvoiceCreationGate {
     return () => {
       this.usageListeners.delete(listener);
     };
-  }
-
-  getInvoiceAccess(createdAt: string | number): InvoiceAccess {
-    return getInvoiceAccess(this.getPlan(), createdAtToMs(createdAt), this.currentTime());
-  }
-
-  canAccessHistoricalInvoice(createdAt: string | number): boolean {
-    return this.getInvoiceAccess(createdAt).accessible;
-  }
-
-  canAccessHistoricalCustomer(): boolean {
-    return canAccessHistoricalCustomer(this.getPlan());
   }
 
   canUsePricingMethod(pricingMethodId: string): boolean {

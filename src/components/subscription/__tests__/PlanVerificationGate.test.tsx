@@ -32,14 +32,14 @@ const HOUR = 3_600_000;
 let h: Harness;
 let nowSpy: jest.SpyInstance;
 
-async function boot() {
+async function boot(paid = true) {
   h = makeHarness(Date.now());
   nowSpy = jest.spyOn(Date, 'now').mockImplementation(() => h.clock.now);
   const tracker = new InvoiceUsageTracker(new InMemoryInvoiceRepository([]), h.cache, () => h.clock.now);
   const identity = { getOrCreateLocalUserId: async () => ({ localUserId: 'guest-1' }) };
   mockSubscriptionStore = createSubscriptionStore(
     () => h.service,
-    () => new EntitlementService(h.service, tracker, () => h.clock.now),
+    () => new EntitlementService(h.service, tracker),
     async () => true,
     () => identity as never,
   );
@@ -54,7 +54,9 @@ async function boot() {
     logRepository: backup.logRepository,
     onRestored: async () => undefined,
   });
-  h.adapter.setCustomerInfo(activeInfo('business', h.clock.now));
+  if (paid) {
+    h.adapter.setCustomerInfo(activeInfo('business', h.clock.now));
+  }
   await mockSubscriptionStore.getState().init();
   return backup;
 }
@@ -84,6 +86,17 @@ describe('PlanVerificationGate', () => {
 
     const view = await renderGate();
     expect(view.getByTestId('app-content')).toBeTruthy();
+  });
+
+  it('never blocks a Free user, however long they stay offline', async () => {
+    await boot(false);
+    h.connectivity.setOnline(false);
+    h.clock.now += 30 * VERIFICATION_MAX_AGE_MS;
+    await mockSubscriptionStore.getState().refresh();
+
+    const view = await renderGate();
+    expect(view.getByTestId('app-content')).toBeTruthy();
+    expect(view.queryByTestId('plan-verification-gate')).toBeNull();
   });
 
   it('after 24 hours offline, blocks normal use without calling the plan expired, and keeps recovery actions', async () => {

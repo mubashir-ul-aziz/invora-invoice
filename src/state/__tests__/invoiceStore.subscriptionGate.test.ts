@@ -40,7 +40,7 @@ describe('invoiceStore — subscription creation gate', () => {
   });
 
   it('blocks creation at the limit BEFORE consuming an invoice number, and saves nothing', async () => {
-    const usage = computeInvoiceUsage('free', 5, getUsagePeriod(Date.now()));
+    const usage = computeInvoiceUsage('free', 8, getUsagePeriod(Date.now()));
     const gate = {
       assertCanCreate: jest.fn().mockRejectedValue(new InvoiceLimitError(usage)),
       recordCreated: jest.fn(),

@@ -323,7 +323,8 @@ export class SubscriptionService {
       managementUrl: this.managementUrl,
       activeStore: this.activeStore,
       verification: {
-        enforced: this.adapter.isAvailable(),
+        // Only an active paid subscription needs re-verifying; Free stays fully usable offline with no time limit.
+        enforced: this.adapter.isAvailable() && subscription.isActive && isPaidPlan(subscription.plan),
         lastVerifiedAt: record.lastVerifiedAt,
         firstLaunchAt: record.firstLaunchAt,
       },

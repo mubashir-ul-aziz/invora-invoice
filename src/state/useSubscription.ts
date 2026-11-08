@@ -1,29 +1,21 @@
 import { useCallback } from 'react';
 
-import { canAccessHistoricalCustomer, canUsePricingMethod } from '@/domain/subscription/customerAccess';
-import {
-  createdAtToMs,
-  getInvoiceAccess,
-  type InvoiceAccess,
-} from '@/domain/subscription/invoiceAccess';
+import { canUsePricingMethod } from '@/domain/subscription/customerAccess';
 import { effectiveNow } from '@/domain/subscription/offlinePolicy';
 import { getPlanConfig, isPaidPlan } from '@/domain/subscription/plans';
-import type { UpgradeReason } from '@/domain/subscription/upgradeReason';
 
 import { useSubscriptionStore } from './subscriptionStore';
 
 /** The slice of a navigation prop the creation guard needs. */
 interface PricingNavigation {
-  navigate: (screen: 'Pricing', params: { reason: UpgradeReason }) => void;
+  navigate: (screen: 'Pricing') => void;
 }
 
 /**
  * The one hook screens use to ask "is the user allowed to…?" and to read the
  * subscription. Screens never look at a plan name — they call these
  * predicates, which are backed by `PLAN_CONFIG` and the pure rules in
- * `domain/subscription`. Until the cached plan has been read once at startup
- * (`resolved`), content is treated as unlocked so a paid user never sees
- * their history flash as locked.
+ * `domain/subscription`.
  */
 export function useSubscription() {
   const state = useSubscriptionStore();
@@ -31,22 +23,6 @@ export function useSubscription() {
   const plan = snapshot.plan;
 
   const currentTime = () => effectiveNow(Date.now(), snapshot.clockHighWaterMs);
-
-  /** Whether an invoice created at `createdAt` may be opened right now (and when that ends, for Free). */
-  const getInvoiceAccessFor = useCallback(
-    (createdAt: string | number): InvoiceAccess => {
-      if (!resolved) {
-        return { accessible: true, accessEndsAt: null };
-      }
-      return getInvoiceAccess(plan, createdAtToMs(createdAt), effectiveNow(Date.now(), snapshot.clockHighWaterMs));
-    },
-    [resolved, plan, snapshot.clockHighWaterMs],
-  );
-
-  const canAccessHistoricalInvoice = useCallback(
-    (createdAt: string | number) => getInvoiceAccessFor(createdAt).accessible,
-    [getInvoiceAccessFor],
-  );
 
   // A usage reading from before the month rolled over no longer applies.
   const usageIsCurrent = !!usage && currentTime() < usage.resetsAt;
@@ -70,7 +46,7 @@ export function useSubscription() {
         if (onBlocked) {
           onBlocked();
         } else {
-          navigation.navigate('Pricing', { reason: 'invoice_limit' });
+          navigation.navigate('Pricing');
         }
         return false;
       }
@@ -109,9 +85,6 @@ export function useSubscription() {
     // --- decisions -------------------------------------------------------
     canCreateInvoice: state.checkCanCreateInvoice,
     guardInvoiceCreation,
-    getInvoiceAccess: getInvoiceAccessFor,
-    canAccessHistoricalInvoice,
-    canAccessHistoricalCustomer: () => !resolved || canAccessHistoricalCustomer(plan),
     canUsePricingMethod: (pricingMethodId: string) => canUsePricingMethod(plan, pricingMethodId),
     currentTime,
 

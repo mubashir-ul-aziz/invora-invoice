@@ -1,5 +1,4 @@
 import { Feather } from '@expo/vector-icons';
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
@@ -13,6 +12,7 @@ import {
   describeYearlySavings,
   formatSyncAge,
 } from '@/domain/subscription/formatting';
+import { decideInvoiceCreation } from '@/domain/subscription/invoiceAccess';
 import { planChangeKind } from '@/domain/subscription/planChange';
 import {
   BILLING_PERIODS,
@@ -24,16 +24,13 @@ import {
   type BillingPeriod,
   type PaidPlanId,
 } from '@/domain/subscription/plans';
-import { describeUpgradeReason } from '@/domain/subscription/upgradeReason';
-import type { RootStackParamList } from '@/navigation/types';
+import { describeInvoiceLimitReached } from '@/domain/subscription/upgradeReason';
 import type { OfferingsIssue } from '@/state/subscriptionStore';
 import { useSubscription } from '@/state/useSubscription';
 import { toast } from '@/state/toastStore';
 import { colors, radius, spacing, typography } from '@/theme/colors';
 
 import { customerCenterOutcomeMessage, paywallOutcomeMessage, purchaseOutcomeMessage, restoreOutcomeMessage } from './outcomeMessages';
-
-type Props = NativeStackScreenProps<RootStackParamList, 'Pricing'>;
 
 const PERIOD_LABELS: Record<BillingPeriod, string> = { monthly: 'Monthly', yearly: 'Yearly' };
 
@@ -83,7 +80,7 @@ const TONE_COLORS = {
  * usage, plan features, Manage/Change Plan/Restore actions) with the Stitch
  * "Pricing Plans" grid below it (billing toggle, all five plan cards). Folded
  * into one route rather than three — there is one subscription state, not
- * three (see `guards.tsx`/`subscriptionStore`), and "Change Plan" simply
+ * three (see `subscriptionStore`), and "Change Plan" simply
  * scrolls this same screen to the plan grid instead of opening a duplicate.
  *
  * Everything shown is derived, not hard-coded: plan rules and features from
@@ -100,8 +97,7 @@ const TONE_COLORS = {
  * payment QR codes, a "cloud backup vault", "bank-grade encryption", a
  * fabricated billing-issue countdown) are intentionally not shown.
  */
-export function PricingScreen({ route }: Props) {
-  const reason = route.params?.reason ?? 'invoice_limit';
+export function PricingScreen() {
   const sub = useSubscription();
   const { width: windowWidth } = useWindowDimensions();
   const { refresh, loadOfferings, refreshUsage } = sub;
@@ -200,22 +196,26 @@ export function PricingScreen({ route }: Props) {
     scrollRef.current?.scrollTo({ y: Math.max(0, plansSectionY.current - spacing.lg), animated: true });
   };
 
-  const reasonCopy = describeUpgradeReason(reason, { limit: sub.usage?.limit });
+  // The same rule the save-time check uses, against the reading refreshed on mount — never how the user got here.
+  const limitReached = !!sub.usage && !decideInvoiceCreation(sub.usage).allowed;
+  const limitCopy = describeInvoiceLimitReached(sub.usage?.limit);
   // Leave the next card peeking in from the edge so the row reads as scrollable.
   const cardWidth = { width: Math.min(windowWidth * 0.78, 340) };
 
   return (
     <ScrollView ref={scrollRef} style={styles.screen} contentContainerStyle={styles.content} testID="pricing-screen">
-      <View style={styles.reasonBanner} testID="pricing-reason">
-        <View style={styles.reasonRow}>
-          <View style={styles.reasonIcon}>
-            <Feather name="lock" size={16} color={colors.primary} />
+      <View style={limitReached && styles.reasonBanner}>
+        {limitReached && (
+          <View style={styles.reasonRow} testID="pricing-reason">
+            <View style={styles.reasonIcon}>
+              <Feather name="lock" size={16} color={colors.primary} />
+            </View>
+            <View style={styles.flexShrink}>
+              <Text style={styles.reasonTitle}>{limitCopy.title}</Text>
+              <Text style={styles.reasonMessage}>{limitCopy.message}</Text>
+            </View>
           </View>
-          <View style={styles.flexShrink}>
-            <Text style={styles.reasonTitle}>{reasonCopy.title}</Text>
-            <Text style={styles.reasonMessage}>{reasonCopy.message}</Text>
-          </View>
-        </View>
+        )}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Upgrade now"
@@ -488,8 +488,8 @@ export function PricingScreen({ route }: Props) {
       </Text>
 
       <Text style={styles.fineprint} testID="pricing-data-note">
-        Your invoices, customers and payments always stay saved on this device. A plan controls what you can open and how many
-        invoices you can create each month — never whether your data exists.
+        Your invoices, customers and payments always stay saved on this device and open on every plan. A plan only controls how
+        many new invoices you can create each month.
       </Text>
     </ScrollView>
   );

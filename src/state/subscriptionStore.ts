@@ -51,11 +51,7 @@ function offeringsIssueOf(error: unknown): OfferingsIssue {
 }
 
 interface SubscriptionState {
-  /**
-   * `false` until the cached subscription has been read once at startup. While
-   * unresolved the plan is a placeholder, so access checks treat content as
-   * unlocked instead of flashing a paid user's history as locked.
-   */
+  /** `false` until the cached subscription has been read once at startup; until then the plan is a placeholder. */
   resolved: boolean;
   snapshot: SubscriptionSnapshot;
   /** What the UI shows: the snapshot's status with transient overlays (loading/restoring/pending). */
@@ -264,7 +260,7 @@ export function createSubscriptionStore(
           const outcome = await getService().purchase(plan, period);
           apply({ purchasing: false, purchasePending: outcome.status === 'pending' });
           if (outcome.status === 'success' || outcome.status === 'scheduled' || outcome.status === 'already_subscribed') {
-            // The new plan's monthly limit applies right away (e.g. Free 5/5 → Starter 5/15).
+            // The new plan's monthly limit applies right away (e.g. Free 8/8 → Starter 8/15).
             await get().refreshUsage();
           }
           if (outcome.status === 'product_unavailable' && get().offeringsStatus !== 'ready') {

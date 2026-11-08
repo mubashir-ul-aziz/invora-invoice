@@ -5,7 +5,7 @@ import { getUsagePeriod, computeInvoiceUsage } from '@/domain/subscription/invoi
 
 import { InvoiceLimitModal } from '../InvoiceLimitModal';
 
-const usage = computeInvoiceUsage('free', 5, getUsagePeriod(Date.now()));
+const usage = computeInvoiceUsage('free', 8, getUsagePeriod(Date.now()));
 
 describe('InvoiceLimitModal', () => {
   it('renders nothing meaningful when not visible', async () => {
@@ -20,8 +20,8 @@ describe('InvoiceLimitModal', () => {
       <InvoiceLimitModal visible usage={usage} planLabel="Free" onUpgrade={jest.fn()} onDismiss={jest.fn()} />,
     );
     expect(view.getByText('Free plan')).toBeTruthy();
-    expect(view.getByText('5 / 5')).toBeTruthy();
-    expect(view.getByText(/reached your 5 invoice limit|5 invoices a month/)).toBeTruthy();
+    expect(view.getByText('8 / 8')).toBeTruthy();
+    expect(view.getByText(/reached your 8 invoice limit|8 invoices a month/)).toBeTruthy();
   });
 
   it('calls onUpgrade and onDismiss from their respective buttons', async () => {

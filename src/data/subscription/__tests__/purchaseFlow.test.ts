@@ -34,7 +34,7 @@ async function setup(invoiceCount = 0) {
   const h = makeHarness();
   const invoices = new InMemoryInvoiceRepository(seedInvoices(invoiceCount));
   const makeEntitlement = (service = h.service) =>
-    new EntitlementService(service, new InvoiceUsageTracker(invoices, h.cache, () => h.clock.now), () => h.clock.now);
+    new EntitlementService(service, new InvoiceUsageTracker(invoices, h.cache, () => h.clock.now));
   const entitlement = makeEntitlement();
   const openUrl = jest.fn().mockResolvedValue(true);
   const store = createSubscriptionStore(() => h.service, () => entitlement, openUrl, () => ({
@@ -45,23 +45,23 @@ async function setup(invoiceCount = 0) {
 }
 
 describe('subscription purchasing flow', () => {
-  it('A. Free user with no invoices: 0/5', async () => {
+  it('A. Free user with no invoices: 0/8', async () => {
     const s = await setup(0);
     expect(s.store.getState().snapshot.plan).toBe('free');
-    expect(s.store.getState().usage).toMatchObject({ used: 0, limit: 5 });
+    expect(s.store.getState().usage).toMatchObject({ used: 0, limit: 8 });
     expect((await s.entitlement.canCreateInvoice()).allowed).toBe(true);
   });
 
-  it('B. Free user at 5/5: invoice #6 is blocked', async () => {
-    const s = await setup(5);
+  it('B. Free user at 8/8: invoice #9 is blocked', async () => {
+    const s = await setup(8);
     const decision = await s.store.getState().checkCanCreateInvoice();
     expect(decision.allowed).toBe(false);
-    expect(decision.usage).toMatchObject({ used: 5, limit: 5 });
+    expect(decision.usage).toMatchObject({ used: 8, limit: 8 });
     await expect(s.entitlement.assertCanCreate()).rejects.toThrow();
   });
 
-  it('C. Free 5/5 buys Starter Monthly → starter, 5/15, invoice #6 allowed immediately', async () => {
-    const s = await setup(5);
+  it('C. Free 8/8 buys Starter Monthly → starter, 8/15, invoice #9 allowed immediately', async () => {
+    const s = await setup(8);
     s.adapter.onPurchase = (packageId) => {
       expect(packageId).toBe('starter_monthly');
       return activeInfo('starter', s.clock.now, { period: 'monthly', store: 'TEST_STORE' });
@@ -71,13 +71,13 @@ describe('subscription purchasing flow', () => {
 
     expect(outcome.status).toBe('success');
     expect(s.store.getState().snapshot.plan).toBe('starter');
-    expect(s.store.getState().usage).toMatchObject({ plan: 'starter', used: 5, limit: 15 });
+    expect(s.store.getState().usage).toMatchObject({ plan: 'starter', used: 8, limit: 15 });
     expect((await s.entitlement.canCreateInvoice()).allowed).toBe(true);
     await expect(s.entitlement.assertCanCreate()).resolves.toBeUndefined();
   });
 
   it('C2. the purchased product is verified from a fresh CustomerInfo when the purchase result lags', async () => {
-    const s = await setup(5);
+    const s = await setup(8);
     // Purchase result doesn't carry the entitlement yet; RevenueCat's backend does a moment later.
     s.adapter.onPurchase = () => s.adapter.customerInfo;
     const original = s.adapter.getCustomerInfo.bind(s.adapter);
@@ -91,7 +91,7 @@ describe('subscription purchasing flow', () => {
     const outcome = await s.store.getState().purchase('starter', 'monthly');
 
     expect(outcome.status).toBe('success');
-    expect(s.store.getState().usage).toMatchObject({ used: 5, limit: 15 });
+    expect(s.store.getState().usage).toMatchObject({ used: 8, limit: 15 });
   });
 
   it('D. Starter Yearly gives 15 invoices per month — not 180', async () => {
@@ -127,7 +127,7 @@ describe('subscription purchasing flow', () => {
   });
 
   it('H. a cancelled purchase changes nothing', async () => {
-    const s = await setup(5);
+    const s = await setup(8);
     s.adapter.failNextPurchase('cancelled');
     expect(await s.store.getState().purchase('starter', 'monthly')).toEqual({ status: 'cancelled' });
     expect(s.store.getState().snapshot.plan).toBe('free');
@@ -135,7 +135,7 @@ describe('subscription purchasing flow', () => {
   });
 
   it('I. a failed purchase reports the failure and unlocks nothing', async () => {
-    const s = await setup(5);
+    const s = await setup(8);
     s.adapter.failNextPurchase('unknown');
     expect(await s.store.getState().purchase('pro', 'monthly')).toMatchObject({ status: 'failed' });
     s.adapter.failNextPurchase('configuration');
@@ -145,7 +145,7 @@ describe('subscription purchasing flow', () => {
   });
 
   it('K. an offline upgrade attempt never reaches the store and is never faked', async () => {
-    const s = await setup(5);
+    const s = await setup(8);
     s.connectivity.setOnline(false);
     expect(await s.store.getState().purchase('starter', 'monthly')).toEqual({ status: 'network_error' });
     expect(s.adapter.calls.purchase).toHaveLength(0);
@@ -153,7 +153,7 @@ describe('subscription purchasing flow', () => {
   });
 
   it('M. restore with an active entitlement restores the plan and the invoice limit', async () => {
-    const s = await setup(5);
+    const s = await setup(8);
     s.adapter.restoreResult = activeInfo('business', s.clock.now, { store: 'TEST_STORE' });
 
     const outcome = await s.store.getState().restore();
@@ -161,7 +161,7 @@ describe('subscription purchasing flow', () => {
     expect(outcome.status).toBe('restored');
     expect(s.adapter.calls.restore).toBe(1);
     expect(s.store.getState().snapshot.plan).toBe('business');
-    expect(s.store.getState().usage).toMatchObject({ used: 5, limit: 40 });
+    expect(s.store.getState().usage).toMatchObject({ used: 8, limit: 40 });
     expect(s.openUrl).not.toHaveBeenCalled();
   });
 
@@ -199,7 +199,7 @@ describe('subscription purchasing flow', () => {
   });
 
   it('P. after an app restart an active subscription is restored from cache, then re-verified', async () => {
-    const s = await setup(5);
+    const s = await setup(8);
     s.adapter.onPurchase = () => activeInfo('pro', s.clock.now);
     await s.store.getState().purchase('pro', 'monthly');
 

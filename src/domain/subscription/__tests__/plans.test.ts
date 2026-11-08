@@ -14,20 +14,13 @@ import {
 } from '../plans';
 
 describe('PLAN_CONFIG', () => {
-  it('encodes the published monthly limits and access rules', () => {
-    expect(PLAN_LIMITS).toEqual({ free: 5, starter: 15, business: 40, pro: 100, unlimited: Infinity });
-    expect(PLAN_CONFIG.free.monthlyInvoiceLimit).toBe(5);
+  it('encodes the published monthly limits', () => {
+    expect(PLAN_LIMITS).toEqual({ free: 8, starter: 15, business: 40, pro: 100, unlimited: Infinity });
+    expect(PLAN_CONFIG.free.monthlyInvoiceLimit).toBe(8);
     expect(PLAN_CONFIG.starter.monthlyInvoiceLimit).toBe(15);
     expect(PLAN_CONFIG.business.monthlyInvoiceLimit).toBe(40);
     expect(PLAN_CONFIG.pro.monthlyInvoiceLimit).toBe(100);
     expect(PLAN_CONFIG.unlimited.monthlyInvoiceLimit).toBeNull();
-
-    expect(PLAN_CONFIG.free.historicalInvoiceAccess).toBe(false);
-    expect(PLAN_CONFIG.free.historicalCustomerAccess).toBe(false);
-    for (const plan of PAID_PLAN_IDS) {
-      expect(PLAN_CONFIG[plan].historicalInvoiceAccess).toBe(true);
-      expect(PLAN_CONFIG[plan].historicalCustomerAccess).toBe(true);
-    }
   });
 
   it('marks only Business as MOST POPULAR', () => {
@@ -87,7 +80,12 @@ describe('describePlanFeatures', () => {
   it('derives the bullets from config', () => {
     expect(describePlanFeatures(PLAN_CONFIG.unlimited)).toContain('Unlimited invoices');
     expect(describePlanFeatures(PLAN_CONFIG.starter)).toContain('15 invoices / month');
-    expect(describePlanFeatures(PLAN_CONFIG.free)).toContain('Recent invoices only (24 hours)');
+    expect(describePlanFeatures(PLAN_CONFIG.free)).toContain('8 invoices / month');
+  });
+
+  it('gives Free the same access as paid plans, with the invoice count as the only difference', () => {
+    expect(describePlanFeatures(PLAN_CONFIG.free).slice(1)).toEqual(describePlanFeatures(PLAN_CONFIG.starter).slice(1));
+    expect(describePlanFeatures(PLAN_CONFIG.free).join(' ')).not.toMatch(/24 hours|locked/i);
   });
 });
 

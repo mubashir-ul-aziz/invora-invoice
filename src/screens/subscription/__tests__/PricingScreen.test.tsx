@@ -30,8 +30,8 @@ const navigation = { navigate: jest.fn(), goBack: jest.fn() };
 let h: Harness;
 let openUrl: jest.Mock;
 
-async function renderScreen(params?: Record<string, unknown>) {
-  const view = render(<PricingScreen navigation={navigation as never} route={{ params } as never} />);
+async function renderScreen() {
+  const view = render(<PricingScreen />);
   // Let the mount effects (refresh, offerings, usage) settle.
   await waitFor(() => expect(mockStore.getState().offeringsStatus).not.toBe('loading'));
   return view;
@@ -62,7 +62,7 @@ async function boot(
 ) {
   h = makeHarness();
   const tracker = new InvoiceUsageTracker(new InMemoryInvoiceRepository(seedInvoices(invoiceCount)), h.cache, () => h.clock.now);
-  const entitlement = new EntitlementService(h.service, tracker, () => h.clock.now);
+  const entitlement = new EntitlementService(h.service, tracker);
   openUrl = jest.fn().mockResolvedValue(true);
   mockStore = createSubscriptionStore(
     () => h.service,
@@ -103,12 +103,12 @@ describe('PricingScreen', () => {
     await boot();
     const view = await renderScreen();
 
-    expect(within(view.getByTestId('plan-free')).getByText('5 invoices / month')).toBeTruthy();
+    expect(within(view.getByTestId('plan-free')).getByText('8 invoices / month')).toBeTruthy();
     expect(within(view.getByTestId('plan-starter')).getByText('15 invoices / month')).toBeTruthy();
     expect(within(view.getByTestId('plan-business')).getByText('40 invoices / month')).toBeTruthy();
     expect(within(view.getByTestId('plan-pro')).getByText('100 invoices / month')).toBeTruthy();
     expect(within(view.getByTestId('plan-unlimited')).getByText('Unlimited invoices')).toBeTruthy();
-    expect(within(view.getByTestId('plan-free')).getByText('Recent invoices only (24 hours)')).toBeTruthy();
+    expect(within(view.getByTestId('plan-free')).getByText('Historical invoices')).toBeTruthy();
     expect(within(view.getByTestId('plan-starter')).getByText('Historical invoices')).toBeTruthy();
   });
 
@@ -118,7 +118,7 @@ describe('PricingScreen', () => {
 
     expect(view.getByTestId('pricing-current-plan').props.children).toBe('Free');
     expect(view.getByTestId('plan-free-current')).toBeTruthy();
-    await waitFor(() => expect(view.getByText('0 of 5 invoices used this month')).toBeTruthy());
+    await waitFor(() => expect(view.getByText('0 of 8 invoices used this month')).toBeTruthy());
   });
 
   it('shows monthly prices from the store offering, then yearly with real savings', async () => {
@@ -405,17 +405,17 @@ describe('PricingScreen', () => {
     expect(openUrl).not.toHaveBeenCalled();
   });
 
-  it('C. Free at 5/5 buys Starter Monthly: the screen shows Starter and 5 of 15 immediately', async () => {
-    await boot(undefined, {}, 5);
+  it('C. Free at 8/8 buys Starter Monthly: the screen shows Starter and 8 of 15 immediately', async () => {
+    await boot(undefined, {}, 8);
     h.adapter.onPurchase = () => activeInfo('starter', h.clock.now, { store: 'TEST_STORE' });
-    const view = await renderScreen({ reason: 'invoice_limit' });
-    await waitFor(() => expect(view.getByText('5 of 5 invoices used this month')).toBeTruthy());
+    const view = await renderScreen();
+    await waitFor(() => expect(view.getByText('8 of 8 invoices used this month')).toBeTruthy());
 
     await fireEvent.press(view.getByTestId('plan-starter-cta'));
 
     await waitFor(() => expect(toast.show).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ title: 'Starter is active', message: expect.any(String) })));
     expect(h.adapter.calls.purchase[0].packageId).toBe('starter_monthly');
-    await waitFor(() => expect(view.getByText('5 of 15 invoices used this month')).toBeTruthy());
+    await waitFor(() => expect(view.getByText('8 of 15 invoices used this month')).toBeTruthy());
     expect(view.getByTestId('pricing-current-plan').props.children).toBe('Starter');
   });
 
@@ -428,7 +428,7 @@ describe('PricingScreen', () => {
       await gate;
       return original();
     };
-    const view = await render(<PricingScreen navigation={navigation as never} route={{ params: undefined } as never} />);
+    const view = await render(<PricingScreen />);
     await waitFor(() => expect(mockStore.getState().offeringsStatus).toBe('loading'));
 
     expect(view.getByTestId('plan-pro-price').props.children).toBe('$15');
@@ -529,9 +529,9 @@ describe('PricingScreen', () => {
     await waitFor(() => expect(toast.show).toHaveBeenCalledWith('error', expect.objectContaining({ title: 'Not available', message: expect.any(String) })));
   });
 
-  it('offers an "Upgrade now" paywall shortcut on the reason banner and unlocks on purchase', async () => {
+  it('offers an "Upgrade now" paywall shortcut and unlocks on purchase', async () => {
     await boot();
-    const view = await renderScreen({ reason: 'invoice_limit' });
+    const view = await renderScreen();
     h.adapter.paywallResult = 'purchased';
     h.adapter.onPaywallPresented = () => activeInfo('pro', h.clock.now);
 
@@ -543,7 +543,7 @@ describe('PricingScreen', () => {
 
   it('shows no alert when the paywall is simply dismissed', async () => {
     await boot();
-    const view = await renderScreen({ reason: 'invoice_limit' });
+    const view = await renderScreen();
     h.adapter.paywallResult = 'cancelled';
 
     await fireEvent.press(view.getByTestId('pricing-reason-upgrade'));
@@ -552,19 +552,57 @@ describe('PricingScreen', () => {
     expect(toast.show).not.toHaveBeenCalled();
   });
 
-  it('explains why the user was sent here', async () => {
-    await boot();
-    let view = await renderScreen({ reason: 'invoice_limit' });
-    expect(within(view.getByTestId('pricing-reason')).getByText('Monthly invoice limit reached')).toBeTruthy();
-    await view.unmount();
+  describe('monthly limit banner', () => {
+    const limitTitle = 'Monthly invoice limit reached';
 
-    view = await renderScreen({ reason: 'locked_invoice' });
-    expect(within(view.getByTestId('pricing-reason')).getByText('Historical invoices are locked')).toBeTruthy();
-    expect(within(view.getByTestId('pricing-reason')).getByText(/nothing has been deleted/)).toBeTruthy();
-    await view.unmount();
+    it('is hidden for a Free user below the limit, and Upgrade now stays available', async () => {
+      await boot(undefined, {}, 7);
+      const view = await renderScreen();
+      await waitFor(() => expect(view.getByText('7 of 8 invoices used this month')).toBeTruthy());
 
-    view = await renderScreen({ reason: 'locked_customer' });
-    expect(within(view.getByTestId('pricing-reason')).getByText('Customer history is locked')).toBeTruthy();
+      expect(view.queryByTestId('pricing-reason')).toBeNull();
+      expect(view.queryByText(limitTitle)).toBeNull();
+      expect(view.getByTestId('pricing-reason-upgrade')).toBeTruthy();
+    });
+
+    it('is shown once the Free limit is actually reached', async () => {
+      await boot(undefined, {}, 8);
+      const view = await renderScreen();
+
+      await waitFor(() => expect(within(view.getByTestId('pricing-reason')).getByText(limitTitle)).toBeTruthy());
+      expect(view.getByText(/includes 8 invoices a month/)).toBeTruthy();
+    });
+
+    it('is hidden before usage has loaded', async () => {
+      await boot(undefined, {}, 8);
+      mockStore.setState({ usage: null, refreshUsage: async () => undefined });
+      const view = await renderScreen();
+
+      expect(view.queryByTestId('pricing-reason')).toBeNull();
+    });
+
+    it('is hidden on a paid plan with invoices left, and shown when that plan runs out', async () => {
+      await boot('starter', {}, 14);
+      let view = await renderScreen();
+      await waitFor(() => expect(view.getByText('14 of 15 invoices used this month')).toBeTruthy());
+      expect(view.queryByTestId('pricing-reason')).toBeNull();
+      await view.unmount();
+
+      await boot('starter', {}, 15);
+      view = await renderScreen();
+      await waitFor(() => expect(view.getByTestId('pricing-reason')).toBeTruthy());
+    });
+
+    it('disappears as soon as an upgrade raises the limit', async () => {
+      await boot(undefined, {}, 8);
+      h.adapter.onPurchase = () => activeInfo('starter', h.clock.now, { store: 'TEST_STORE' });
+      const view = await renderScreen();
+      await waitFor(() => expect(view.getByTestId('pricing-reason')).toBeTruthy());
+
+      await fireEvent.press(view.getByTestId('plan-starter-cta'));
+
+      await waitFor(() => expect(view.queryByTestId('pricing-reason')).toBeNull());
+    });
   });
 
   it('reassures that data is never deleted by a plan change', async () => {

@@ -21,7 +21,6 @@ import { useInvoiceSettingsStore } from '@/state/invoiceSettingsStore';
 import { useInvoiceStore, type InvoiceWithStatus } from '@/state/invoiceStore';
 import { useInvoiceTypeStore } from '@/state/invoiceTypeStore';
 import { useInvoiceLimitGuard } from '@/components/subscription/useInvoiceLimitGuard';
-import { useSubscription } from '@/state/useSubscription';
 import { colors } from '@/theme/colors';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'InvoiceList'>;
@@ -76,7 +75,6 @@ export function InvoiceListScreen({ navigation, route }: Props) {
   const { status, entries, filter, error, load, setFilter } = useInvoiceStore();
   const { selection: invoiceTypeSelection, load: loadInvoiceType } = useInvoiceTypeStore();
   const { settings: invoiceSettings, load: loadInvoiceSettings } = useInvoiceSettingsStore();
-  const subscription = useSubscription();
   const { guard: guardInvoiceCreation, modal: invoiceLimitModal } = useInvoiceLimitGuard(navigation);
   const formatMoney = useFormatMoney();
 
@@ -295,7 +293,6 @@ export function InvoiceListScreen({ navigation, route }: Props) {
               <InvoiceListRow
                 entry={entry}
                 onPress={() => handleOpenInvoice(entry)}
-                locked={!subscription.canAccessHistoricalInvoice(entry.invoice.createdAt)}
                 testID={`invoice-row-${entry.invoice.id}`}
               />
             )}

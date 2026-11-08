@@ -3,7 +3,7 @@ import { EMPTY_CACHE_RECORD } from '@/domain/subscription/types';
 import { VERIFICATION_MAX_AGE_MS, evaluateVerification } from '@/domain/subscription/verificationPolicy';
 
 import { InvoiceUsageTracker } from '../InvoiceUsageTracker';
-import { DAY, activeInfo, makeHarness } from '../testFixtures';
+import { DAY, activeInfo, lapsedInfo, makeHarness } from '../testFixtures';
 
 const HOUR = 3_600_000;
 
@@ -90,6 +90,63 @@ describe('SubscriptionService — 24-hour verification', () => {
     h.clock.now += 10 * DAY;
     await h.service.refresh();
     expect(gate(h).required).toBe(false);
+  });
+});
+
+describe('SubscriptionService — no verification requirement on Free', () => {
+  it('a Free user offline for 30 days is never required to verify', async () => {
+    const h = makeHarness();
+    await h.service.loadCached();
+    await h.service.refresh();
+    h.connectivity.setOnline(false);
+    h.clock.now += 30 * DAY;
+    await h.service.refresh();
+
+    expect(h.service.getSnapshot().verification.enforced).toBe(false);
+    expect(gate(h).required).toBe(false);
+  });
+
+  it('a Free user who never reached RevenueCat is not locked after 24 hours', async () => {
+    const h = makeHarness();
+    h.connectivity.setOnline(false);
+    await h.service.loadCached();
+    h.clock.now += 2 * DAY;
+    await h.service.refresh();
+    expect(gate(h).required).toBe(false);
+  });
+
+  it('a device clock moved backwards does not lock a Free user', async () => {
+    const h = makeHarness();
+    await h.service.refresh();
+    h.clock.now += 3 * HOUR;
+    await h.service.touchClock();
+    h.clock.now -= 2 * DAY;
+    await h.service.loadCached();
+    expect(gate(h).required).toBe(false);
+  });
+
+  it('a subscription RevenueCat reports as lapsed counts as Free', async () => {
+    const h = makeHarness();
+    h.adapter.setCustomerInfo(activeInfo('pro', h.clock.now));
+    await h.service.refresh();
+    h.adapter.setCustomerInfo(lapsedInfo('pro', h.clock.now));
+    await h.service.refresh();
+
+    h.connectivity.setOnline(false);
+    h.clock.now += 10 * DAY;
+    await h.service.refresh();
+    expect(gate(h).required).toBe(false);
+  });
+
+  it('a paid plan past the 3-day offline grace still has to verify', async () => {
+    const h = makeHarness();
+    h.adapter.setCustomerInfo(activeInfo('pro', h.clock.now));
+    await h.service.refresh();
+
+    h.connectivity.setOnline(false);
+    h.clock.now += 4 * DAY;
+    await h.service.refresh();
+    expect(gate(h)).toMatchObject({ required: true, reason: 'expired_window' });
   });
 });
 

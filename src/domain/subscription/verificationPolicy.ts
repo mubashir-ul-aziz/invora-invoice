@@ -1,7 +1,10 @@
 /**
- * 24-HOUR VERIFICATION POLICY
+ * 24-HOUR VERIFICATION POLICY (paid subscriptions only)
  *
- * The app must successfully verify the subscription with RevenueCat at least
+ * Free users are never subject to this: they have nothing to verify, and
+ * their only restriction is the monthly invoice limit.
+ *
+ * An active paid subscription must be verified with RevenueCat at least
  * once every 24 hours. After that, normal use pauses behind
  * "Connect to the internet to verify your plan" until a verification
  * succeeds — the user's data is never deleted and the plan is never labelled
@@ -18,8 +21,9 @@
  *    treated as tampering and requires verification right away (a fresh
  *    RevenueCat answer resets the high-water mark to server time, which also
  *    clears an accidentally-wrong clock).
- *  - It's enforced only when RevenueCat is usable in this build. A build
- *    without RevenueCat can never verify, so blocking it would brick the app.
+ *  - It's enforced only for an active paid subscription when RevenueCat is
+ *    usable in this build. A build without RevenueCat can never verify, so
+ *    blocking it would brick the app.
  *
  * This is local enforcement on a device the user controls: clearing app
  * data or reinstalling resets it, and a rooted device can edit anything. The
@@ -38,7 +42,7 @@ export const VERIFICATION_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 export const CLOCK_ROLLBACK_TOLERANCE_MS = 20 * 60 * 1000;
 
 export interface VerificationInput {
-  /** False when RevenueCat isn't usable in this build — the requirement is then off. */
+  /** False for Free, or when RevenueCat isn't usable in this build — the requirement is then off. */
   enforced: boolean;
   lastVerifiedAt: number | null;
   firstLaunchAt: number | null;

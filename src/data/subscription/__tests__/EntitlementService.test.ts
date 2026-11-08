@@ -4,7 +4,7 @@ import { InvoiceLimitError } from '@/domain/subscription/invoiceAccess';
 
 import { EntitlementService } from '../EntitlementService';
 import { InvoiceUsageTracker } from '../InvoiceUsageTracker';
-import { DAY, START, activeInfo, lapsedInfo, makeHarness } from '../testFixtures';
+import { DAY, EMPTY_CUSTOMER_INFO, START, activeInfo, lapsedInfo, makeHarness } from '../testFixtures';
 
 const HOUR = 3_600_000;
 
@@ -30,7 +30,7 @@ function makeEntitlement(seed: Invoice[] = []) {
   const h = makeHarness();
   const invoices = new InMemoryInvoiceRepository(seed);
   const tracker = new InvoiceUsageTracker(invoices, h.cache, () => h.clock.now);
-  const entitlement = new EntitlementService(h.service, tracker, () => h.clock.now);
+  const entitlement = new EntitlementService(h.service, tracker);
   return { ...h, invoices, tracker, entitlement };
 }
 
@@ -57,15 +57,15 @@ describe('EntitlementService — invoice limits', () => {
     jest.useRealTimers();
   });
 
-  it('lets a Free user create 5 invoices in a month and blocks the 6th', async () => {
+  it('lets a Free user create 8 invoices in a month and blocks the 9th', async () => {
     const e = makeEntitlement();
-    for (let i = 1; i <= 5; i += 1) {
+    for (let i = 1; i <= 8; i += 1) {
       await createInvoiceRecorded(e, String(i));
     }
     const decision = await e.entitlement.canCreateInvoice();
     expect(decision.allowed).toBe(false);
     await expect(e.entitlement.assertCanCreate()).rejects.toBeInstanceOf(InvoiceLimitError);
-    expect(await e.invoices.list()).toHaveLength(5); // nothing deleted, nothing extra created
+    expect(await e.invoices.list()).toHaveLength(8); // nothing deleted, nothing extra created
   });
 
   it('counts only invoices created in the current calendar month', async () => {
@@ -73,13 +73,13 @@ describe('EntitlementService — invoice limits', () => {
     const e = makeEntitlement([seedInvoice('a', lastMonth), seedInvoice('b', lastMonth), seedInvoice('c', START - HOUR)]);
     const usage = await e.entitlement.getInvoiceUsage();
     expect(usage.used).toBe(1);
-    expect(usage.limit).toBe(5);
-    expect(usage.remaining).toBe(4);
+    expect(usage.limit).toBe(8);
+    expect(usage.remaining).toBe(7);
   });
 
   it('resets the count when the calendar month rolls over', async () => {
     const e = makeEntitlement();
-    for (let i = 1; i <= 5; i += 1) {
+    for (let i = 1; i <= 8; i += 1) {
       await createInvoiceRecorded(e, String(i));
     }
     expect((await e.entitlement.canCreateInvoice()).allowed).toBe(false);
@@ -95,13 +95,13 @@ describe('EntitlementService — invoice limits', () => {
 
   it('does not let deleting an invoice hand the slot back', async () => {
     const e = makeEntitlement();
-    for (let i = 1; i <= 5; i += 1) {
+    for (let i = 1; i <= 8; i += 1) {
       await createInvoiceRecorded(e, String(i));
     }
     const [first] = await e.invoices.list();
     await e.invoices.delete(first.id);
 
-    expect((await e.entitlement.getInvoiceUsage()).used).toBe(5);
+    expect((await e.entitlement.getInvoiceUsage()).used).toBe(8);
     expect((await e.entitlement.canCreateInvoice()).allowed).toBe(false);
   });
 
@@ -144,7 +144,7 @@ describe('EntitlementService — invoice limits', () => {
 
     expect(e.entitlement.getPlan()).toBe('free');
     const decision = await e.entitlement.canCreateInvoice();
-    expect(decision.usage.limit).toBe(5);
+    expect(decision.usage.limit).toBe(8);
     expect(decision.allowed).toBe(false);
   });
 
@@ -164,7 +164,7 @@ describe('EntitlementService — invoice limits', () => {
     await e.service.refresh();
 
     e.connectivity.setOnline(false);
-    const restarted = new EntitlementService(e.restart(), e.tracker, () => e.clock.now);
+    const restarted = new EntitlementService(e.restart(), e.tracker);
     await (restarted as unknown as { subscription: { loadCached(): Promise<unknown> } }).subscription.loadCached();
 
     expect(restarted.getPlan()).toBe('starter');
@@ -173,84 +173,67 @@ describe('EntitlementService — invoice limits', () => {
 
   it('does not reset the monthly count by rolling the device clock back a month', async () => {
     const e = makeEntitlement();
-    for (let i = 1; i <= 5; i += 1) {
+    for (let i = 1; i <= 8; i += 1) {
       await createInvoiceRecorded(e, String(i));
     }
     e.clock.now = new Date(2026, 7, 15).getTime(); // user sets the date back to August
     expect((await e.entitlement.canCreateInvoice()).allowed).toBe(false);
   });
-});
 
-describe('EntitlementService — historical invoice access', () => {
-  it('gives Free users 24 hours from createdAt, then locks (without touching data)', async () => {
-    const created = START;
-    const e = makeEntitlement([seedInvoice('a', created)]);
-    await e.service.loadCached();
-
-    e.clock.now = created + 23 * HOUR;
-    expect(e.entitlement.canAccessHistoricalInvoice(new Date(created).toISOString())).toBe(true);
-
-    e.clock.now = created + 24 * HOUR;
-    expect(e.entitlement.canAccessHistoricalInvoice(new Date(created).toISOString())).toBe(false);
-    expect(await e.invoices.getById('a')).not.toBeNull();
-  });
-
-  it('never locks invoices for a paid plan', async () => {
-    const e = makeEntitlement([seedInvoice('a', START - 400 * DAY)]);
-    e.adapter.setCustomerInfo(activeInfo('starter', e.clock.now));
-    await e.service.refresh();
-    expect(e.entitlement.canAccessHistoricalInvoice(new Date(START - 400 * DAY).toISOString())).toBe(true);
-  });
-
-  it('locks history on downgrade, keeps every invoice, and restores access on re-subscribe', async () => {
-    const old = START - 30 * DAY;
-    const e = makeEntitlement([seedInvoice('old', old), seedInvoice('new', START - HOUR)]);
-    const oldIso = new Date(old).toISOString();
-    const newIso = new Date(START - HOUR).toISOString();
-
-    e.adapter.setCustomerInfo(activeInfo('business', e.clock.now));
-    await e.service.refresh();
-    expect(e.entitlement.canAccessHistoricalInvoice(oldIso)).toBe(true);
-
-    // Subscription lapses.
-    e.clock.now += DAY;
-    e.adapter.setCustomerInfo(lapsedInfo('business', e.clock.now));
-    await e.service.refresh();
-    expect(e.entitlement.getPlan()).toBe('free');
-    expect(e.entitlement.canAccessHistoricalInvoice(oldIso)).toBe(false);
-    expect(e.entitlement.canAccessHistoricalInvoice(newIso)).toBe(false); // now > 24h old too
-    expect(await e.invoices.list()).toHaveLength(2); // nothing deleted
-
-    // Subscribes again.
-    e.adapter.setCustomerInfo(activeInfo('starter', e.clock.now));
-    await e.service.refresh();
-    expect(e.entitlement.canAccessHistoricalInvoice(oldIso)).toBe(true);
-    expect(e.entitlement.canAccessHistoricalInvoice(newIso)).toBe(true);
-  });
-
-  it('does not reopen locked invoices when the device clock is set back', async () => {
-    const created = START;
-    const e = makeEntitlement([seedInvoice('a', created)]);
-    e.clock.now = created + 3 * DAY;
-    await e.service.refresh(); // records the later time as the high-water mark
-    await e.service.loadCached();
-
-    e.clock.now = created + HOUR; // clock rolled back
-    expect(e.entitlement.canAccessHistoricalInvoice(new Date(created).toISOString())).toBe(false);
-  });
-});
-
-describe('EntitlementService — customers and pricing methods', () => {
-  it('restricts historical customers on Free, allows them on paid plans', async () => {
+  it('allows the 8th Free invoice while offline and still blocks the 9th', async () => {
     const e = makeEntitlement();
-    await e.service.loadCached();
-    expect(e.entitlement.canAccessHistoricalCustomer()).toBe(false);
-
-    e.adapter.setCustomerInfo(activeInfo('pro', e.clock.now));
     await e.service.refresh();
-    expect(e.entitlement.canAccessHistoricalCustomer()).toBe(true);
+    e.connectivity.setOnline(false);
+    e.clock.now += 5 * DAY;
+    await e.service.refresh();
+    for (let i = 1; i <= 8; i += 1) {
+      await createInvoiceRecorded(e, String(i));
+    }
+    await expect(e.entitlement.assertCanCreate()).rejects.toBeInstanceOf(InvoiceLimitError);
   });
 
+  it('does not hand back a Free quota when the clock is pushed into next month offline', async () => {
+    const e = makeEntitlement();
+    await e.service.refresh();
+    for (let i = 1; i <= 8; i += 1) {
+      await createInvoiceRecorded(e, String(i));
+    }
+    e.connectivity.setOnline(false);
+    e.clock.now = new Date(2026, 9, 15).getTime(); // user sets the date to next month
+
+    expect((await e.entitlement.canCreateInvoice()).allowed).toBe(false);
+  });
+
+  it('resets a synced Free user on a real new month as soon as RevenueCat is reachable', async () => {
+    const e = makeEntitlement();
+    await e.service.refresh();
+    for (let i = 1; i <= 8; i += 1) {
+      await createInvoiceRecorded(e, String(i));
+    }
+    const nextMonth = new Date(2026, 9, 2, 9).getTime();
+    e.clock.now = nextMonth;
+    jest.setSystemTime(nextMonth);
+    e.adapter.setCustomerInfo({ ...EMPTY_CUSTOMER_INFO, requestDateMillis: nextMonth });
+    await e.service.refresh();
+
+    const decision = await e.entitlement.canCreateInvoice();
+    expect(decision.allowed).toBe(true);
+    expect(decision.usage.used).toBe(0);
+  });
+
+  it('keeps limits at Starter 15, Business 40, Pro 100, Unlimited none', async () => {
+    const e = makeEntitlement();
+    const limits: Record<string, number | null> = {};
+    for (const plan of ['starter', 'business', 'pro', 'unlimited'] as const) {
+      e.adapter.setCustomerInfo(activeInfo(plan, e.clock.now));
+      await e.service.refresh();
+      limits[plan] = (await e.entitlement.getInvoiceUsage()).limit;
+    }
+    expect(limits).toEqual({ starter: 15, business: 40, pro: 100, unlimited: null });
+  });
+});
+
+describe('EntitlementService — pricing methods', () => {
   it('keeps every pricing method available regardless of plan', async () => {
     const e = makeEntitlement();
     await e.service.loadCached();

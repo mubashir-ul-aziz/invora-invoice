@@ -6,8 +6,6 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { CustomerActivityRow } from '@/components/customer/CustomerActivityRow';
 import { avatarStyleFor, initialsFor } from '@/components/customer/CustomerListRow';
-import { CustomerLockedModal } from '@/components/subscription/CustomerLockedModal';
-import { LockedBadge } from '@/components/subscription/LockedBadge';
 import { useInvoiceLimitGuard } from '@/components/subscription/useInvoiceLimitGuard';
 import { InvoiceStatusBadge, STATUS_BACKGROUND, STATUS_TEXT } from '@/components/invoice/InvoiceStatusBadge';
 import { PAYMENT_TERMS_OPTIONS } from '@/domain/business/types';
@@ -23,7 +21,6 @@ import { useInvoiceDraftStore } from '@/state/invoiceDraftStore';
 import { useInvoiceSettingsStore } from '@/state/invoiceSettingsStore';
 import { useInvoiceStore, type InvoiceWithStatus } from '@/state/invoiceStore';
 import { useInvoiceTypeStore } from '@/state/invoiceTypeStore';
-import { useSubscription } from '@/state/useSubscription';
 import { colors } from '@/theme/colors';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CustomerDetail'>;
@@ -56,9 +53,7 @@ export function CustomerDetailScreen({ navigation, route }: Props) {
   const { listForCustomer } = useInvoiceStore();
   const { selection: invoiceTypeSelection, load: loadInvoiceType } = useInvoiceTypeStore();
   const { settings: invoiceSettings, load: loadInvoiceSettings } = useInvoiceSettingsStore();
-  const subscription = useSubscription();
   const { guard: guardInvoiceCreation, modal: invoiceLimitModal } = useInvoiceLimitGuard(navigation);
-  const [historyLockedVisible, setHistoryLockedVisible] = useState(false);
   const formatMoney = useFormatMoney();
   const [status, setStatus] = useState<LoadStatus>('loading');
   const [customer, setCustomer] = useState<Customer | null>(null);
@@ -162,17 +157,6 @@ export function CustomerDetailScreen({ navigation, route }: Props) {
       customerId,
       onSelectInvoice: (invoice) => navigation.navigate('RecordPayment', { invoiceId: invoice.id }),
     });
-
-  const handleViewHistory = () => {
-    // Intercepted here so a Free user gets the CustomerLockedModal immediately
-    // instead of navigating into a full locked screen; `withCustomerHistoryGuard`
-    // (navigation/guards.tsx) remains the safety net for direct navigation.
-    if (subscription.canAccessHistoricalCustomer()) {
-      navigation.navigate('CustomerHistory', { customerId });
-    } else {
-      setHistoryLockedVisible(true);
-    }
-  };
 
   return (
     <>
@@ -408,7 +392,6 @@ export function CustomerDetailScreen({ navigation, route }: Props) {
                   key={entry.invoice.id}
                   entry={entry}
                   onPress={() => navigation.navigate('InvoiceDetail', { invoiceId: entry.invoice.id })}
-                  locked={!subscription.canAccessHistoricalInvoice(entry.invoice.createdAt)}
                   testID={`customer-invoice-row-${entry.invoice.id}`}
                 />
               ))
@@ -436,7 +419,7 @@ export function CustomerDetailScreen({ navigation, route }: Props) {
           accessibilityRole="button"
           accessibilityLabel="View full history"
           testID="action-view-history"
-          onPress={handleViewHistory}
+          onPress={() => navigation.navigate('CustomerHistory', { customerId })}
           style={({ pressed }) => [styles.historyLink, pressed && styles.pressed]}
         >
           <Text style={styles.historyLinkText}>View full history</Text>
@@ -445,16 +428,6 @@ export function CustomerDetailScreen({ navigation, route }: Props) {
       </View>
     </ScrollView>
     {invoiceLimitModal}
-    <CustomerLockedModal
-      visible={historyLockedVisible}
-      customerName={customer.name}
-      onDismiss={() => setHistoryLockedVisible(false)}
-      onUpgrade={() => {
-        setHistoryLockedVisible(false);
-        navigation.navigate('Pricing', { reason: 'locked_customer' });
-      }}
-      testID="customer-detail-history-locked-modal"
-    />
     </>
   );
 }
@@ -463,13 +436,10 @@ function InvoiceLedgerRow({
   entry,
   onPress,
   testID,
-  locked,
 }: {
   entry: InvoiceWithStatus;
   onPress: () => void;
   testID?: string;
-  /** Past the Free plan's 24-hour access window: shows a lock pill (the invoice route shows the upgrade screen). */
-  locked?: boolean;
 }) {
   const { invoice, status, totals } = entry;
   const formatMoney = useInvoiceFormatMoney(invoice.currency);
@@ -492,7 +462,6 @@ function InvoiceLedgerRow({
               {invoice.invoiceNumber}
             </Text>
             <InvoiceStatusBadge status={status} />
-            {!!locked && <LockedBadge testID={testID ? `${testID}-locked` : undefined} />}
           </View>
           <Text style={[styles.ledgerCaption, status === 'overdue' && styles.ledgerCaptionDanger]}>
             {invoiceCaption(entry)}

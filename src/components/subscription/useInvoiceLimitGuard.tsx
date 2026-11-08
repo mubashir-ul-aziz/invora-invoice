@@ -1,12 +1,11 @@
 import React, { useCallback, useState } from 'react';
 
-import type { UpgradeReason } from '@/domain/subscription/upgradeReason';
 import { useSubscription } from '@/state/useSubscription';
 
 import { InvoiceLimitModal } from './InvoiceLimitModal';
 
 interface PricingNavigation {
-  navigate: (screen: 'Pricing', params: { reason: UpgradeReason }) => void;
+  navigate: (screen: 'Pricing') => void;
 }
 
 /**
@@ -38,7 +37,7 @@ export function useInvoiceLimitGuard(navigation: PricingNavigation) {
       onDismiss={() => setVisible(false)}
       onUpgrade={() => {
         setVisible(false);
-        navigation.navigate('Pricing', { reason: 'invoice_limit' });
+        navigation.navigate('Pricing');
       }}
     />
   );

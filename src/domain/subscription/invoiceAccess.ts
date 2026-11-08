@@ -1,4 +1,4 @@
-import { FREE_INVOICE_ACCESS_WINDOW_MS, getPlanConfig, type PlanId } from './plans';
+import { getPlanConfig, type PlanId } from './plans';
 import type { UsageLedger } from './types';
 
 /**
@@ -120,45 +120,4 @@ export class InvoiceLimitError extends Error {
     this.name = 'InvoiceLimitError';
     this.usage = usage;
   }
-}
-
-// ---------------------------------------------------------------------------
-// Historical access
-// ---------------------------------------------------------------------------
-
-export interface InvoiceAccess {
-  accessible: boolean;
-  /**
-   * For a Free user's still-accessible invoice: when access ends (epoch ms).
-   * Null once locked, or when the plan has full historical access.
-   */
-  accessEndsAt: number | null;
-}
-
-/**
- * Whether `plan` may open an invoice created at `createdAtMs`.
- *
- * Paid plans: always. Free: for `FREE_INVOICE_ACCESS_WINDOW_MS` after
- * `createdAt`. This is access control only — the invoice is never modified
- * or deleted, and access returns the moment the user is on a paid plan again.
- * `nowMs` should already be `effectiveNow(...)` so a rolled-back device clock
- * doesn't reopen locked invoices.
- */
-export function getInvoiceAccess(plan: PlanId, createdAtMs: number, nowMs: number): InvoiceAccess {
-  if (getPlanConfig(plan).historicalInvoiceAccess) {
-    return { accessible: true, accessEndsAt: null };
-  }
-  const endsAt = createdAtMs + FREE_INVOICE_ACCESS_WINDOW_MS;
-  return nowMs < endsAt ? { accessible: true, accessEndsAt: endsAt } : { accessible: false, accessEndsAt: null };
-}
-
-export function canAccessHistoricalInvoice(plan: PlanId, createdAtMs: number, nowMs: number): boolean {
-  return getInvoiceAccess(plan, createdAtMs, nowMs).accessible;
-}
-
-/** Parses an `Invoice.createdAt` ISO string; an unparseable value is treated as "old" (locked on Free) rather than "new". */
-export function createdAtToMs(createdAt: string | number): number {
-  if (typeof createdAt === 'number') return createdAt;
-  const ms = Date.parse(createdAt);
-  return Number.isNaN(ms) ? 0 : ms;
 }

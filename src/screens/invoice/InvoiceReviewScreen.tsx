@@ -262,7 +262,7 @@ export function InvoiceReviewScreen({ navigation }: Props) {
       onDismiss={() => setLimitError(null)}
       onUpgrade={() => {
         setLimitError(null);
-        navigation.navigate('Pricing', { reason: 'invoice_limit' });
+        navigation.navigate('Pricing');
       }}
       testID="invoice-review-limit-modal"
     />

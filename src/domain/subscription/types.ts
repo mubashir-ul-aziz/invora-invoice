@@ -116,7 +116,7 @@ export interface SubscriptionSnapshot {
   activeStore: string | null;
   /** Inputs to the 24-hour verification requirement (`evaluateVerification`), re-evaluated against the clock by the UI. */
   verification: {
-    /** False when RevenueCat isn't usable in this build — the requirement is then off. */
+    /** True only for an active paid subscription in a build where RevenueCat is usable — never for Free. */
     enforced: boolean;
     lastVerifiedAt: number | null;
     firstLaunchAt: number | null;

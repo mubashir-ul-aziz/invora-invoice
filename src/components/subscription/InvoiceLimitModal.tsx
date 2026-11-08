@@ -4,7 +4,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { UsageMeter } from '@/components/subscription/UsageMeter';
 import type { InvoiceUsage } from '@/domain/subscription/invoiceAccess';
-import { describeUpgradeReason } from '@/domain/subscription/upgradeReason';
+import { describeInvoiceLimitReached } from '@/domain/subscription/upgradeReason';
 import { colors, radius, spacing, typography } from '@/theme/colors';
 
 interface Props {
@@ -28,7 +28,7 @@ interface Props {
  * duplicates no plan/limit rule.
  */
 export function InvoiceLimitModal({ visible, usage, planLabel, onUpgrade, onDismiss, testID }: Props) {
-  const copy = describeUpgradeReason('invoice_limit', { limit: usage?.limit });
+  const copy = describeInvoiceLimitReached(usage?.limit);
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onDismiss} testID={testID ?? 'invoice-limit-modal'}>

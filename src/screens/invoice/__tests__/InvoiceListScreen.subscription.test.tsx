@@ -69,7 +69,6 @@ async function boot(options: { plan?: Parameters<typeof activeInfo>[0]; invoices
   const entitlement = new EntitlementService(
     h.service,
     new InvoiceUsageTracker(invoices, h.cache, () => h.clock.now),
-    () => h.clock.now,
   );
   mockSubscriptionStore = createSubscriptionStore(() => h.service, () => entitlement, jest.fn());
   mockInvoiceStore = createInvoiceStore(invoices, new InMemoryBusinessRepository(), new ZeroPaymentTotalsRepository());
@@ -89,31 +88,15 @@ describe('InvoiceListScreen — subscription behaviour', () => {
     useInvoiceDraftStore.getState().reset();
   });
 
-  it('marks invoices past the Free 24-hour window as locked, and only those', async () => {
-    await boot({ invoices: [invoice('old', Date.now() - 48 * HOUR), invoice('new', Date.now() - HOUR)] });
-    const view = await renderScreen();
-
-    await waitFor(() => expect(view.getByTestId('invoice-row-old')).toBeTruthy());
-    expect(view.getByTestId('invoice-row-old-locked')).toBeTruthy();
-    expect(view.queryByTestId('invoice-row-new-locked')).toBeNull();
-  });
-
-  it('keeps locked invoices in the list (nothing is hidden or deleted) and still routes taps to the invoice', async () => {
-    await boot({ invoices: [invoice('old', Date.now() - 48 * HOUR)] });
+  it('shows a Free user old invoices with no lock, and opens them', async () => {
+    await boot({ invoices: [invoice('old', Date.now() - 400 * 24 * HOUR)] });
     const view = await renderScreen();
     await waitFor(() => expect(view.getByTestId('invoice-row-old')).toBeTruthy());
+    expect(view.queryByText('Locked')).toBeNull();
 
     await fireEvent.press(view.getByTestId('invoice-row-old'));
 
-    // The InvoiceDetail route is guarded, so it shows the upgrade screen.
     expect(navigation.navigate).toHaveBeenCalledWith('InvoiceDetail', { invoiceId: 'old' });
-  });
-
-  it('shows no locks at all on a paid plan', async () => {
-    await boot({ plan: 'starter', invoices: [invoice('old', Date.now() - 400 * 24 * HOUR)] });
-    const view = await renderScreen();
-    await waitFor(() => expect(view.getByTestId('invoice-row-old')).toBeTruthy());
-    expect(view.queryByTestId('invoice-row-old-locked')).toBeNull();
   });
 
   it('starts a new invoice normally while under the monthly limit', async () => {
@@ -124,25 +107,25 @@ describe('InvoiceListScreen — subscription behaviour', () => {
     await fireEvent.press(view.getByTestId('action-create-invoice'));
 
     expect(navigation.navigate).toHaveBeenCalledWith('CustomerList', expect.any(Object));
-    expect(navigation.navigate).not.toHaveBeenCalledWith('Pricing', expect.anything());
+    expect(navigation.navigate).not.toHaveBeenCalledWith('Pricing');
   });
 
   it('shows the InvoiceLimitModal instead of starting an invoice once the monthly limit is used up, and its CTA goes to Pricing', async () => {
-    const recent = Array.from({ length: 5 }, (_, i) => invoice(`r${i}`, Date.now() - (i + 1) * 10 * 60_000));
+    const recent = Array.from({ length: 8 }, (_, i) => invoice(`r${i}`, Date.now() - (i + 1) * 10 * 60_000));
     await boot({ invoices: recent });
     const view = await renderScreen();
     await waitFor(() => expect(view.getByTestId('action-create-invoice')).toBeTruthy());
-    await waitFor(() => expect(mockSubscriptionStore.getState().usage?.used).toBe(5));
+    await waitFor(() => expect(mockSubscriptionStore.getState().usage?.used).toBe(8));
 
     await fireEvent.press(view.getByTestId('action-create-invoice'));
 
-    expect(navigation.navigate).not.toHaveBeenCalledWith('Pricing', expect.anything());
+    expect(navigation.navigate).not.toHaveBeenCalledWith('Pricing');
     expect(navigation.navigate).not.toHaveBeenCalledWith('CustomerList', expect.anything());
     expect(useInvoiceDraftStore.getState().mode).toBeNull(); // no half-started draft
     await waitFor(() => expect(view.getByTestId('invoice-limit-modal-upgrade')).toBeTruthy());
 
     await fireEvent.press(view.getByTestId('invoice-limit-modal-upgrade'));
 
-    expect(navigation.navigate).toHaveBeenCalledWith('Pricing', { reason: 'invoice_limit' });
+    expect(navigation.navigate).toHaveBeenCalledWith('Pricing');
   });
 });

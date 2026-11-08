@@ -19,7 +19,7 @@ function setup() {
   const h = makeHarness();
   const invoices = new InMemoryInvoiceRepository();
   const tracker = new InvoiceUsageTracker(invoices, h.cache, () => h.clock.now);
-  const entitlement = new EntitlementService(h.service, tracker, () => h.clock.now);
+  const entitlement = new EntitlementService(h.service, tracker);
   const openUrl = jest.fn().mockResolvedValue(true);
   const identity = makeIdentity();
   const store = createSubscriptionStore(
@@ -183,7 +183,7 @@ describe('subscriptionStore', () => {
     const decision = await s.store.getState().checkCanCreateInvoice();
 
     expect(decision.allowed).toBe(true);
-    expect(s.store.getState().usage).toMatchObject({ used: 0, limit: 5, remaining: 5 });
+    expect(s.store.getState().usage).toMatchObject({ used: 0, limit: 8, remaining: 8 });
   });
 
   it('refreshes the usage meter whenever an invoice is recorded as created', async () => {

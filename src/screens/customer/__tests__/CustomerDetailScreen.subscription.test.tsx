@@ -1,4 +1,4 @@
-import { fireEvent, render, waitFor, within } from '@testing-library/react-native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import React from 'react';
 
 import { InMemoryBusinessRepository } from '@/data/business/InMemoryBusinessRepository';
@@ -49,7 +49,6 @@ async function boot(plan?: 'starter') {
   const entitlement = new EntitlementService(
     h.service,
     new InvoiceUsageTracker(new InMemoryInvoiceRepository(), h.cache, () => h.clock.now),
-    () => h.clock.now,
   );
   mockSubscriptionStore = createSubscriptionStore(() => h.service, () => entitlement, jest.fn());
   if (plan) {
@@ -73,38 +72,23 @@ async function renderScreen() {
   );
 }
 
-describe('CustomerDetailScreen — customer history lock', () => {
+describe('CustomerDetailScreen — customer history', () => {
   beforeEach(() => {
     navigation.navigate.mockClear();
   });
 
-  it('shows the CustomerLockedModal (not the History screen) for a Free user, naming the customer', async () => {
-    await boot();
-    const view = await renderScreen();
-
-    await waitFor(() => expect(view.getByTestId('action-view-history')).toBeTruthy());
-    await fireEvent.press(view.getByTestId('action-view-history'));
-
-    await waitFor(() => expect(view.getByTestId('customer-detail-history-locked-modal')).toBeTruthy());
-    expect(navigation.navigate).not.toHaveBeenCalledWith('CustomerHistory', expect.anything());
-    const modal = within(view.getByTestId('customer-detail-history-locked-modal'));
-    expect(modal.getByText('Customer history is locked')).toBeTruthy();
-    expect(modal.getByText('Acme Co')).toBeTruthy();
-  });
-
-  it('sends the user to Pricing from the modal, with the locked_customer reason', async () => {
+  it('opens Customer History for a Free user', async () => {
     await boot();
     const view = await renderScreen();
     await waitFor(() => expect(view.getByTestId('action-view-history')).toBeTruthy());
+
     await fireEvent.press(view.getByTestId('action-view-history'));
-    await waitFor(() => expect(view.getByTestId('customer-locked-modal-upgrade')).toBeTruthy());
 
-    await fireEvent.press(view.getByTestId('customer-locked-modal-upgrade'));
-
-    expect(navigation.navigate).toHaveBeenCalledWith('Pricing', { reason: 'locked_customer' });
+    expect(navigation.navigate).toHaveBeenCalledWith('CustomerHistory', expect.any(Object));
+    expect(navigation.navigate).not.toHaveBeenCalledWith('Pricing');
   });
 
-  it('navigates straight into Customer History for a paid plan — no modal', async () => {
+  it('opens Customer History for a paid plan', async () => {
     await boot('starter');
     const view = await renderScreen();
     await waitFor(() => expect(view.getByTestId('action-view-history')).toBeTruthy());
@@ -112,6 +96,5 @@ describe('CustomerDetailScreen — customer history lock', () => {
     await fireEvent.press(view.getByTestId('action-view-history'));
 
     expect(navigation.navigate).toHaveBeenCalledWith('CustomerHistory', expect.any(Object));
-    expect(view.queryByTestId('customer-detail-history-locked-modal')).toBeNull();
   });
 });

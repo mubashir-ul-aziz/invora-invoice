@@ -176,7 +176,6 @@ export function DashboardScreen({ navigation }: Props) {
                   key={entry.invoiceId}
                   entry={entry}
                   onPress={() => handleOpenInvoice(entry)}
-                  locked={!subscription.canAccessHistoricalInvoice(entry.createdAt)}
                   testID={`dashboard-recent-invoice-${entry.invoiceId}`}
                 />
               ))}

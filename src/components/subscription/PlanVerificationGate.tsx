@@ -19,8 +19,8 @@ interface Props {
 const RECHECK_MS = 60 * 1000;
 
 /**
- * Enforces the 24-hour verification policy (`verificationPolicy.ts`): once
- * the plan hasn't been verified with RevenueCat for 24 hours, normal app use
+ * Enforces the paid-only 24-hour verification policy (`verificationPolicy.ts`):
+ * once a paid plan hasn't been verified with RevenueCat for 24 hours, normal app use
  * pauses behind this screen until a verification succeeds. It only ever
  * offers what's safe without verification — verify/retry, Restore Purchases
  * and exporting a backup — and never deletes data or calls the plan expired.

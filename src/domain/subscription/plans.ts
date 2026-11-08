@@ -57,15 +57,12 @@ function envLimit(value: string | undefined, fallback: number): number {
  * in `.env`; these must stay literal `process.env.EXPO_PUBLIC_…` reads so Expo inlines them.
  */
 export const PLAN_LIMITS: Readonly<Record<PlanId, number>> = {
-  free: envLimit(process.env.EXPO_PUBLIC_FREE_MONTHLY_INVOICE_LIMIT, 5),
+  free: envLimit(process.env.EXPO_PUBLIC_FREE_MONTHLY_INVOICE_LIMIT, 8),
   starter: envLimit(process.env.EXPO_PUBLIC_STARTER_MONTHLY_INVOICE_LIMIT, 15),
   business: envLimit(process.env.EXPO_PUBLIC_BUSINESS_MONTHLY_INVOICE_LIMIT, 40),
   pro: envLimit(process.env.EXPO_PUBLIC_PRO_MONTHLY_INVOICE_LIMIT, 100),
   unlimited: envLimit(process.env.EXPO_PUBLIC_UNLIMITED_MONTHLY_INVOICE_LIMIT, Infinity),
 };
-
-/** How long a Free user keeps access to an invoice after `invoice.createdAt`. */
-export const FREE_INVOICE_ACCESS_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Standard USD list prices, shown only when the store price can't be loaded
@@ -100,8 +97,6 @@ export interface PlanConfig {
   /** `null` = unlimited. Derived from `PLAN_LIMITS`. */
   monthlyInvoiceLimit: number | null;
   badge: string | null;
-  historicalInvoiceAccess: boolean;
-  historicalCustomerAccess: boolean;
   /** `'all'` today — every plan can use every invoice pricing method. */
   allowedPricingMethods: 'all' | readonly string[];
   products: Record<BillingPeriod, PlanProduct> | null;
@@ -155,8 +150,6 @@ export const PLAN_CONFIG: Record<PlanId, PlanConfig> = {
     tagline: 'Get started',
     monthlyInvoiceLimit: limitOf('free'),
     badge: null,
-    historicalInvoiceAccess: false,
-    historicalCustomerAccess: false,
     allowedPricingMethods: 'all',
     products: null,
   },
@@ -166,8 +159,6 @@ export const PLAN_CONFIG: Record<PlanId, PlanConfig> = {
     tagline: 'For freelancers',
     monthlyInvoiceLimit: limitOf('starter'),
     badge: null,
-    historicalInvoiceAccess: true,
-    historicalCustomerAccess: true,
     allowedPricingMethods: 'all',
     products: paidProducts('starter'),
   },
@@ -177,8 +168,6 @@ export const PLAN_CONFIG: Record<PlanId, PlanConfig> = {
     tagline: 'Growing operations',
     monthlyInvoiceLimit: limitOf('business'),
     badge: 'MOST POPULAR',
-    historicalInvoiceAccess: true,
-    historicalCustomerAccess: true,
     allowedPricingMethods: 'all',
     products: paidProducts('business'),
   },
@@ -188,8 +177,6 @@ export const PLAN_CONFIG: Record<PlanId, PlanConfig> = {
     tagline: 'Established teams',
     monthlyInvoiceLimit: limitOf('pro'),
     badge: null,
-    historicalInvoiceAccess: true,
-    historicalCustomerAccess: true,
     allowedPricingMethods: 'all',
     products: paidProducts('pro'),
   },
@@ -199,8 +186,6 @@ export const PLAN_CONFIG: Record<PlanId, PlanConfig> = {
     tagline: 'Maximum scale',
     monthlyInvoiceLimit: limitOf('unlimited'),
     badge: null,
-    historicalInvoiceAccess: true,
-    historicalCustomerAccess: true,
     allowedPricingMethods: 'all',
     products: paidProducts('unlimited'),
   },
@@ -265,17 +250,7 @@ export function describeInvoiceLimit(config: PlanConfig): string {
 
 /** The bullet list shown on a plan card — derived from config, never hand-written per screen. */
 export function describePlanFeatures(config: PlanConfig): string[] {
-  const features = [describeInvoiceLimit(config)];
-  features.push(
-    config.historicalInvoiceAccess
-      ? 'Historical invoices'
-      : 'Recent invoices only (24 hours)',
-  );
-  features.push(
-    config.historicalCustomerAccess ? 'Historical customers' : 'Customer history locked',
-  );
-  features.push('Works offline');
-  return features;
+  return [describeInvoiceLimit(config), 'Historical invoices', 'Historical customers', 'Works offline'];
 }
 
 export interface YearlySavings {
