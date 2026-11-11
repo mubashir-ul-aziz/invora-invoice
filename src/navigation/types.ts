@@ -113,4 +113,6 @@ export type RootStackParamList = {
   Pricing: undefined;
   /** "Refer & Earn" — manual referral program: share sheet + external referral/reward-claim forms. No backend, balances or automatic rewards. */
   ReferEarn: undefined;
+  /** "How to Use Metriqo" — the first-invoice guide and a replay of the welcome tour. */
+  HowToUse: undefined;
 };

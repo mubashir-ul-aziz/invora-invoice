@@ -206,6 +206,16 @@ export function SettingsScreen({ navigation }: Props) {
         />
       </Section>
 
+      <Section title="Help">
+        <SettingsRow
+          icon="help-circle"
+          label="How to Use Metriqo"
+          description="Simple steps to make and share your first invoice"
+          onPress={() => navigation.navigate('HowToUse')}
+          testID="settings-row-how-to-use"
+        />
+      </Section>
+
       <Text style={styles.versionText} testID="settings-app-version">
         Version {Constants.expoConfig?.version ?? '1.0.0'}
       </Text>

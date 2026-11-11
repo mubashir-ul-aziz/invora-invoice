@@ -5,6 +5,7 @@ import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AutoBackupRunner } from '@/components/backup/AutoBackupRunner';
+import { OnboardingGate } from '@/components/onboarding/OnboardingGate';
 import { SubscriptionRunner } from '@/components/subscription/SubscriptionRunner';
 import { AppLockGate } from '@/components/security/AppLockGate';
 import { ToastHost } from '@/components/shared/ToastHost';
@@ -56,7 +57,9 @@ export default function App() {
               <AutoBackupRunner>
                 <SubscriptionRunner>
                   <CurrencyProvider>
-                    <RootNavigator />
+                    <OnboardingGate>
+                      <RootNavigator />
+                    </OnboardingGate>
                   </CurrencyProvider>
                 </SubscriptionRunner>
               </AutoBackupRunner>

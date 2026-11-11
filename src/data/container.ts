@@ -20,6 +20,8 @@ import type { PaymentRepository } from './payment/PaymentRepository';
 import { SqlitePaymentRepository } from './payment/SqlitePaymentRepository';
 import { PaymentBackedPaymentTotalsRepository } from './paymentTotals/PaymentBackedPaymentTotalsRepository';
 import type { PaymentTotalsRepository } from './paymentTotals/PaymentTotalsRepository';
+import type { OnboardingRepository } from './onboarding/OnboardingRepository';
+import { SqliteOnboardingRepository } from './onboarding/SqliteOnboardingRepository';
 import { ExpoPdfService } from './pdf/ExpoPdfService';
 import type { PdfService } from './pdf/PdfService';
 import { LocalShareLinkService } from './shareLink/LocalShareLinkService';
@@ -98,6 +100,7 @@ let paymentTotalsRepository: PaymentTotalsRepository | null = null;
 let shareLinkService: ShareLinkService | null = null;
 let pdfService: PdfService | null = null;
 let securityRepository: SecurityRepository | null = null;
+let onboardingRepository: OnboardingRepository | null = null;
 let biometricService: BiometricService | null = null;
 let backupRepository: BackupRepository | null = null;
 let backupLogRepository: BackupLogRepository | null = null;
@@ -228,6 +231,13 @@ export function getPdfService(): PdfService {
 }
 
 /** See the doc comment on `SecurityRepository` (Phase 10 — Settings). */
+export function getOnboardingRepository(): OnboardingRepository {
+  if (!onboardingRepository) {
+    onboardingRepository = new SqliteOnboardingRepository();
+  }
+  return onboardingRepository;
+}
+
 export function getSecurityRepository(): SecurityRepository {
   if (!securityRepository) {
     securityRepository = new SqliteSecurityRepository();
