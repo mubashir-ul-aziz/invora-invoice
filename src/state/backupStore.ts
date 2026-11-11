@@ -1,18 +1,22 @@
 import { create } from 'zustand';
 
+import type { AutoBackupCheckReason, AutoBackupScheduler, AutoBackupStatus } from '@/data/backup/AutoBackupScheduler';
 import type { BackupLogRepository } from '@/data/backup/BackupLogRepository';
 import type { BackupRestoreService, PreparedRestore, RestoreResult, RestoreSource } from '@/data/backup/BackupRestoreService';
 import type { BackupService } from '@/data/backup/BackupService';
 import type { BackupSettingsRepository } from '@/data/backup/BackupSettingsRepository';
+import type { BackupStateRepository } from '@/data/backup/BackupStateRepository';
 import type { BackupFileExchange, SaveCopyOutcome } from '@/data/backup/files/BackupFileExchange';
 import type { GoogleDriveBackupService } from '@/data/backup/googleDrive/GoogleDriveBackupService';
 import type { LocalBackupService } from '@/data/backup/LocalBackupService';
 import {
+  getAutoBackupScheduler,
   getBackupFileExchange,
   getBackupLogRepository,
   getBackupRestoreService,
   getBackupService,
   getBackupSettingsRepository,
+  getBackupStateRepository,
   getGoogleDriveBackupService,
   getLocalBackupService,
 } from '@/data/container';
@@ -26,9 +30,6 @@ import {
 } from '@/domain/backup/types';
 
 import { refreshAppDataAfterRestore } from './appDataRefresh';
-
-/** A backup is considered "due" for the automatic trigger after this long since the last successful one — see `runAutomaticBackupIfDue()`. There's no true background scheduler (see `AutoBackupRunner`), so this is only ever checked opportunistically, when the app is opened or foregrounded. */
-export const AUTO_BACKUP_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 export type BackupStatus = 'idle' | 'loading' | 'ready' | 'error';
 
@@ -44,8 +45,14 @@ export type PrepareOutcome =
 interface BackupState {
   status: BackupStatus;
   busy: BackupBusyAction | null;
+  /** False when this build has no Google OAuth client id — the screen then hides Google Drive. */
+  driveConfigured: boolean;
   signedIn: boolean;
   accountEmail: string | null;
+  /** The connected Google account's stable id — scopes which Drive history rows are usable. */
+  accountId: string | null;
+  /** What automatic backup is doing (see `AutoBackupScheduler`). */
+  autoStatus: AutoBackupStatus;
   settings: BackupSettings;
   /** This device's persistent log, newest first. */
   history: BackupLogEntry[];
@@ -79,8 +86,12 @@ interface BackupState {
   deleteItem: (item: BackupHistoryItem) => Promise<void>;
   refreshRemoteBackups: () => Promise<void>;
   refreshHistory: () => Promise<void>;
-  /** Called opportunistically (app launch / foreground) — see `AUTO_BACKUP_INTERVAL_MS` and `AutoBackupRunner`. Never throws; a failed automatic attempt is just logged like any other. */
-  runAutomaticBackupIfDue: () => Promise<void>;
+  /** Starts the automatic-backup scheduler and mirrors its status into `autoStatus`. Returns a stop function. */
+  startAutomaticBackup: () => () => void;
+  /** Asks the scheduler to re-evaluate now (app foreground, settings change, …). Never throws. */
+  checkAutomaticBackup: (reason: AutoBackupCheckReason) => Promise<void>;
+  /** A backed-up table changed — the scheduler debounces it. */
+  notifyDataChanged: () => void;
 }
 
 interface BackupStoreDeps {
@@ -91,8 +102,8 @@ interface BackupStoreDeps {
   driveService: GoogleDriveBackupService;
   settingsRepository: BackupSettingsRepository;
   logRepository: BackupLogRepository;
-  /** Clock used only for the "is it due yet" comparison in `runAutomaticBackupIfDue()`. */
-  now: () => number;
+  stateRepository: BackupStateRepository;
+  scheduler: AutoBackupScheduler;
   /** Reloads the rest of the app after a successful restore. */
   onRestored: () => Promise<void>;
 }
@@ -125,7 +136,8 @@ export function createBackupStore(deps?: Partial<BackupStoreDeps>) {
   const driveService = deps?.driveService ?? getGoogleDriveBackupService();
   const settingsRepository = deps?.settingsRepository ?? getBackupSettingsRepository();
   const logRepository = deps?.logRepository ?? getBackupLogRepository();
-  const now = deps?.now ?? Date.now;
+  const stateRepository = deps?.stateRepository ?? getBackupStateRepository();
+  const scheduler = deps?.scheduler ?? getAutoBackupScheduler();
   const onRestored = deps?.onRestored ?? refreshAppDataAfterRestore;
 
   return create<BackupState>((set, get) => {
@@ -139,6 +151,7 @@ export function createBackupStore(deps?: Partial<BackupStoreDeps>) {
           remoteBackups: next.remoteBackups,
           driveSignedIn: next.signedIn,
           remoteListLoaded: next.remoteListLoaded,
+          driveAccountId: next.accountId,
         }),
       });
     };
@@ -170,8 +183,11 @@ export function createBackupStore(deps?: Partial<BackupStoreDeps>) {
     return {
       status: 'idle',
       busy: null,
+      driveConfigured: driveService.isConfigured(),
       signedIn: false,
       accountEmail: null,
+      accountId: null,
+      autoStatus: { kind: 'off' },
       settings: EMPTY_BACKUP_SETTINGS,
       history: [],
       remoteBackups: [],
@@ -183,13 +199,14 @@ export function createBackupStore(deps?: Partial<BackupStoreDeps>) {
       load: async () => {
         update({ status: 'loading', error: null });
         try {
-          const [settings, signedIn, history, accountEmail] = await Promise.all([
+          const [settings, signedIn, history, accountEmail, accountId] = await Promise.all([
             settingsRepository.getSettings(),
             driveService.isSignedIn(),
             logRepository.list(),
             driveService.getAccountEmail(),
+            driveService.getAccountId(),
           ]);
-          update({ settings, signedIn, history, accountEmail, status: 'ready' });
+          update({ settings, signedIn, history, accountEmail, accountId, status: 'ready' });
         } catch (err) {
           update({ status: 'error', error: messageOf(err) });
         }
@@ -199,17 +216,24 @@ export function createBackupStore(deps?: Partial<BackupStoreDeps>) {
         update({ busy: 'signing_in', error: null });
         try {
           await driveService.signIn();
-          const [remoteBackups, accountEmail] = await Promise.all([
+          // A new session (maybe another account): forget what was uploaded
+          // and clear any "signed out"/"Drive full" block, so the next
+          // automatic check backs up to this account.
+          await stateRepository.resetUploadState();
+          const [remoteBackups, accountEmail, accountId] = await Promise.all([
             driveService.listBackups().catch(() => null),
             driveService.getAccountEmail(),
+            driveService.getAccountId(),
           ]);
           update({
             signedIn: true,
             accountEmail,
+            accountId,
             remoteBackups: remoteBackups ?? [],
             remoteListLoaded: remoteBackups !== null,
             busy: null,
           });
+          void get().checkAutomaticBackup('settings');
           return true;
         } catch (err) {
           update({ busy: null, error: messageOf(err) });
@@ -219,12 +243,15 @@ export function createBackupStore(deps?: Partial<BackupStoreDeps>) {
 
       signOut: async () => {
         await driveService.signOut();
-        update({ signedIn: false, accountEmail: null, remoteBackups: [], remoteListLoaded: false });
+        await stateRepository.resetUploadState().catch(() => undefined);
+        update({ signedIn: false, accountEmail: null, accountId: null, remoteBackups: [], remoteListLoaded: false });
+        await get().checkAutomaticBackup('settings');
       },
 
       setAutoBackupEnabled: async (enabled: boolean) => {
         const settings = await settingsRepository.saveSettings({ autoBackupEnabled: enabled });
         update({ settings });
+        await get().checkAutomaticBackup('settings');
       },
 
       backupNow: async () => {
@@ -233,6 +260,7 @@ export function createBackupStore(deps?: Partial<BackupStoreDeps>) {
         await reloadHistoryAndSettings();
         update({ busy: null, error: entry.status === 'failure' ? entry.errorMessage : null });
         await get().refreshRemoteBackups();
+        await get().checkAutomaticBackup('manual');
         return entry;
       },
 
@@ -304,6 +332,9 @@ export function createBackupStore(deps?: Partial<BackupStoreDeps>) {
         update({ busy: null, error: result.entry.status === 'failure' ? result.entry.errorMessage : null });
         if (result.entry.status === 'success') {
           await onRestored().catch(() => undefined);
+          // The restore rewrote every table (the triggers marked it changed):
+          // automatic backup schedules a backup of the restored data.
+          scheduler.notifyChanged();
         }
         return result;
       },
@@ -347,21 +378,29 @@ export function createBackupStore(deps?: Partial<BackupStoreDeps>) {
         update({ history: await logRepository.list() });
       },
 
-      runAutomaticBackupIfDue: async () => {
-        const { settings, signedIn, busy } = get();
-        if (!settings.autoBackupEnabled || !signedIn || busy !== null) {
-          return;
-        }
-        const lastBackupAt = settings.lastBackupAt ? new Date(settings.lastBackupAt).getTime() : null;
-        const due = lastBackupAt === null || now() - lastBackupAt >= AUTO_BACKUP_INTERVAL_MS;
-        if (!due) {
-          return;
-        }
-        try {
-          await backupService.backupNow('automatic');
-        } finally {
-          await reloadHistoryAndSettings().catch(() => undefined);
-        }
+      startAutomaticBackup: () => {
+        const unsubscribe = scheduler.subscribe((autoStatus) => {
+          const previous = get().autoStatus;
+          update({ autoStatus });
+          // A finished automatic run changed the history and last-backup fields.
+          if (previous.kind === 'backing_up' && autoStatus.kind !== 'backing_up') {
+            void reloadHistoryAndSettings().catch(() => undefined);
+            void get().refreshRemoteBackups();
+          }
+        });
+        void scheduler.start().then((autoStatus) => update({ autoStatus }));
+        return () => {
+          unsubscribe();
+          scheduler.stop();
+        };
+      },
+
+      checkAutomaticBackup: async (reason) => {
+        update({ autoStatus: await scheduler.check(reason) });
+      },
+
+      notifyDataChanged: () => {
+        scheduler.notifyChanged();
       },
     };
   });

@@ -28,7 +28,12 @@ import { ExpoBiometricService } from './security/ExpoBiometricService';
 import type { BiometricService } from './security/BiometricService';
 import { SqliteSecurityRepository } from './security/SqliteSecurityRepository';
 import type { SecurityRepository } from './security/SecurityRepository';
+import { AutoBackupScheduler } from './backup/AutoBackupScheduler';
+import { BackupOperationLock } from './backup/BackupOperationLock';
 import { BackupPayloadService } from './backup/BackupPayloadService';
+import type { BackupStateRepository } from './backup/BackupStateRepository';
+import { expoContentHasher } from './backup/ExpoContentHasher';
+import { SqliteBackupStateRepository } from './backup/SqliteBackupStateRepository';
 import { BackupRestoreService } from './backup/BackupRestoreService';
 import { BackupService } from './backup/BackupService';
 import { LocalBackupService } from './backup/LocalBackupService';
@@ -44,6 +49,7 @@ import type { BackupRepository } from './backup/BackupRepository';
 import { SqliteBackupRepository } from './backup/SqliteBackupRepository';
 import type { BackupSettingsRepository } from './backup/BackupSettingsRepository';
 import { SqliteBackupSettingsRepository } from './backup/SqliteBackupSettingsRepository';
+import { createExpoDriveRuntime } from './backup/googleDrive/expoDriveRuntime';
 import { ExpoGoogleDriveBackupService } from './backup/googleDrive/ExpoGoogleDriveBackupService';
 import type { GoogleDriveBackupService } from './backup/googleDrive/GoogleDriveBackupService';
 import { CloudBackupService } from './cloudBackup/CloudBackupService';
@@ -104,6 +110,9 @@ let backupFileExchange: BackupFileExchange | null = null;
 let backupPayloadService: BackupPayloadService | null = null;
 let localBackupService: LocalBackupService | null = null;
 let backupRestoreService: BackupRestoreService | null = null;
+let backupStateRepository: BackupStateRepository | null = null;
+let backupOperationLock: BackupOperationLock | null = null;
+let autoBackupScheduler: AutoBackupScheduler | null = null;
 let cloudBackupSettingsRepository: CloudBackupSettingsRepository | null = null;
 let cloudBackupApi: CloudBackupApi | null = null;
 let backupEncryptionService: BackupEncryptionService | null = null;
@@ -261,7 +270,7 @@ export function getBackupSettingsRepository(): BackupSettingsRepository {
 /** See the doc comment on `GoogleDriveBackupService`. */
 export function getGoogleDriveBackupService(): GoogleDriveBackupService {
   if (!googleDriveBackupService) {
-    googleDriveBackupService = new ExpoGoogleDriveBackupService();
+    googleDriveBackupService = new ExpoGoogleDriveBackupService(createExpoDriveRuntime());
   }
   return googleDriveBackupService;
 }
@@ -294,9 +303,42 @@ export function getBackupPayloadService(): BackupPayloadService {
       getBackupRepository(),
       getBackupAssetStore(),
       Constants.expoConfig?.version ?? '1.0.0',
+      Date.now,
+      expoContentHasher,
     );
   }
   return backupPayloadService;
+}
+
+/** See the doc comment on `BackupStateRepository` — the persistent "what changed since the last Drive backup" row. */
+export function getBackupStateRepository(): BackupStateRepository {
+  if (!backupStateRepository) {
+    backupStateRepository = new SqliteBackupStateRepository();
+  }
+  return backupStateRepository;
+}
+
+/** The one lock shared by every backup, export and restore — see `BackupOperationLock`. */
+export function getBackupOperationLock(): BackupOperationLock {
+  if (!backupOperationLock) {
+    backupOperationLock = new BackupOperationLock();
+  }
+  return backupOperationLock;
+}
+
+/** See the doc comment on `AutoBackupScheduler` — when automatic Google Drive backups run. */
+export function getAutoBackupScheduler(): AutoBackupScheduler {
+  if (!autoBackupScheduler) {
+    autoBackupScheduler = new AutoBackupScheduler({
+      backupService: getBackupService(),
+      stateRepository: getBackupStateRepository(),
+      settingsRepository: getBackupSettingsRepository(),
+      driveService: getGoogleDriveBackupService(),
+      connectivity: getConnectivityService(),
+      lock: getBackupOperationLock(),
+    });
+  }
+  return autoBackupScheduler;
 }
 
 /** See the doc comment on `BackupService` — Google Drive backups. */
@@ -307,6 +349,8 @@ export function getBackupService(): BackupService {
       getBackupLogRepository(),
       getBackupSettingsRepository(),
       getGoogleDriveBackupService(),
+      getBackupStateRepository(),
+      getBackupOperationLock(),
     );
   }
   return backupService;
@@ -315,7 +359,12 @@ export function getBackupService(): BackupService {
 /** See the doc comment on `LocalBackupService` — exports and safety backups in app storage. */
 export function getLocalBackupService(): LocalBackupService {
   if (!localBackupService) {
-    localBackupService = new LocalBackupService(getBackupPayloadService(), getLocalBackupFileStore(), getBackupLogRepository());
+    localBackupService = new LocalBackupService(
+      getBackupPayloadService(),
+      getLocalBackupFileStore(),
+      getBackupLogRepository(),
+      getBackupOperationLock(),
+    );
   }
   return localBackupService;
 }
@@ -329,6 +378,7 @@ export function getBackupRestoreService(): BackupRestoreService {
       getBackupService(),
       getBackupFileExchange(),
       getBackupLogRepository(),
+      getBackupOperationLock(),
     );
   }
   return backupRestoreService;

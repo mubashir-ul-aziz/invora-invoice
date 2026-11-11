@@ -15,4 +15,11 @@ export interface BackupAssetStore {
   delete(uri: string): Promise<void>;
   /** True for files this store created — the only ones it will ever delete. */
   isManaged(uri: string): boolean;
+  /**
+   * Copies a picked logo (an image-picker cache file the OS may clear) into
+   * this store's durable directory and returns the new uri. Already-managed
+   * uris are returned as-is. Never throws: if the copy fails, the original
+   * uri is returned so saving the profile still works.
+   */
+  importLogo(uri: string): Promise<string>;
 }

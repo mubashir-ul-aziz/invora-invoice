@@ -111,6 +111,7 @@ export function mockDbClientModule() {
   return {
     getDatabase: async () => undefined,
     getDrizzle: () => getTestDatabase().db,
+    subscribeToDataChanges: () => () => undefined,
     __resetDatabaseForTests: () => {
       current = null;
     },

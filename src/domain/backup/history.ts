@@ -40,6 +40,8 @@ export interface BuildHistoryParams {
   driveSignedIn: boolean;
   /** True once `remoteBackups` has been fetched from Drive at least once while signed in — until then a Drive entry missing from the list may just not be loaded yet. */
   remoteListLoaded: boolean;
+  /** The connected Google account (see `GoogleDriveBackupService.getAccountId()`). Drive rows logged under a different account get no actions. */
+  driveAccountId?: string | null;
 }
 
 function itemFor(entry: BackupLogEntry, params: BuildHistoryParams, remoteById: Map<string, DriveBackupFile>): BackupHistoryItem {
@@ -69,6 +71,9 @@ function itemFor(entry: BackupLogEntry, params: BuildHistoryParams, remoteById: 
     const remote = remoteById.get(entry.remoteFileId) ?? null;
     if (!params.driveSignedIn) {
       return { ...base, location: 'google_drive', unavailableReason: 'Sign in to Google Drive to use this backup.' };
+    }
+    if (entry.accountId && params.driveAccountId && entry.accountId !== params.driveAccountId) {
+      return { ...base, unavailableReason: 'Saved in a different Google account. Sign in with that account to use it.' };
     }
     if (params.remoteListLoaded && !remote) {
       return { ...base, unavailableReason: 'No longer on Google Drive (deleted or replaced by newer backups).' };

@@ -35,9 +35,28 @@ function makeStore() {
     driveService: harness.driveService,
     settingsRepository: harness.settingsRepository,
     logRepository: harness.logRepository,
+    stateRepository: harness.stateRepository,
+    scheduler: harness.scheduler,
     onRestored,
   });
   return { ...harness, onRestored };
+}
+
+/** Rebuilds the store with a harness whose Drive fake was configured first (e.g. "not configured"). */
+function makeStoreWith(driveService: ReturnType<typeof makeStore>['driveService']) {
+  const harness = createBackupHarness({ seed: realisticBackupTables() });
+  mockStore = createBackupStore({
+    backupService: harness.backupService,
+    localBackupService: harness.localBackupService,
+    restoreService: harness.restoreService,
+    exchange: harness.exchange,
+    driveService,
+    settingsRepository: harness.settingsRepository,
+    logRepository: harness.logRepository,
+    stateRepository: harness.stateRepository,
+    scheduler: harness.scheduler,
+    onRestored: async () => undefined,
+  });
 }
 
 /** Presses the button labelled `text` on the most recent `Alert.alert` call. */
@@ -184,5 +203,31 @@ describe('BackupScreen', () => {
     await fireEvent.press(view.getByTestId('backup-now'));
 
     await waitFor(() => expect(view.getByTestId('backup-last-error')).toBeTruthy());
+  });
+
+  it('hides Google Drive entirely on a build without a Google client id, keeping export/import', async () => {
+    const { driveService } = makeStore();
+    driveService.configured = false;
+    makeStoreWith(driveService);
+    const view = await renderScreen();
+
+    await waitFor(() => expect(view.getByTestId('backup-export')).toBeTruthy());
+    expect(view.queryByTestId('backup-drive-card')).toBeNull();
+    expect(view.queryByText('Coming soon')).toBeNull();
+    expect(view.getByTestId('backup-import')).toBeTruthy();
+  });
+
+  it('shows the automatic backup status once enabled', async () => {
+    const { driveService } = makeStore();
+    await driveService.signIn();
+    const view = await renderScreen();
+    await waitFor(() => expect(view.getByTestId('backup-auto-toggle')).toBeTruthy());
+
+    await act(async () => {
+      await mockStore.getState().setAutoBackupEnabled(true);
+    });
+
+    await waitFor(() => expect(view.getByTestId('backup-auto-status').props.children).toBe('Up to date'));
+    expect(view.queryByText('Coming soon')).toBeNull();
   });
 });

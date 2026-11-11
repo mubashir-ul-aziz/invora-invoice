@@ -18,4 +18,10 @@ export interface BackupLogRepository {
   add(entry: BackupLogEntryInput): Promise<BackupLogEntry>;
   /** Removes one history row (after the user deleted its backup file). */
   remove(id: string): Promise<void>;
+  /**
+   * Keeps the newest `maxRows` rows. Older rows are removed only if they
+   * don't point at a backup file on this device (`fileUri`), so pruning the
+   * history never orphans a local backup file. Returns how many were removed.
+   */
+  prune(maxRows: number): Promise<number>;
 }

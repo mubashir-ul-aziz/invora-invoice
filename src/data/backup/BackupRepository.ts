@@ -1,5 +1,11 @@
 import type { BackupTables } from '@/domain/backup/types';
 
+export interface BackupSnapshot {
+  /** `backup_state.data_revision` at the moment the rows were read. */
+  revision: number;
+  tables: BackupTables;
+}
+
 /**
  * The only door the backup use-case layer (`BackupService`) uses to read/write
  * every user-data table at once. Deliberately separate from
@@ -13,6 +19,14 @@ import type { BackupTables } from '@/domain/backup/types';
 export interface BackupRepository {
   /** Reads every row of every backed-up table. Never throws for "no data yet" — an empty install just returns empty arrays (see "Test: Backup with no data"). */
   exportAll(): Promise<BackupTables>;
+
+  /**
+   * Every backed-up row plus the `backup_state` revision they correspond to,
+   * read as **one consistent snapshot** (no write can land between the
+   * tables), each table ordered by id so identical data always serializes
+   * identically.
+   */
+  exportSnapshot(): Promise<BackupSnapshot>;
 
   /**
    * Replaces the *entire* local dataset with `tables`, atomically: either

@@ -40,4 +40,15 @@ export class InMemoryBackupAssetStore implements BackupAssetStore {
   isManaged(uri: string): boolean {
     return uri.startsWith(MANAGED_PREFIX);
   }
+
+  async importLogo(uri: string): Promise<string> {
+    if (this.isManaged(uri)) return uri;
+    const asset = this.files.get(uri);
+    if (!asset) return uri;
+    try {
+      return await this.writeLogo(asset);
+    } catch {
+      return uri;
+    }
+  }
 }

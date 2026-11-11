@@ -22,6 +22,7 @@ export class InMemoryBackupLogRepository implements BackupLogRepository {
       fileName: entry.fileName ?? null,
       fileUri: entry.fileUri ?? null,
       remoteFileId: entry.remoteFileId ?? null,
+      accountId: entry.accountId ?? null,
     };
     this.entries.push(saved);
     return saved;
@@ -29,5 +30,12 @@ export class InMemoryBackupLogRepository implements BackupLogRepository {
 
   async remove(id: string): Promise<void> {
     this.entries = this.entries.filter((entry) => entry.id !== id);
+  }
+
+  async prune(maxRows: number): Promise<number> {
+    const sorted = await this.list();
+    const stale = new Set(sorted.slice(maxRows).filter((entry) => !entry.fileUri).map((entry) => entry.id));
+    this.entries = this.entries.filter((entry) => !stale.has(entry.id));
+    return stale.size;
   }
 }

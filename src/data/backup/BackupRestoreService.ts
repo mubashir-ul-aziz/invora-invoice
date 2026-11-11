@@ -2,6 +2,7 @@ import { MAX_BACKUP_FILE_BYTES, type BackupDestination, type BackupLogEntry, typ
 import { BackupValidationError } from '@/domain/backup/validation';
 
 import type { BackupLogRepository } from './BackupLogRepository';
+import type { BackupOperationLock } from './BackupOperationLock';
 import type { BackupPayloadService, InspectedBackup } from './BackupPayloadService';
 import type { BackupService } from './BackupService';
 import type { BackupFileExchange, PickedBackupFile } from './files/BackupFileExchange';
@@ -68,6 +69,7 @@ export class BackupRestoreService {
     private readonly drive: BackupService,
     private readonly exchange: BackupFileExchange,
     private readonly logRepository: BackupLogRepository,
+    private readonly lock: BackupOperationLock,
     private readonly now: () => number = Date.now,
   ) {}
 
@@ -97,7 +99,16 @@ export class BackupRestoreService {
     }
   }
 
+  /**
+   * Runs under the shared `BackupOperationLock`: it waits for a running
+   * Drive backup or export to finish, and no automatic backup can start
+   * until it is done — so the data is never replaced while a backup reads it.
+   */
   async restore(prepared: PreparedRestore): Promise<RestoreResult> {
+    return this.lock.run('restore', () => this.restoreLocked(prepared));
+  }
+
+  private async restoreLocked(prepared: PreparedRestore): Promise<RestoreResult> {
     const startedAt = this.now();
     const base = {
       direction: 'restore' as const,

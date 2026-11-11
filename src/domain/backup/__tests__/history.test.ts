@@ -89,4 +89,31 @@ describe('buildBackupHistory', () => {
     expect(items.find((i) => i.key === 'logged')).toMatchObject({ location: 'google_drive', remote: driveFile });
     expect(items.find((i) => i.key === 'drive:d2')).toMatchObject({ entry: null, actions: { restore: true, delete: true } });
   });
+
+  it('does not offer a Drive backup made with a different Google account', () => {
+    const logged = entry({ id: 'x', destination: 'google_drive', fileUri: null, remoteFileId: 'd1', accountId: 'old-account' });
+    const [item] = buildBackupHistory({
+      history: [logged],
+      remoteBackups: [driveFile],
+      driveSignedIn: true,
+      remoteListLoaded: true,
+      driveAccountId: 'new-account',
+    }).filter((candidate) => candidate.key === 'x');
+
+    expect(item.actions).toEqual({ share: false, restore: false, delete: false });
+    expect(item.unavailableReason).toMatch(/different Google account/);
+  });
+
+  it('still offers Drive rows logged before account ids were recorded', () => {
+    const logged = entry({ id: 'x', destination: 'google_drive', fileUri: null, remoteFileId: 'd1' });
+    const [item] = buildBackupHistory({
+      history: [logged],
+      remoteBackups: [driveFile],
+      driveSignedIn: true,
+      remoteListLoaded: true,
+      driveAccountId: 'any',
+    }).filter((candidate) => candidate.key === 'x');
+
+    expect(item.actions.restore).toBe(true);
+  });
 });

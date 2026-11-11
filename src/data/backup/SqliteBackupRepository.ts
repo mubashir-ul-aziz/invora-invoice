@@ -1,8 +1,10 @@
+import { eq } from 'drizzle-orm';
+
 import type { BackupTables } from '@/domain/backup/types';
 
 import { getDatabase, getDrizzle } from '../db/client';
-import { business, customer, invoice, invoiceItem, item, payment, socialLink } from '../db/schema';
-import type { BackupRepository } from './BackupRepository';
+import { backupState, business, customer, invoice, invoiceItem, item, payment, socialLink } from '../db/schema';
+import type { BackupRepository, BackupSnapshot } from './BackupRepository';
 
 /** Keeps every `INSERT ... VALUES (...), (...), ...` well under SQLite's bound-parameter limit even for a business with thousands of invoice lines — see "Test: Backup with large data". */
 const INSERT_CHUNK_SIZE = 200;
@@ -17,36 +19,39 @@ const INSERT_CHUNK_SIZE = 200;
  */
 export class SqliteBackupRepository implements BackupRepository {
   async exportAll(): Promise<BackupTables> {
+    return (await this.exportSnapshot()).tables;
+  }
+
+  /**
+   * Reads the revision and all seven tables inside **one synchronous
+   * transaction** — the same expo-sqlite sync pattern `restoreAll()` relies
+   * on. JavaScript can't run anything else until it returns, so no write can
+   * land between two tables (previously seven independent async selects,
+   * where e.g. a payment could be read without its invoice). Every table is
+   * ordered by id so unchanged data always hashes the same.
+   *
+   * Blocks the JS thread for the duration of the read (small for a small
+   * business's data) — measure on a device with a large dataset.
+   */
+  async exportSnapshot(): Promise<BackupSnapshot> {
     await getDatabase();
     const db = getDrizzle();
 
-    const [
-      businessRows,
-      socialLinkRows,
-      itemRows,
-      customerRows,
-      invoiceRows,
-      invoiceItemRows,
-      paymentRows,
-    ] = await Promise.all([
-      db.select().from(business),
-      db.select().from(socialLink),
-      db.select().from(item),
-      db.select().from(customer),
-      db.select().from(invoice),
-      db.select().from(invoiceItem),
-      db.select().from(payment),
-    ]);
-
-    return {
-      business: businessRows,
-      socialLinks: socialLinkRows,
-      items: itemRows,
-      customers: customerRows,
-      invoices: invoiceRows,
-      invoiceItems: invoiceItemRows,
-      payments: paymentRows,
-    };
+    return db.transaction((tx) => {
+      const state = tx.select({ revision: backupState.dataRevision }).from(backupState).where(eq(backupState.id, 'default')).all();
+      return {
+        revision: state[0]?.revision ?? 0,
+        tables: {
+          business: tx.select().from(business).orderBy(business.id).all(),
+          socialLinks: tx.select().from(socialLink).orderBy(socialLink.id).all(),
+          items: tx.select().from(item).orderBy(item.id).all(),
+          customers: tx.select().from(customer).orderBy(customer.id).all(),
+          invoices: tx.select().from(invoice).orderBy(invoice.id).all(),
+          invoiceItems: tx.select().from(invoiceItem).orderBy(invoiceItem.id).all(),
+          payments: tx.select().from(payment).orderBy(payment.id).all(),
+        },
+      };
+    });
   }
 
   /**

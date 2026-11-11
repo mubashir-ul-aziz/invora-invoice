@@ -4,8 +4,9 @@ import type { BackupTables } from '@/domain/backup/types';
 
 import { createBackupStore } from '../backupStore';
 
-function makeStore(opts: { clock?: () => number; seed?: BackupTables } = {}) {
+function makeStore(opts: { clock?: () => number; seed?: BackupTables; online?: boolean } = {}) {
   const harness = createBackupHarness({ clock: opts.clock, seed: opts.seed });
+  harness.connectivity.setOnline(opts.online ?? true);
   const onRestored = jest.fn(async () => undefined);
   const store = createBackupStore({
     backupService: harness.backupService,
@@ -15,10 +16,11 @@ function makeStore(opts: { clock?: () => number; seed?: BackupTables } = {}) {
     driveService: harness.driveService,
     settingsRepository: harness.settingsRepository,
     logRepository: harness.logRepository,
-    now: opts.clock ?? Date.now,
+    stateRepository: harness.stateRepository,
+    scheduler: harness.scheduler,
     onRestored,
   });
-  return { store, onRestored, ...harness };
+  return { ...harness, store, onRestored };
 }
 
 describe('backupStore — Google Drive', () => {
@@ -207,63 +209,106 @@ describe('backupStore — import and restore', () => {
   });
 });
 
-describe('backupStore — runAutomaticBackupIfDue', () => {
-  it('does nothing when auto-backup is disabled', async () => {
-    const { store, driveService, logRepository } = makeStore();
+describe('backupStore — automatic backup', () => {
+  it('is off while disabled, even when signed in', async () => {
+    const { store, driveService, scheduler, logRepository } = makeStore();
     await driveService.signIn();
     await store.getState().load();
 
-    await store.getState().runAutomaticBackupIfDue();
+    const stop = store.getState().startAutomaticBackup();
+    await scheduler.whenIdle();
 
+    expect(store.getState().autoStatus).toEqual({ kind: 'off' });
     await expect(logRepository.list()).resolves.toEqual([]);
+    stop();
   });
 
-  it('does nothing when not signed in, even if enabled', async () => {
+  it('is off when not signed in, even if enabled', async () => {
     const { store, logRepository } = makeStore();
     await store.getState().load();
     await store.getState().setAutoBackupEnabled(true);
 
-    await store.getState().runAutomaticBackupIfDue();
-
+    expect(store.getState().autoStatus).toEqual({ kind: 'off' });
     await expect(logRepository.list()).resolves.toEqual([]);
   });
 
-  it('runs a backup when enabled, signed in, and never backed up before', async () => {
-    const { store, driveService, logRepository } = makeStore();
+  it('turning it on backs up right away when this account has no backup yet', async () => {
+    const { store, driveService, scheduler, logRepository } = makeStore({ seed: realisticBackupTables() });
     await driveService.signIn();
     await store.getState().load();
-    await store.getState().setAutoBackupEnabled(true);
+    const stop = store.getState().startAutomaticBackup();
 
-    await store.getState().runAutomaticBackupIfDue();
+    await store.getState().setAutoBackupEnabled(true);
+    await scheduler.whenIdle();
 
     const [entry] = await logRepository.list();
     expect(entry).toMatchObject({ trigger: 'automatic', destination: 'google_drive', status: 'success' });
-    expect(store.getState().settings.lastBackupStatus).toBe('success');
+    expect(store.getState().autoStatus).toEqual({ kind: 'up_to_date' });
+    stop();
   });
 
-  it('does not run again if the last backup was recent', async () => {
+  it('does not back up again on foreground when nothing changed', async () => {
     const { store, driveService, logRepository } = makeStore();
     await driveService.signIn();
     await store.getState().load();
     await store.getState().setAutoBackupEnabled(true);
-    await store.getState().runAutomaticBackupIfDue();
 
-    await store.getState().runAutomaticBackupIfDue();
+    await store.getState().checkAutomaticBackup('foreground');
+    await store.getState().checkAutomaticBackup('foreground');
 
     await expect(logRepository.list()).resolves.toHaveLength(1);
   });
 
-  it('runs again once the last backup is old enough', async () => {
-    let now = Date.parse('2026-01-01T00:00:00.000Z');
-    const { store, driveService, logRepository } = makeStore({ clock: () => now });
+  it('waits for the network instead of failing', async () => {
+    const { store, driveService, logRepository } = makeStore({ online: false });
+    await driveService.signIn();
+    await store.getState().load();
+
+    await store.getState().setAutoBackupEnabled(true);
+
+    expect(store.getState().autoStatus).toEqual({ kind: 'waiting_for_network' });
+    await expect(logRepository.list()).resolves.toEqual([]);
+  });
+
+  it('signing in again clears a "Drive full" block and backs up', async () => {
+    const { store, driveService, stateRepository } = makeStore();
+    await driveService.signIn();
+    await store.getState().load();
+    await stateRepository.recordFailure({ nextAttemptAt: null, blockedReason: 'quota' });
+    await store.getState().setAutoBackupEnabled(true);
+    expect(store.getState().autoStatus).toEqual({ kind: 'blocked', reason: 'quota' });
+
+    await store.getState().signIn();
+    await store.getState().checkAutomaticBackup('settings');
+
+    expect(store.getState().autoStatus).toEqual({ kind: 'up_to_date' });
+  });
+
+  it('signing out turns automatic backup off and forgets the uploaded state', async () => {
+    const { store, driveService, stateRepository } = makeStore();
     await driveService.signIn();
     await store.getState().load();
     await store.getState().setAutoBackupEnabled(true);
-    await store.getState().runAutomaticBackupIfDue();
 
-    now += 25 * 60 * 60 * 1000; // > 24h later
-    await store.getState().runAutomaticBackupIfDue();
+    await store.getState().signOut();
 
-    await expect(logRepository.list()).resolves.toHaveLength(2);
+    expect(store.getState().autoStatus).toEqual({ kind: 'off' });
+    await expect(stateRepository.get()).resolves.toMatchObject({ lastUploadedHash: null });
+  });
+
+  it('a successful restore marks the restored data for backup', async () => {
+    const { store, driveService, scheduler } = makeStore({ seed: realisticBackupTables() });
+    await driveService.signIn();
+    await store.getState().load();
+    await store.getState().setAutoBackupEnabled(true);
+    const notify = jest.spyOn(scheduler, 'notifyChanged');
+    const exported = await store.getState().exportBackup();
+    const item = store.getState().items.find((candidate) => candidate.key === exported.id);
+
+    await store.getState().prepareRestoreFromItem(item!);
+    const result = await store.getState().confirmRestore();
+
+    expect(result?.entry.status).toBe('success');
+    expect(notify).toHaveBeenCalled();
   });
 });

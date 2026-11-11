@@ -4,6 +4,7 @@ import React, { useEffect } from 'react';
 import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
+import type { AutoBackupStatus } from '@/data/backup/AutoBackupScheduler';
 import { FieldToggleRow } from '@/components/invoiceType/FieldToggleRow';
 import { formatBackupSize, formatBackupTimestamp } from '@/domain/backup/formatting';
 import type { BackupHistoryItem } from '@/domain/backup/history';
@@ -28,6 +29,32 @@ const BUSY_LABELS: Record<BackupBusyAction, string> = {
   sharing: 'Preparing file…',
   deleting: 'Deleting…',
 };
+
+function clockTime(ms: number): string {
+  return new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+/** One plain sentence for what automatic backup is doing; null when there's nothing to say (off). */
+export function autoBackupStatusText(status: AutoBackupStatus): string | null {
+  switch (status.kind) {
+    case 'up_to_date':
+      return 'Up to date';
+    case 'pending':
+      return `Changes waiting — backs up around ${clockTime(status.dueAt)}`;
+    case 'waiting_for_network':
+      return 'Waiting for an internet connection';
+    case 'backing_up':
+      return 'Backing up now…';
+    case 'retry_scheduled':
+      return `Couldn't back up — trying again around ${clockTime(status.retryAt)}`;
+    case 'blocked':
+      return status.reason === 'quota'
+        ? 'Paused: your Google Drive is full. Free up space, then tap Back up now.'
+        : 'Paused: Google Drive access ended. Sign out and sign in again.';
+    default:
+      return null;
+  }
+}
 
 function plural(count: number, word: string): string {
   return `${count} ${word}${count === 1 ? '' : 's'}`;
@@ -71,6 +98,8 @@ function previewMessage(preview: BackupPreview): string {
 export function BackupScreen({}: Props) {
   const {
     busy,
+    driveConfigured,
+    autoStatus,
     signedIn,
     accountEmail,
     settings,
@@ -234,84 +263,86 @@ export function BackupScreen({}: Props) {
 
   const lastStatus =
     settings.lastBackupStatus === 'success' ? 'Succeeded' : settings.lastBackupStatus === 'failure' ? 'Failed' : 'Never attempted';
+  const autoStatusLine = signedIn && settings.autoBackupEnabled ? autoBackupStatusText(autoStatus) : null;
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} testID="backup-screen">
-      <View style={styles.card} testID="backup-drive-card">
-        <View style={styles.cardTitleRow}>
-          <View style={styles.cardTitleIcon}>
-            <Feather name="cloud" size={18} color={colors.primary} />
-          </View>
-          <Text style={styles.cardTitle}>Automatic Google Drive Backup</Text>
-          <View style={styles.pillStack}>
-            <View style={[styles.statusPill, styles.statusPillOff]} testID="backup-drive-coming-soon">
-              <Text style={[styles.statusPillText, styles.statusPillTextOff]}>Coming soon</Text>
+      {driveConfigured && (
+        <View style={styles.card} testID="backup-drive-card">
+          <View style={styles.cardTitleRow}>
+            <View style={styles.cardTitleIcon}>
+              <Feather name="cloud" size={18} color={colors.primary} />
             </View>
-            <View style={[styles.statusPill, signedIn ? styles.statusPillOn : styles.statusPillOff]}>
-              <Text style={[styles.statusPillText, signedIn ? styles.statusPillTextOn : styles.statusPillTextOff]}>
-                {signedIn ? 'Connected' : 'Not connected'}
-              </Text>
+            <Text style={styles.cardTitle}>Google Drive Backup</Text>
+            <View style={styles.pillStack}>
+              <View style={[styles.statusPill, signedIn ? styles.statusPillOn : styles.statusPillOff]}>
+                <Text style={[styles.statusPillText, signedIn ? styles.statusPillTextOn : styles.statusPillTextOff]}>
+                  {signedIn ? 'Connected' : 'Not connected'}
+                </Text>
+              </View>
             </View>
           </View>
-        </View>
 
-        {signedIn ? (
-          <Text style={styles.cardBody} testID="backup-account">
-            {accountEmail ? `Signed in as ${accountEmail}` : 'Connected — sign out and in again to show the account email.'}
-          </Text>
-        ) : (
-          <Text style={styles.cardBody}>Sign in with Google to back up to your Drive's private app folder.</Text>
-        )}
-
-        <FieldToggleRow
-          icon="refresh-cw"
-          label="Automatic daily backup"
-          description="Backs up when you open Metriqo and a day has passed"
-          checked={settings.autoBackupEnabled}
-          disabled={!signedIn}
-          disabledHint="Sign in with Google first"
-          onToggle={() => setAutoBackupEnabled(!settings.autoBackupEnabled)}
-          testID="backup-auto-toggle"
-        />
-
-        <SummaryRow label="Last successful backup" value={formatBackupTimestamp(settings.lastBackupAt)} testID="backup-last-success" />
-        <SummaryRow label="Last attempt" value={lastStatus} />
-        {settings.lastBackupStatus === 'failure' && !!settings.lastBackupError && (
-          <Text style={styles.errorDetail} testID="backup-last-error">
-            {settings.lastBackupError}
-          </Text>
-        )}
-
-        <Text style={styles.hint} testID="backup-platform-note">
-          Android and iOS don't let apps run on an exact schedule in the background. Automatic backups run while
-          Metriqo is open (or when you return to it), you're online, and at least 24 hours have passed since the last
-          one — a day you don't open the app is skipped.
-        </Text>
-
-        <View style={styles.row}>
           {signedIn ? (
-            <>
-              <ActionButton
-                label="Back up now"
-                icon="upload-cloud"
-                variant="primary"
-                onPress={handleBackupNow}
-                disabled={isBusy}
-                testID="backup-now"
-              />
-              <ActionButton label="Sign out" onPress={handleSignOut} disabled={isBusy} testID="backup-sign-out" />
-            </>
+            <Text style={styles.cardBody} testID="backup-account">
+              {accountEmail ? `Signed in as ${accountEmail}` : 'Connected — sign out and in again to show the account email.'}
+            </Text>
           ) : (
-            <ActionButton
-              label="Sign in with Google"
-              variant="primary"
-              onPress={handleSignIn}
-              disabled={isBusy}
-              testID="backup-sign-in"
-            />
+            <Text style={styles.cardBody}>Sign in with Google to back up to your Drive's private app folder.</Text>
           )}
+
+          <FieldToggleRow
+            icon="refresh-cw"
+            label="Automatic backup"
+            description="Backs up about 2 minutes after you make changes"
+            checked={settings.autoBackupEnabled}
+            disabled={!signedIn}
+            disabledHint="Sign in with Google first"
+            onToggle={() => setAutoBackupEnabled(!settings.autoBackupEnabled)}
+            testID="backup-auto-toggle"
+          />
+
+          {!!autoStatusLine && <SummaryRow label="Automatic backup" value={autoStatusLine} testID="backup-auto-status" />}
+          <SummaryRow label="Last successful backup" value={formatBackupTimestamp(settings.lastBackupAt)} testID="backup-last-success" />
+          <SummaryRow label="Last attempt" value={lastStatus} />
+          {settings.lastBackupStatus === 'failure' && !!settings.lastBackupError && (
+            <Text style={styles.errorDetail} testID="backup-last-error">
+              {settings.lastBackupError}
+            </Text>
+          )}
+
+          <Text style={styles.hint} testID="backup-platform-note">
+            Automatic backups run while Metriqo is open: about 2 minutes after your last change, when you come back to
+            the app, and when your internet connection returns. Phones don't let apps run on an exact schedule in the
+            background, so changes made just before closing Metriqo are backed up the next time you open it. Backups
+            are stored in Metriqo's private folder in your Google Drive and are not end-to-end encrypted.
+          </Text>
+
+          <View style={styles.row}>
+            {signedIn ? (
+              <>
+                <ActionButton
+                  label="Back up now"
+                  icon="upload-cloud"
+                  variant="primary"
+                  onPress={handleBackupNow}
+                  disabled={isBusy}
+                  testID="backup-now"
+                />
+                <ActionButton label="Sign out" onPress={handleSignOut} disabled={isBusy} testID="backup-sign-out" />
+              </>
+            ) : (
+              <ActionButton
+                label="Sign in with Google"
+                variant="primary"
+                onPress={handleSignIn}
+                disabled={isBusy}
+                testID="backup-sign-in"
+              />
+            )}
+          </View>
         </View>
-      </View>
+      )}
 
       <View style={styles.card}>
         <View style={styles.cardTitleRow}>
@@ -352,7 +383,9 @@ export function BackupScreen({}: Props) {
       <Text style={styles.sectionHeader}>Backup history</Text>
       {items.length === 0 && (
         <Text style={styles.cardBody} testID="backup-history-empty">
-          No backups yet. Export a backup or back up to Google Drive to see it here.
+          {driveConfigured
+            ? 'No backups yet. Export a backup or back up to Google Drive to see it here.'
+            : 'No backups yet. Export a backup to see it here.'}
         </Text>
       )}
       {items.map((item) => (

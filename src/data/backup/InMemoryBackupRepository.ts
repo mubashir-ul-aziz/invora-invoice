@@ -1,6 +1,6 @@
 import type { BackupTables } from '@/domain/backup/types';
 
-import type { BackupRepository } from './BackupRepository';
+import type { BackupRepository, BackupSnapshot } from './BackupRepository';
 
 function emptyTables(): BackupTables {
   return {
@@ -33,12 +33,30 @@ export class InMemoryBackupRepository implements BackupRepository {
   /** When set, `restoreAll()` throws this error after (simulated) partial application, then rolls back — see the doc comment above. */
   simulateFailureOnRestore: Error | null = null;
 
-  constructor(seed: BackupTables = emptyTables()) {
+  /**
+   * `revision` reports the current change revision (the role the
+   * `backup_state` triggers play in SQLite); `onChange` is called after a
+   * successful `restoreAll()`, like the triggers firing for restored rows.
+   */
+  constructor(
+    seed: BackupTables = emptyTables(),
+    private readonly hooks: { revision?: () => number; onChange?: () => void } = {},
+  ) {
     this.tables = cloneTables(seed);
   }
 
   async exportAll(): Promise<BackupTables> {
     return cloneTables(this.tables);
+  }
+
+  async exportSnapshot(): Promise<BackupSnapshot> {
+    return { revision: this.hooks.revision?.() ?? 0, tables: cloneTables(this.tables) };
+  }
+
+  /** Test helper: replace the data directly (an app write), notifying `onChange` like the triggers would. */
+  replaceForTest(tables: BackupTables): void {
+    this.tables = cloneTables(tables);
+    this.hooks.onChange?.();
   }
 
   /** How many times `restoreAll()` was called — lets tests prove a rejected file never reached the database. */
@@ -57,5 +75,6 @@ export class InMemoryBackupRepository implements BackupRepository {
       const error = this.simulateFailureOnRestore;
       throw error;
     }
+    this.hooks.onChange?.();
   }
 }

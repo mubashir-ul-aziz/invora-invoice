@@ -1,4 +1,4 @@
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
 
 import { generateLocalId } from '@/lib/id';
 import type {
@@ -30,6 +30,7 @@ function toEntry(row: typeof backupLog.$inferSelect): BackupLogEntry {
     fileName: row.fileName ?? null,
     fileUri: row.fileUri ?? null,
     remoteFileId: row.remoteFileId ?? null,
+    accountId: row.accountId ?? null,
   };
 }
 
@@ -69,6 +70,7 @@ export class SqliteBackupLogRepository implements BackupLogRepository {
       fileName: entry.fileName ?? null,
       fileUri: entry.fileUri ?? null,
       remoteFileId: entry.remoteFileId ?? null,
+      accountId: entry.accountId ?? null,
     });
 
     const rows = await db.select().from(backupLog).where(eq(backupLog.id, id));
@@ -83,5 +85,22 @@ export class SqliteBackupLogRepository implements BackupLogRepository {
     await getDatabase();
     const db = getDrizzle();
     await db.delete(backupLog).where(eq(backupLog.id, id));
+  }
+
+  async prune(maxRows: number): Promise<number> {
+    await getDatabase();
+    const db = getDrizzle();
+    const rows = await db
+      .select({ id: backupLog.id, fileUri: backupLog.fileUri })
+      .from(backupLog)
+      .orderBy(desc(backupLog.startedAt));
+    const stale = rows
+      .slice(maxRows)
+      .filter((row) => !row.fileUri)
+      .map((row) => row.id);
+    for (let i = 0; i < stale.length; i += 200) {
+      await db.delete(backupLog).where(and(inArray(backupLog.id, stale.slice(i, i + 200)), isNull(backupLog.fileUri)));
+    }
+    return stale.length;
   }
 }

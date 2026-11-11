@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 
+import type { BackupAssetStore } from '@/data/backup/files/BackupAssetStore';
 import type { BusinessRepository } from '@/data/business/BusinessRepository';
-import { getBusinessRepository } from '@/data/container';
+import { getBackupAssetStore, getBusinessRepository } from '@/data/container';
 import type { BusinessProfile, BusinessProfileInput } from '@/domain/business/types';
 
 export type BusinessProfileStatus = 'idle' | 'loading' | 'saving' | 'ready' | 'error';
@@ -21,7 +22,17 @@ interface BusinessProfileState {
  */
 export function createBusinessProfileStore(
   repository: BusinessRepository = getBusinessRepository(),
+  assets: Pick<BackupAssetStore, 'importLogo' | 'isManaged'> = getBackupAssetStore(),
 ) {
+  /**
+   * Logos must live in durable app storage: the image picker returns a cache
+   * file Android may clear, after which backups silently lose the logo.
+   * Previously-saved logos are copied once (old files are kept, since frozen
+   * invoice snapshots may still point at them).
+   */
+  const durableLogo = async (uri: string | null): Promise<string | null> =>
+    uri && !assets.isManaged(uri) ? assets.importLogo(uri) : uri;
+
   return create<BusinessProfileState>((set) => ({
     status: 'idle',
     profile: null,
@@ -30,7 +41,14 @@ export function createBusinessProfileStore(
     load: async () => {
       set({ status: 'loading', error: null });
       try {
-        const profile = await repository.getProfile();
+        let profile = await repository.getProfile();
+        if (profile?.logoUri) {
+          const logoUri = await durableLogo(profile.logoUri).catch(() => profile!.logoUri);
+          if (logoUri !== profile.logoUri) {
+            const { id: _id, updatedAt: _updatedAt, businessCode: _businessCode, ...input } = profile;
+            profile = await repository.saveProfile({ ...input, logoUri }).catch(() => profile);
+          }
+        }
         set({ profile, status: 'ready' });
       } catch (err) {
         set({ status: 'error', error: err instanceof Error ? err.message : String(err) });
@@ -40,7 +58,8 @@ export function createBusinessProfileStore(
     save: async (input: BusinessProfileInput) => {
       set({ status: 'saving', error: null });
       try {
-        const profile = await repository.saveProfile(input);
+        const logoUri = await durableLogo(input.logoUri).catch(() => input.logoUri);
+        const profile = await repository.saveProfile({ ...input, logoUri });
         set({ profile, status: 'ready' });
         return profile;
       } catch (err) {

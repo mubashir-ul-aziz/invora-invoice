@@ -2,6 +2,7 @@ import { backupFileName } from '@/domain/backup/formatting';
 import type { BackupLogEntry, BackupTrigger } from '@/domain/backup/types';
 
 import type { BackupLogRepository } from './BackupLogRepository';
+import type { BackupOperationLock } from './BackupOperationLock';
 import type { BackupPayloadService } from './BackupPayloadService';
 import type { LocalBackupFileStore } from './files/LocalBackupFileStore';
 
@@ -27,15 +28,21 @@ export class LocalBackupService {
     private readonly payloads: BackupPayloadService,
     private readonly files: LocalBackupFileStore,
     private readonly logRepository: BackupLogRepository,
+    private readonly lock: BackupOperationLock,
     private readonly now: () => number = Date.now,
   ) {}
 
-  /** "Export Backup". Always logs the attempt; a failure is returned as a `'failure'` entry, never thrown. */
+  /** "Export Backup". Waits for any running backup/restore. Always logs the attempt; a failure is returned as a `'failure'` entry, never thrown. Works without Google Drive. */
   async exportBackup(): Promise<BackupLogEntry> {
-    return (await this.write('manual')).entry;
+    return this.lock.run('export', async () => (await this.write('manual')).entry);
   }
 
-  /** The copy of the current data taken right before a restore. The caller must abort the restore unless this succeeds. */
+  /**
+   * The copy of the current data taken right before a restore. The caller
+   * must abort the restore unless this succeeds. **Does not take the
+   * operation lock** — only `BackupRestoreService.restore()` calls it, and
+   * that already holds the lock (it is not re-entrant).
+   */
   async createSafetyBackup(): Promise<LocalBackupResult> {
     return this.write('safety');
   }

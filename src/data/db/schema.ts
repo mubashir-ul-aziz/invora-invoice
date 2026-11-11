@@ -415,6 +415,8 @@ export const backupLog = sqliteTable(
     fileUri: text('file_uri'),
     /** `'google_drive'` backups only: the Drive file id, so a history row can be restored, shared or deleted. */
     remoteFileId: text('remote_file_id'),
+    /** `'google_drive'` rows only: the Google account (OpenID `sub`) the file lives in, so rows from a previously connected account aren't offered for restore/delete. */
+    accountId: text('account_id'),
   },
   (table) => ({
     startedAtIdx: index('backup_log_started_at_idx').on(table.startedAt),
@@ -500,6 +502,30 @@ export const userIdentity = sqliteTable('user_identity', {
   updatedAt: integer('updated_at').notNull(),
 });
 
+/**
+ * Automatic-backup bookkeeping — one `id = 'default'` row per device. Never
+ * part of a backup payload and never touched by a restore (except through
+ * the triggers below, which correctly mark restored data as changed).
+ *
+ * `data_revision`/`last_changed_at` are written **only** by the
+ * `backup_dirty_*` triggers, inside the same transaction as the change they
+ * count, so a rolled-back write never marks data dirty and a committed one
+ * survives an app kill. Everything else is written by
+ * `SqliteBackupStateRepository`.
+ */
+export const backupState = sqliteTable('backup_state', {
+  id: text('id').primaryKey(),
+  dataRevision: integer('data_revision').notNull().default(0),
+  lastChangedAt: integer('last_changed_at'),
+  backedUpRevision: integer('backed_up_revision').notNull().default(0),
+  lastUploadedHash: text('last_uploaded_hash'),
+  lastUploadedAccount: text('last_uploaded_account'),
+  consecutiveFailures: integer('consecutive_failures').notNull().default(0),
+  nextAttemptAt: integer('next_attempt_at'),
+  blockedReason: text('blocked_reason'),
+  installId: text('install_id'),
+});
+
 export const schema = {
   business,
   socialLink,
@@ -512,7 +538,43 @@ export const schema = {
   backupLog,
   subscriptionState,
   userIdentity,
+  backupState,
 };
+
+/**
+ * SQL table names of every table in the backup payload (`BackupTables`).
+ * Each gets INSERT/UPDATE/DELETE triggers that bump
+ * `backup_state.data_revision`. **A new user-data table must be added here,
+ * to `BackupTables` and to `validation.ts`** — otherwise it is neither
+ * backed up nor counted as a change.
+ */
+export const BACKED_UP_SQL_TABLES = ['business', 'social_link', 'item', 'customer', 'invoice', 'invoice_item', 'payment'] as const;
+
+/** SQLite expression for "now" in epoch ms (works on every SQLite version expo-sqlite ships). */
+const NOW_MS_SQL = "CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)";
+
+const BACKUP_STATE_SQL = [
+  `CREATE TABLE IF NOT EXISTS backup_state (
+    id TEXT PRIMARY KEY NOT NULL,
+    data_revision INTEGER NOT NULL DEFAULT 0,
+    last_changed_at INTEGER,
+    backed_up_revision INTEGER NOT NULL DEFAULT 0,
+    last_uploaded_hash TEXT,
+    last_uploaded_account TEXT,
+    consecutive_failures INTEGER NOT NULL DEFAULT 0,
+    next_attempt_at INTEGER,
+    blocked_reason TEXT,
+    install_id TEXT
+  );`,
+  "INSERT OR IGNORE INTO backup_state (id) VALUES ('default');",
+  ...BACKED_UP_SQL_TABLES.flatMap((table) =>
+    (['INSERT', 'UPDATE', 'DELETE'] as const).map(
+      (op) =>
+        `CREATE TRIGGER IF NOT EXISTS backup_dirty_${table}_${op.toLowerCase()} AFTER ${op} ON ${table} BEGIN ` +
+        `UPDATE backup_state SET data_revision = data_revision + 1, last_changed_at = ${NOW_MS_SQL} WHERE id = 'default'; END;`,
+    ),
+  ),
+].join('\n  ');
 
 /**
  * Raw bootstrap SQL kept in lockstep with the schema above — see db/client.ts.
@@ -684,7 +746,8 @@ export const CREATE_TABLES_SQL = `
     error_message TEXT,
     file_name TEXT,
     file_uri TEXT,
-    remote_file_id TEXT
+    remote_file_id TEXT,
+    account_id TEXT
   );
   CREATE INDEX IF NOT EXISTS backup_log_started_at_idx ON backup_log (started_at);
   CREATE TABLE IF NOT EXISTS subscription_state (
@@ -717,6 +780,7 @@ export const CREATE_TABLES_SQL = `
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL
   );
+  ${BACKUP_STATE_SQL}
 `;
 
 /**
@@ -818,6 +882,7 @@ export const BACKUP_LOG_COLUMN_UPGRADES: { column: string; definition: string }[
   { column: 'file_name', definition: 'TEXT' },
   { column: 'file_uri', definition: 'TEXT' },
   { column: 'remote_file_id', definition: 'TEXT' },
+  { column: 'account_id', definition: 'TEXT' },
 ];
 
 export const APP_SETTINGS_COLUMN_UPGRADES: { column: string; definition: string }[] = [

@@ -70,4 +70,19 @@ export class ExpoBackupAssetStore implements BackupAssetStore {
   isManaged(uri: string): boolean {
     return !!FileSystem.documentDirectory && uri.startsWith(this.directory());
   }
+
+  async importLogo(uri: string): Promise<string> {
+    try {
+      if (this.isManaged(uri)) return uri;
+      const info = await FileSystem.getInfoAsync(uri);
+      if (!info.exists || info.isDirectory) return uri;
+      const dir = this.directory();
+      await FileSystem.makeDirectoryAsync(dir, { intermediates: true }).catch(() => undefined);
+      const target = `${dir}logo-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${EXTENSION_BY_MIME[mimeTypeOf(uri)]}`;
+      await FileSystem.copyAsync({ from: uri, to: target });
+      return target;
+    } catch {
+      return uri;
+    }
+  }
 }

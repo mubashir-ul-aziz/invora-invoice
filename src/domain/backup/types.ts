@@ -155,6 +155,8 @@ export interface BackupLogEntry {
   fileUri: string | null;
   /** For a `'google_drive'` backup: the Drive file id, so the entry can be restored, shared or deleted. */
   remoteFileId: string | null;
+  /** For a `'google_drive'` entry: the Google account (see `GoogleDriveBackupService.getAccountId()`) it was made with. Null for older rows. */
+  accountId?: string | null;
 }
 
 /** Automatic-backup preference + the outcome of the most recent attempt (manual or automatic) — see the doc comment on the new `app_settings` columns. */
@@ -183,10 +185,68 @@ export interface DriveBackupFile {
   /** ISO timestamp Drive recorded for the file, per its `createdTime`. */
   createdAt: string;
   sizeBytes: number | null;
+  /** Drive's MD5 of the stored bytes, when Drive reports one — used to verify an upload. */
+  md5Checksum?: string | null;
+  /** Private metadata Metriqo attached at upload (`app`, `installId`, `contentHash`, …). Absent on files uploaded before this was recorded. */
+  appProperties?: Record<string, string> | null;
 }
 
-/** How many backups to keep on Drive — older ones are pruned only after a new backup is confirmed uploaded (see `BackupService.backupNow()`). */
+/** Drive `appProperties.app` value that marks a file as a Metriqo backup. */
+export const DRIVE_APP_PROPERTY_APP = BACKUP_APP_ID;
+
+/**
+ * Drive retention (see `domain/backup/retention.ts`), applied per install
+ * after a new upload is verified: keep the newest `RECENT` backups, plus the
+ * newest backup of each of the last `DAILY` days and each of the last
+ * `WEEKLY` weeks. Bounds Drive usage while keeping "undo yesterday" possible
+ * even with backups every few minutes.
+ */
+export const BACKUP_RETENTION = { recent: 5, daily: 7, weekly: 4 } as const;
+
+/** Legacy flat cap, kept for files that carry no install id. */
 export const BACKUP_RETENTION_COUNT = 10;
+
+/** Automatic backups run this long after the *last* change, so a burst of edits becomes one upload. */
+export const AUTO_BACKUP_DEBOUNCE_MS = 2 * 60 * 1000;
+
+/** Why automatic backup stopped retrying until the user acts. */
+export type AutoBackupBlockedReason = 'signed_out' | 'quota';
+
+/**
+ * Persistent automatic-backup bookkeeping (`backup_state` table). The
+ * revision is bumped by SQLite triggers inside the same transaction as every
+ * committed change to a backed-up table, so "dirty" survives app kills and
+ * never counts a rolled-back write.
+ */
+export interface BackupState {
+  dataRevision: number;
+  /** Epoch ms of the latest committed change (debounce anchor). */
+  lastChangedAt: number | null;
+  /** Highest revision known to be on Drive. Only ever moves forward. */
+  backedUpRevision: number;
+  /** SHA-256 of the content last uploaded/verified, for skip-if-unchanged. */
+  lastUploadedHash: string | null;
+  /** Google account the hash belongs to — a different account always uploads. */
+  lastUploadedAccount: string | null;
+  consecutiveFailures: number;
+  /** Backoff gate (epoch ms); null = no gate. */
+  nextAttemptAt: number | null;
+  blockedReason: AutoBackupBlockedReason | null;
+  /** Random per-install id (never the RevenueCat id) — scopes Drive retention to this install. */
+  installId: string | null;
+}
+
+export const EMPTY_BACKUP_STATE: BackupState = {
+  dataRevision: 0,
+  lastChangedAt: null,
+  backedUpRevision: 0,
+  lastUploadedHash: null,
+  lastUploadedAccount: null,
+  consecutiveFailures: 0,
+  nextAttemptAt: null,
+  blockedReason: null,
+  installId: null,
+};
 
 /** What the restore confirmation shows about a validated backup before anything is replaced. */
 export interface BackupPreview {

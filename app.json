@@ -2,7 +2,10 @@
   "expo": {
     "name": "Metriqo Invoice",
     "slug": "metriqo-invoice",
-    "scheme": "metriqo",
+    "scheme": [
+      "metriqo",
+      "com.metriqo.invoice"
+    ],
     "version": "1.0.4",
     "orientation": "portrait",
     "icon": "./assets/metirqo-app-logo-light.png",

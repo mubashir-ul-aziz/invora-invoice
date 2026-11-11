@@ -40,7 +40,10 @@ let readyPromise: Promise<void> | null = null;
 export function getDatabase(): Promise<void> {
   if (!readyPromise) {
     readyPromise = (async () => {
-      sqliteConnection = await SQLite.openDatabaseAsync(DATABASE_NAME);
+      // `enableChangeListener` powers `subscribeToDataChanges()` — a wake-up
+      // hint for automatic backup. The `backup_state` triggers stay the source
+      // of truth (the update hook also fires for writes that later roll back).
+      sqliteConnection = await SQLite.openDatabaseAsync(DATABASE_NAME, { enableChangeListener: true });
       await sqliteConnection.execAsync('PRAGMA foreign_keys = ON;');
       await sqliteConnection.execAsync(CREATE_TABLES_SQL);
       await ensureBusinessColumns(sqliteConnection);
@@ -198,6 +201,20 @@ async function ensureBackupLogColumns(db: SQLite.SQLiteDatabase): Promise<void> 
       await db.execAsync(`ALTER TABLE backup_log ADD COLUMN ${column} ${definition};`);
     }
   }
+}
+
+/**
+ * Calls `listener` with the table name whenever a row of the app database
+ * changes (SQLite update hook). Only a hint: it fires before commit and for
+ * statements that roll back, so consumers must re-read committed state
+ * (see `AutoBackupScheduler`). Returns an unsubscribe function.
+ */
+export function subscribeToDataChanges(listener: (tableName: string) => void): () => void {
+  const subscription = SQLite.addDatabaseChangeListener((event) => {
+    if (event.databaseFilePath && !event.databaseFilePath.endsWith(DATABASE_NAME)) return;
+    listener(event.tableName);
+  });
+  return () => subscription.remove();
 }
 
 export function getDrizzle(): ExpoSQLiteDatabase<typeof schema> {

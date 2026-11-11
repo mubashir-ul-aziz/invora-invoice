@@ -9,6 +9,7 @@ import {
 import { buildBackupPayload, previewBackup, serializeBackupPayload, validateBackupPayload } from '@/domain/backup/validation';
 
 import type { BackupRepository } from './BackupRepository';
+import { fallbackContentHasher, type ContentHasher } from './ContentHasher';
 import type { BackupAssetStore } from './files/BackupAssetStore';
 
 /** A freshly made backup, ready to write to Drive, the cloud or a file. */
@@ -20,6 +21,10 @@ export interface CreatedBackup {
   counts: BackupCounts;
   /** The business row's logo path on this device at backup time (the payload itself carries the image, not the path). */
   sourceLogoUri: string | null;
+  /** `backup_state.data_revision` the rows were read at — what a successful upload marks as backed up. */
+  revision: number;
+  /** Fingerprint of `tables` + `assets` (not `createdAt`), for "skip if unchanged". */
+  contentHash: string;
 }
 
 /** A backup file that passed every check in `validateBackupPayload()` — the only thing `apply()` accepts. */
@@ -40,6 +45,7 @@ export class BackupPayloadService {
     private readonly assets: BackupAssetStore,
     private readonly appVersion: string,
     private readonly now: () => number = Date.now,
+    private readonly hasher: ContentHasher = fallbackContentHasher,
   ) {}
 
   /**
@@ -48,7 +54,7 @@ export class BackupPayloadService {
    * device; restore recreates it from the embedded image.
    */
   async create(createdAt: number = this.now()): Promise<CreatedBackup> {
-    const tables = await this.backupRepository.exportAll();
+    const { revision, tables } = await this.backupRepository.exportSnapshot();
     const sourceLogoUri = tables.business[0]?.logoUri ?? null;
     const logo = sourceLogoUri ? await this.assets.readImage(sourceLogoUri) : null;
     const portable: BackupTables = {
@@ -57,7 +63,21 @@ export class BackupPayloadService {
     };
     const payload = buildBackupPayload(portable, { logo }, this.appVersion, createdAt);
     const content = serializeBackupPayload(payload);
-    return { payload, content, sizeBytes: utf8ByteLength(content), counts: countBackupTables(tables), sourceLogoUri };
+    const contentHash = await this.hasher.fingerprint(JSON.stringify({ tables: payload.tables, assets: payload.assets }));
+    return {
+      payload,
+      content,
+      sizeBytes: utf8ByteLength(content),
+      counts: countBackupTables(tables),
+      sourceLogoUri,
+      revision,
+      contentHash,
+    };
+  }
+
+  /** MD5 of a backup file's exact content, to compare with what Drive stored. Null when unavailable. */
+  md5Of(content: string): Promise<string | null> {
+    return this.hasher.md5(content);
   }
 
   /** Validates a backup file's content. Throws `BackupValidationError`; never touches the database. */

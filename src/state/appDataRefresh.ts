@@ -1,5 +1,7 @@
 import { useBusinessCardStore } from './businessCardStore';
 import { useBusinessProfileStore } from './businessProfileStore';
+import { useCustomerActivityStore } from './customerActivityStore';
+import { useCustomerBalancesStore } from './customerBalancesStore';
 import { useCustomUnitsStore } from './customUnitsStore';
 import { useCustomerStore } from './customerStore';
 import { useDashboardStore } from './dashboardStore';
@@ -16,8 +18,10 @@ import { useSubscriptionStore } from './subscriptionStore';
  * data in memory. This reloads each one from the (restored) database —
  * best-effort, one failure doesn't stop the rest — drops any half-written
  * invoice draft (it may reference customers/items that no longer exist),
- * and re-checks the subscription with RevenueCat. Per-customer stores
- * (activity, balances) reload themselves when their screen opens.
+ * reloads the per-customer balances and the open customer's activity (so a
+ * screen still on the stack doesn't show pre-restore numbers), and re-checks
+ * the subscription with RevenueCat (`refreshAfterRestore` — unchanged
+ * subscription logic).
  */
 export async function refreshAppDataAfterRestore(): Promise<void> {
   const loaders: (() => Promise<void>)[] = [
@@ -34,5 +38,13 @@ export async function refreshAppDataAfterRestore(): Promise<void> {
   ];
   useInvoiceDraftStore.getState().reset();
   await Promise.all(loaders.map((load) => load().catch(() => undefined)));
+
+  const customerIds = useCustomerStore.getState().customers.map((customer) => customer.id);
+  const openCustomerId = useCustomerActivityStore.getState().customerId;
+  await Promise.all([
+    useCustomerBalancesStore.getState().loadMany(customerIds).catch(() => undefined),
+    openCustomerId ? useCustomerActivityStore.getState().load(openCustomerId).catch(() => undefined) : Promise.resolve(),
+  ]);
+
   await useSubscriptionStore.getState().refreshAfterRestore();
 }
