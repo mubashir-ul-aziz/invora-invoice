@@ -53,6 +53,7 @@ const ACTION_BAR_SCREENS = new Set<keyof RootStackParamList>([
   'InvoiceReview',
   'RecordPayment',
   'EditPayment',
+  'HelpFeedback',
 ]);
 
 /**

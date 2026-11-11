@@ -224,6 +224,13 @@ export function SettingsScreen({ navigation }: Props) {
           testID="settings-row-how-to-use"
         />
         <SettingsRow
+          icon="message-circle"
+          label="Help & Feedback"
+          description="Report a problem, suggest a feature, or contact support"
+          onPress={() => navigation.navigate('HelpFeedback')}
+          testID="settings-row-help-feedback"
+        />
+        <SettingsRow
           icon="thumbs-up"
           label="Rate Metriqo"
           description="Tell others what you think on Google Play"

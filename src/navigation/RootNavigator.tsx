@@ -36,6 +36,7 @@ import { BackupScreen } from '@/screens/backup/BackupScreen';
 import { CloudBackupHistoryScreen } from '@/screens/cloudBackup/CloudBackupHistoryScreen';
 import { CloudBackupScreen } from '@/screens/cloudBackup/CloudBackupScreen';
 import { UpgradeStorageScreen } from '@/screens/cloudBackup/UpgradeStorageScreen';
+import { HelpFeedbackScreen } from '@/screens/help/HelpFeedbackScreen';
 import { HowToUseScreen } from '@/screens/help/HowToUseScreen';
 import { ReferEarnScreen } from '@/screens/referral/ReferEarnScreen';
 import { AccountScreen } from '@/screens/settings/AccountScreen';
@@ -231,6 +232,7 @@ function TabStack({ initialRouteName }: { initialRouteName: keyof RootStackParam
       <Stack.Screen name="Pricing" component={PricingScreen} options={{ title: 'Plans & Subscription' }} />
       <Stack.Screen name="ReferEarn" component={ReferEarnScreen} options={{ title: 'Refer & Earn' }} />
       <Stack.Screen name="HowToUse" component={HowToUseScreen} options={{ title: 'How to Use Metriqo' }} />
+      <Stack.Screen name="HelpFeedback" component={HelpFeedbackScreen} options={{ title: 'Help & Feedback' }} />
     </Stack.Navigator>
   );
 }
