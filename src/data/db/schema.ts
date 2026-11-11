@@ -384,6 +384,11 @@ export const appSettings = sqliteTable('app_settings', {
   // --- First-run onboarding ---
   /** Epoch ms when this device finished (or skipped) the first-run welcome tour. Null = never shown/finished. */
   onboardingCompletedAt: integer('onboarding_completed_at'),
+  // --- Rate Metriqo (in-app review) ---
+  /** How many times an invoice PDF was successfully shared/emailed on this device — drives the one-time review prompt. */
+  reviewShareCount: integer('review_share_count').notNull().default(0),
+  /** Epoch ms when the automatic in-app review prompt was requested. Set once; the app never asks again. */
+  reviewPromptedAt: integer('review_prompted_at'),
   createdAt: integer('created_at').notNull(),
   updatedAt: integer('updated_at').notNull(),
 });
@@ -733,6 +738,8 @@ export const CREATE_TABLES_SQL = `
     last_cloud_backup_status TEXT,
     last_cloud_backup_error TEXT,
     onboarding_completed_at INTEGER,
+    review_share_count INTEGER NOT NULL DEFAULT 0,
+    review_prompted_at INTEGER,
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL
   );
@@ -900,4 +907,6 @@ export const APP_SETTINGS_COLUMN_UPGRADES: { column: string; definition: string 
   { column: 'last_cloud_backup_status', definition: 'TEXT' },
   { column: 'last_cloud_backup_error', definition: 'TEXT' },
   { column: 'onboarding_completed_at', definition: 'INTEGER' },
+  { column: 'review_share_count', definition: 'INTEGER NOT NULL DEFAULT 0' },
+  { column: 'review_prompted_at', definition: 'INTEGER' },
 ];

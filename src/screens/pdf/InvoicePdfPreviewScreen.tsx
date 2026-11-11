@@ -14,6 +14,7 @@ import {
 } from '@/components/pdf/PdfLineItemRow';
 import { PaymentSummaryCard } from '@/components/payment/PaymentSummaryCard';
 import { TemplatePreview } from '@/components/settings/TemplateCard';
+import { getReviewService } from '@/data/container';
 import { formatCurrency } from '@/domain/business/currency';
 import { INVOICE_TEMPLATE_OPTIONS, type InvoiceTemplate } from '@/domain/business/types';
 import type { InvoiceStatus } from '@/domain/invoice/types';
@@ -81,6 +82,10 @@ export function InvoicePdfPreviewScreen({ navigation, route }: Props) {
     setBusyAction(name);
     try {
       await action();
+      if (name !== 'preview') {
+        // Counts toward the one-time Rate Metriqo prompt. Never blocks or fails the share.
+        getReviewService().onInvoiceShared().catch(() => undefined);
+      }
     } catch {
       toast.error({ title: "Couldn't complete this action", message: failureMessage });
     } finally {

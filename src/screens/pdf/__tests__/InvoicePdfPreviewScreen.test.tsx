@@ -20,6 +20,12 @@ jest.mock('@/state/pdfStore', () => {
   };
 });
 
+const mockOnInvoiceShared = jest.fn().mockResolvedValue(undefined);
+jest.mock('@/data/container', () => ({
+  ...jest.requireActual('@/data/container'),
+  getReviewService: () => ({ onInvoiceShared: mockOnInvoiceShared }),
+}));
+
 import { InvoicePdfPreviewScreen } from '../InvoicePdfPreviewScreen';
 
 function makeInput(overrides: Partial<InvoiceInput> = {}): InvoiceInput {
@@ -110,8 +116,11 @@ describe('InvoicePdfPreviewScreen', () => {
     const view = await renderScreen(invoiceId);
     await waitFor(() => expect(view.getByTestId('pdf-preview-screen')).toBeTruthy());
 
+    mockOnInvoiceShared.mockClear();
     fireEvent.press(view.getByTestId('pdf-action-preview'));
     await waitFor(() => expect(pdfService.previewedUris).toHaveLength(1));
+    // Previewing is not sharing — it never counts toward the Rate Metriqo prompt.
+    expect(mockOnInvoiceShared).not.toHaveBeenCalled();
   });
 
   it('WhatsApp sends the PDF file through the share sheet, and no invoice link is offered', async () => {
@@ -130,7 +139,10 @@ describe('InvoicePdfPreviewScreen', () => {
     const view = await renderScreen(invoiceId);
     await waitFor(() => expect(view.getByTestId('pdf-preview-screen')).toBeTruthy());
 
+    mockOnInvoiceShared.mockClear();
     fireEvent.press(view.getByTestId('pdf-action-share'));
     await waitFor(() => expect(pdfService.sharedPdfCalls).toHaveLength(1));
+    // A successful share counts toward the one-time Rate Metriqo prompt.
+    await waitFor(() => expect(mockOnInvoiceShared).toHaveBeenCalledTimes(1));
   });
 });

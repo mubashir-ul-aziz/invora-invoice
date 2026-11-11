@@ -5,10 +5,12 @@ import React, { useEffect } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { SettingsRow } from '@/components/business/SettingsRow';
+import { getReviewService } from '@/data/container';
 import { INVOICE_TEMPLATE_OPTIONS } from '@/domain/business/types';
 import type { RootStackParamList } from '@/navigation/types';
 import { useBusinessProfileStore } from '@/state/businessProfileStore';
 import { useInvoiceSettingsStore } from '@/state/invoiceSettingsStore';
+import { toast } from '@/state/toastStore';
 import { colors } from '@/theme/colors';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Settings'>;
@@ -58,6 +60,13 @@ export function SettingsScreen({ navigation }: Props) {
     loadProfile();
     loadInvoiceSettings();
   }, [loadProfile, loadInvoiceSettings]);
+
+  const onRateApp = async () => {
+    const opened = await getReviewService().openStoreListing();
+    if (!opened) {
+      toast.error({ title: 'Unable to open Google Play', message: 'Please search "Metriqo Invoice" in the Play Store.' });
+    }
+  };
 
   const activeTemplateLabel = INVOICE_TEMPLATE_OPTIONS.find(
     (option) => option.value === settings?.defaultInvoiceTemplate,
@@ -213,6 +222,13 @@ export function SettingsScreen({ navigation }: Props) {
           description="Simple steps to make and share your first invoice"
           onPress={() => navigation.navigate('HowToUse')}
           testID="settings-row-how-to-use"
+        />
+        <SettingsRow
+          icon="thumbs-up"
+          label="Rate Metriqo"
+          description="Tell others what you think on Google Play"
+          onPress={onRateApp}
+          testID="settings-row-rate-app"
         />
       </Section>
 

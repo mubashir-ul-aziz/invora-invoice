@@ -1,6 +1,9 @@
 import Constants from 'expo-constants';
 import * as Crypto from 'expo-crypto';
-import { Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
+
+import { getReferralLinks } from '@/domain/referral/referralConfig';
+import { getPlayStoreUrls } from '@/domain/review/reviewPolicy';
 
 import type { BusinessRepository } from './business/BusinessRepository';
 import { SqliteBusinessRepository } from './business/SqliteBusinessRepository';
@@ -23,6 +26,9 @@ import type { PaymentTotalsRepository } from './paymentTotals/PaymentTotalsRepos
 import type { OnboardingRepository } from './onboarding/OnboardingRepository';
 import { SqliteOnboardingRepository } from './onboarding/SqliteOnboardingRepository';
 import { ExpoPdfService } from './pdf/ExpoPdfService';
+import { ReviewService } from './review/ReviewService';
+import { SqliteReviewRepository } from './review/SqliteReviewRepository';
+import { expoStoreReviewClient } from './review/StoreReviewClient';
 import type { PdfService } from './pdf/PdfService';
 import { LocalShareLinkService } from './shareLink/LocalShareLinkService';
 import type { ShareLinkService } from './shareLink/ShareLinkService';
@@ -101,6 +107,7 @@ let shareLinkService: ShareLinkService | null = null;
 let pdfService: PdfService | null = null;
 let securityRepository: SecurityRepository | null = null;
 let onboardingRepository: OnboardingRepository | null = null;
+let reviewService: ReviewService | null = null;
 let biometricService: BiometricService | null = null;
 let backupRepository: BackupRepository | null = null;
 let backupLogRepository: BackupLogRepository | null = null;
@@ -236,6 +243,18 @@ export function getOnboardingRepository(): OnboardingRepository {
     onboardingRepository = new SqliteOnboardingRepository();
   }
   return onboardingRepository;
+}
+
+export function getReviewService(): ReviewService {
+  if (!reviewService) {
+    reviewService = new ReviewService({
+      repository: new SqliteReviewRepository(),
+      storeReview: expoStoreReviewClient,
+      storeUrls: getPlayStoreUrls(Constants.expoConfig?.android?.package, getReferralLinks().playStoreUrl),
+      linking: Linking,
+    });
+  }
+  return reviewService;
 }
 
 export function getSecurityRepository(): SecurityRepository {
