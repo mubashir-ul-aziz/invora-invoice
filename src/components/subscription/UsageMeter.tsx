@@ -13,7 +13,7 @@ function formatReset(resetsAt: number): string {
   return new Date(resetsAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 }
 
-/** "3 of 5 invoices used this month" with a progress bar. Renders "Unlimited" for uncapped plans and nothing until usage has loaded. */
+/** "3 of 8 invoices used this month" with a progress bar. Renders "Unlimited" for uncapped plans and nothing until usage has loaded. */
 export function UsageMeter({ usage, testID }: Props) {
   if (!usage) {
     return null;

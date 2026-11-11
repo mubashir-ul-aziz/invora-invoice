@@ -15,8 +15,8 @@ import {
 
 describe('PLAN_CONFIG', () => {
   it('encodes the published monthly limits', () => {
-    expect(PLAN_LIMITS).toEqual({ free: 5, starter: 15, business: 40, pro: 100, unlimited: Infinity });
-    expect(PLAN_CONFIG.free.monthlyInvoiceLimit).toBe(5);
+    expect(PLAN_LIMITS).toEqual({ free: 8, starter: 15, business: 40, pro: 100, unlimited: Infinity });
+    expect(PLAN_CONFIG.free.monthlyInvoiceLimit).toBe(8);
     expect(PLAN_CONFIG.starter.monthlyInvoiceLimit).toBe(15);
     expect(PLAN_CONFIG.business.monthlyInvoiceLimit).toBe(40);
     expect(PLAN_CONFIG.pro.monthlyInvoiceLimit).toBe(100);
@@ -80,7 +80,7 @@ describe('describePlanFeatures', () => {
   it('derives the bullets from config', () => {
     expect(describePlanFeatures(PLAN_CONFIG.unlimited)).toContain('Unlimited invoices');
     expect(describePlanFeatures(PLAN_CONFIG.starter)).toContain('15 invoices / month');
-    expect(describePlanFeatures(PLAN_CONFIG.free)).toContain('5 invoices / month');
+    expect(describePlanFeatures(PLAN_CONFIG.free)).toContain('8 invoices / month');
   });
 
   it('gives Free the same access as paid plans, with the invoice count as the only difference', () => {
