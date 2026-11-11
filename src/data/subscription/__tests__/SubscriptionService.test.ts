@@ -9,11 +9,12 @@ import { DAY, EMPTY_CUSTOMER_INFO, activeInfo, lapsedInfo, makeHarness } from '.
 const flush = () => new Promise<void>((resolve) => setImmediate(() => resolve()));
 
 describe('SubscriptionService — refresh and offline behaviour', () => {
-  it('starts as Free with an UNKNOWN status before anything has synced', async () => {
+  it('applies Free limits before anything has synced, but reads as checking, never as a Free status', async () => {
     const h = makeHarness();
     const snapshot = await h.service.loadCached();
     expect(snapshot.plan).toBe('free');
-    expect(snapshot.status).toBe('UNKNOWN');
+    expect(snapshot.syncState).toBe('checking');
+    expect(snapshot.status).toBe('LOADING');
     expect(snapshot.trust).toBe('none');
   });
 
@@ -593,14 +594,11 @@ describe('SubscriptionService — identifyUser (Account + Subscription Identity)
   });
 
   it(
-    "carries an existing (anonymous) entitlement over automatically via RevenueCat's own aliasing " +
-      '— the reinstall/upgrade migration path, no manual restore needed',
+    "carries an anonymous session's entitlement to an unseen ID via RevenueCat's aliasing " +
+      '(same install only: a reinstall has no anonymous session holding the purchase)',
     async () => {
       const h = makeHarness();
-      // Models an install that already purchased anonymously, before this
-      // identity model existed. `localUserId` is freshly generated, so
-      // RevenueCat has never seen it — logging in to it auto-aliases the
-      // current (anonymous) session, carrying its entitlement over.
+      // The anonymous customer on THIS install bought Pro; `guest-1` is unseen.
       h.adapter.setCustomerInfo(activeInfo('pro', h.clock.now));
 
       const outcome = await h.service.identifyUser('guest-1');
@@ -697,22 +695,56 @@ describe('SubscriptionService — identifyUser (Account + Subscription Identity)
 });
 
 describe('SubscriptionService — clearIdentity (logout / account switching)', () => {
-  it('returns RevenueCat to anonymous and clears the recorded identity', async () => {
+  it('returns RevenueCat to a new anonymous ID, re-reads the plan for it, and records that ID', async () => {
     const h = makeHarness();
     h.adapter.setCustomerInfo(activeInfo('pro', h.clock.now));
     await h.service.identifyUser('guest-1');
 
-    await h.service.clearIdentity();
+    const outcome = await h.service.clearIdentity();
 
+    expect(outcome.status).toBe('cleared');
     expect(h.adapter.calls.logOut).toBe(1);
     expect(h.service.getSnapshot().plan).toBe('free');
     const stored = await h.rawStore.read();
-    expect(stored?.record.revenueCatUserId).toBeNull();
+    expect(stored?.record.revenueCatUserId).toBe(h.adapter.appUserId);
+    expect(h.adapter.appUserId).toMatch(/^\$RCAnonymousID:/);
   });
 
-  it('never throws when RevenueCat is unavailable', async () => {
+  it('is unavailable (and changes nothing) when RevenueCat is not configured', async () => {
     const h = makeHarness();
     h.adapter.available = false;
-    await expect(h.service.clearIdentity()).resolves.toBeUndefined();
+    await expect(h.service.clearIdentity()).resolves.toEqual({ status: 'unavailable' });
+  });
+
+  it('needs a connection: offline it changes nothing, so a paid plan never lingers after a local-only sign-out', async () => {
+    const h = makeHarness();
+    h.adapter.setCustomerInfo(activeInfo('pro', h.clock.now));
+    await h.service.identifyUser('acct-1');
+    h.connectivity.setOnline(false);
+
+    expect((await h.service.clearIdentity()).status).toBe('network_error');
+
+    expect(h.adapter.calls.logOut).toBe(0);
+    expect(h.adapter.appUserId).toBe('acct-1');
+    expect((await h.rawStore.read())?.record.revenueCatUserId).toBe('acct-1');
+  });
+
+  it('reports a failed logOut instead of swallowing it, and keeps the identity (defect 10)', async () => {
+    const h = makeHarness();
+    h.adapter.setCustomerInfo(activeInfo('pro', h.clock.now));
+    await h.service.identifyUser('acct-1');
+    h.adapter.failNext('unknown');
+
+    const outcome = await h.service.clearIdentity();
+
+    expect(outcome.status).toBe('failed');
+    expect(h.adapter.appUserId).toBe('acct-1');
+    expect(h.service.getSnapshot().plan).toBe('pro');
+  });
+
+  it('is a no-op for a guest already on an anonymous ID', async () => {
+    const h = makeHarness();
+    expect((await h.service.clearIdentity()).status).toBe('cleared');
+    expect(h.adapter.calls.logOut).toBe(0);
   });
 });

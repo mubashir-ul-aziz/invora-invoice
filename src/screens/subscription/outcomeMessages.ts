@@ -70,6 +70,14 @@ export function purchaseOutcomeMessage(outcome: PurchaseOutcome, planLabel: stri
       return null;
     case 'already_subscribed':
       return { type: 'info', title: 'Already subscribed', message: `You already have ${planLabel}.` };
+    case 'owned_by_other_account':
+      return {
+        type: 'info',
+        title: 'Subscription found',
+        message:
+          'Your Google Play account already has a Metriqo subscription, but it is linked to a different Metriqo account, ' +
+          'for example from before you reinstalled. Use Restore Purchases to move it here. You have not been charged again.',
+      };
     case 'network_error':
       return { type: 'error', title: 'No connection', message: 'Connect to the internet to upgrade. You have not been charged.' };
     case 'store_unavailable':
@@ -104,6 +112,14 @@ export function restoreOutcomeMessage(outcome: RestoreOutcome): OutcomeMessage {
         title: 'Nothing to restore',
         type: 'info',
         message: 'No active Metriqo subscription was found for this store account.',
+      };
+    case 'receipt_in_use':
+      return {
+        type: 'error',
+        title: 'Linked to another account',
+        message:
+          'This Google Play purchase belongs to a different Metriqo account and could not be moved here. ' +
+          'Sign in with the account you bought it with, or contact support.',
       };
     case 'network_error':
       return { type: 'error', title: 'No connection', message: 'Connect to the internet to restore your purchases, then try again.' };

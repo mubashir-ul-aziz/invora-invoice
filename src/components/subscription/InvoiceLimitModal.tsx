@@ -11,6 +11,7 @@ interface Props {
   visible: boolean;
   /** The plan's real, current usage reading (from `useSubscription().usage`) — never a hardcoded number. */
   usage: InvoiceUsage | null;
+  /** The full plan label, e.g. "Free plan" (see `describeCurrentPlan().badge`). */
   planLabel: string;
   onUpgrade: () => void;
   onDismiss: () => void;
@@ -44,7 +45,7 @@ export function InvoiceLimitModal({ visible, usage, planLabel, onUpgrade, onDism
 
           <View style={styles.usageCard} testID="invoice-limit-modal-usage">
             <View style={styles.usageTopRow}>
-              <Text style={styles.usagePlanLabel}>{planLabel} plan</Text>
+              <Text style={styles.usagePlanLabel}>{planLabel}</Text>
               {usage && (
                 <Text style={styles.usageCount}>
                   {usage.used}

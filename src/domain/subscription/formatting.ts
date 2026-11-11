@@ -1,5 +1,5 @@
-import { computeYearlySavings, type BillingPeriod, type PaidPlanId } from './plans';
-import type { NormalizedSubscription, SubscriptionStatus } from './types';
+import { PLAN_CONFIG, computeYearlySavings, isPaidPlan, type BillingPeriod, type PaidPlanId } from './plans';
+import type { NormalizedSubscription, SubscriptionSnapshot, SubscriptionStatus } from './types';
 
 export interface StatusDescription {
   label: string;
@@ -19,6 +19,42 @@ const STATUS_DESCRIPTIONS: Record<SubscriptionStatus, StatusDescription> = {
   RESTORING: { label: 'Restoring purchases…', tone: 'neutral' },
   LOADING: { label: 'Checking Google Play…', tone: 'neutral' },
 };
+
+export interface CurrentPlanDescription {
+  /** Short name for headings: "Pro", "Free", "Checking…". */
+  name: string;
+  /** Pill/label text: "Pro plan", "Free plan", "Checking your plan…". */
+  badge: string;
+  /** False while the plan is being checked or couldn't be confirmed. */
+  verified: boolean;
+}
+
+/**
+ * What the UI calls the current plan. "Free" is shown only when RevenueCat
+ * said so (now or on an earlier sync). With nothing confirmed yet it reads
+ * as being checked, or as not verified once a check failed. A paid plan the
+ * offline policy no longer honours keeps its name, marked not verified.
+ * Display only: access always follows `snapshot.plan`.
+ */
+export function describeCurrentPlan(
+  snapshot: Pick<SubscriptionSnapshot, 'plan' | 'trust' | 'syncState' | 'subscription'>,
+): CurrentPlanDescription {
+  const { plan, trust, syncState, subscription } = snapshot;
+  if (isPaidPlan(plan)) {
+    const label = PLAN_CONFIG[plan].label;
+    return { name: label, badge: `${label} plan`, verified: true };
+  }
+  if ((trust === 'stale' || trust === 'expired') && isPaidPlan(subscription.plan)) {
+    const label = PLAN_CONFIG[subscription.plan].label;
+    return { name: label, badge: `${label} plan, not verified`, verified: false };
+  }
+  if (trust === 'none') {
+    return syncState === 'checking'
+      ? { name: 'Checking…', badge: 'Checking your plan…', verified: false }
+      : { name: 'Not verified', badge: 'Plan not verified', verified: false };
+  }
+  return { name: PLAN_CONFIG.free.label, badge: `${PLAN_CONFIG.free.label} plan`, verified: true };
+}
 
 export function describeStatus(status: SubscriptionStatus): StatusDescription {
   return STATUS_DESCRIPTIONS[status];

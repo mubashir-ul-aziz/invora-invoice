@@ -51,14 +51,16 @@ describe('subscriptionStore', () => {
     expect(state.usage).toMatchObject({ used: 0, limit: 40 });
   });
 
-  it('init creates a guest identity (no sign-in prompt) and logs it in to RevenueCat', async () => {
+  it('init creates a guest identity row (no sign-in prompt) and never logs a guest in to RevenueCat', async () => {
     const s = setup();
+    const sdkId = s.adapter.appUserId;
 
     await s.store.getState().init();
 
     const identity = await s.identity.repository.read();
     expect(identity).toMatchObject({ accountType: 'guest', authProvider: 'local' });
-    expect(s.adapter.calls.logIn).toEqual([identity!.localUserId]);
+    expect(s.adapter.calls.logIn).toEqual([]);
+    expect(s.adapter.appUserId).toBe(sdkId);
   });
 
   it('never loses an anonymous entitlement while establishing the guest identity on startup', async () => {
@@ -183,7 +185,7 @@ describe('subscriptionStore', () => {
     const decision = await s.store.getState().checkCanCreateInvoice();
 
     expect(decision.allowed).toBe(true);
-    expect(s.store.getState().usage).toMatchObject({ used: 0, limit: 5, remaining: 5 });
+    expect(s.store.getState().usage).toMatchObject({ used: 0, limit: 8, remaining: 8 });
   });
 
   it('refreshes the usage meter whenever an invoice is recorded as created', async () => {

@@ -33,7 +33,7 @@ export function useInvoiceLimitGuard(navigation: PricingNavigation) {
     <InvoiceLimitModal
       visible={visible}
       usage={subscription.usage}
-      planLabel={subscription.planConfig.label}
+      planLabel={subscription.currentPlan.badge}
       onDismiss={() => setVisible(false)}
       onUpgrade={() => {
         setVisible(false);

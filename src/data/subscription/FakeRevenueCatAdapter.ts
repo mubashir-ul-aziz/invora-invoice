@@ -8,7 +8,9 @@ import {
 } from '@/domain/subscription/plans';
 
 import {
+  ANONYMOUS_APP_USER_ID_PREFIX,
   RevenueCatError,
+  isAnonymousAppUserId,
   type PaywallPresentationResult,
   type ProductChange,
   type RevenueCatAdapter,
@@ -49,19 +51,51 @@ export function buildFakePackages(): StorePackage[] {
   return packages;
 }
 
+/** What RevenueCat's "Restore behavior" project setting does with a receipt another App User ID owns. */
+export type FakeRestoreBehavior = 'transfer' | 'keep_with_original';
+
 /**
- * In-memory stand-in for RevenueCat/Google Play — no SDK, no network. Tests
- * script its answers (`setCustomerInfo`, `failNext`, `onPurchase`) to drive
- * `SubscriptionService` through success, cancellation, pending, offline and
- * every other outcome deterministically.
+ * RevenueCat's servers plus the device's Google Play account, shared by every
+ * install made from the same backend. Customers are keyed by App User ID; the
+ * Play receipt remembers which App User ID it is attached to. A reinstall is
+ * a new `FakeRevenueCatAdapter` over the same backend (`reinstall()`).
+ */
+export class FakeRevenueCatBackend {
+  readonly customers = new Map<string, CustomerInfoLike>();
+  /** The active Google Play purchase on this Play account, and the App User ID it belongs to. Test Store purchases leave none. */
+  receipt: { info: CustomerInfoLike; ownerAppUserId: string } | null = null;
+  restoreBehavior: FakeRestoreBehavior = 'transfer';
+  private anonymousCount = 0;
+
+  newAnonymousId(): string {
+    this.anonymousCount += 1;
+    return `${ANONYMOUS_APP_USER_ID_PREFIX}fake${this.anonymousCount}`;
+  }
+
+  customer(appUserId: string): CustomerInfoLike {
+    return this.customers.get(appUserId) ?? EMPTY_CUSTOMER_INFO;
+  }
+}
+
+function hasActiveEntitlement(info: CustomerInfoLike): boolean {
+  return Object.values(info.entitlements.active).some((entitlement) => entitlement.isActive);
+}
+
+/**
+ * In-memory stand-in for one install of the RevenueCat SDK — no SDK, no
+ * network. It models what the real SDK does with identity: each install
+ * starts on its own anonymous App User ID, `logIn` merges only from an
+ * anonymous ID, `logOut` gives a new anonymous ID, and `restore` moves the
+ * Play receipt under the backend's restore behavior. Tests also script its
+ * answers (`setCustomerInfo`, `failNext`, `onPurchase`) to drive
+ * `SubscriptionService` through every outcome deterministically.
  */
 export class FakeRevenueCatAdapter implements RevenueCatAdapter {
   available = true;
   storeKind: RevenueCatStoreKind = 'test_store';
   unavailableReason = 'No RevenueCat key in this bundle.';
-  customerInfo: CustomerInfoLike = EMPTY_CUSTOMER_INFO;
   packages: StorePackage[] = buildFakePackages();
-  /** What `restore()` resolves with; defaults to the current customer info. */
+  /** What `restore()` resolves with, overriding the receipt model; null = use the receipt model. */
   restoreResult: CustomerInfoLike | null = null;
   /** What `purchase()` resolves with, given the package; defaults to leaving customer info unchanged. */
   onPurchase: ((packageId: string, change?: ProductChange) => CustomerInfoLike) | null = null;
@@ -69,6 +103,8 @@ export class FakeRevenueCatAdapter implements RevenueCatAdapter {
   paywallResult: PaywallPresentationResult = 'cancelled';
   /** What customer info looks like after `presentPaywall()` resolves `'purchased'`/`'restored'`; defaults to leaving it unchanged. */
   onPaywallPresented: (() => CustomerInfoLike) | null = null;
+  /** The App User ID this install's SDK is using. */
+  appUserId: string;
 
   readonly calls = {
     getCustomerInfo: 0,
@@ -85,16 +121,35 @@ export class FakeRevenueCatAdapter implements RevenueCatAdapter {
   private failures: RevenueCatErrorKind[] = [];
   private purchaseFailures: RevenueCatErrorKind[] = [];
   private listeners = new Set<(info: CustomerInfoLike) => void>();
+
+  /** `appUserId` is the SDK identity the install starts with: omit it for a fresh install (anonymous). */
+  constructor(
+    readonly backend: FakeRevenueCatBackend = new FakeRevenueCatBackend(),
+    appUserId?: string,
+  ) {
+    this.appUserId = appUserId ?? backend.newAnonymousId();
+  }
+
   /**
-   * Simulates RevenueCat's own per-appUserId subscriber records. Logging in
-   * as an id never seen before auto-aliases it to the current session (real
-   * RevenueCat behavior — the current `customerInfo`, including any active
-   * entitlement, carries over). Logging in as an id that already has its own
-   * seeded record (`seedCustomerForUser`) switches to that record instead,
-   * without carrying over the current session — mirrors real RevenueCat's
-   * "this id already has separate history" case.
+   * Uninstall + reinstall on the same device and Play account. The new SDK
+   * starts anonymous, unless `keepSdkIdentity` models Android Auto Backup
+   * restoring the SDK's SharedPreferences (audit 3.2).
    */
-  private customersByUser = new Map<string, CustomerInfoLike>();
+  reinstall(options: { keepSdkIdentity?: boolean } = {}): FakeRevenueCatAdapter {
+    const next = new FakeRevenueCatAdapter(this.backend, options.keepSdkIdentity ? this.appUserId : undefined);
+    next.storeKind = this.storeKind;
+    next.available = this.available;
+    return next;
+  }
+
+  /** The current App User ID's customer record on the backend. */
+  get customerInfo(): CustomerInfoLike {
+    return this.backend.customer(this.appUserId);
+  }
+
+  set customerInfo(info: CustomerInfoLike) {
+    this.backend.customers.set(this.appUserId, info);
+  }
 
   /** The next SDK call (of any kind) rejects with this error kind. */
   failNext(kind: RevenueCatErrorKind): void {
@@ -120,6 +175,11 @@ export class FakeRevenueCatAdapter implements RevenueCatAdapter {
     this.listeners.forEach((listener) => listener(info));
   }
 
+  /** Test helper: seeds the backend record of an App User ID RevenueCat already knows (e.g. one used on another device). */
+  seedCustomerForUser(appUserId: string, info: CustomerInfoLike): void {
+    this.backend.customers.set(appUserId, info);
+  }
+
   isAvailable(): boolean {
     return this.available;
   }
@@ -137,6 +197,13 @@ export class FakeRevenueCatAdapter implements RevenueCatAdapter {
     if (kind) {
       throw new RevenueCatError(kind, `fake ${kind} error`);
     }
+  }
+
+  async getAppUserID(): Promise<string> {
+    if (!this.available) {
+      throw new RevenueCatError('not_configured', this.unavailableReason);
+    }
+    return this.appUserId;
   }
 
   async getCustomerInfo(options?: { fresh?: boolean }): Promise<CustomerInfoLike> {
@@ -164,6 +231,9 @@ export class FakeRevenueCatAdapter implements RevenueCatAdapter {
     }
     if (this.onPurchase) {
       this.customerInfo = this.onPurchase(packageId, change);
+      if (this.storeKind === 'google_play') {
+        this.backend.receipt = { info: this.customerInfo, ownerAppUserId: this.appUserId };
+      }
     }
     return this.customerInfo;
   }
@@ -173,7 +243,19 @@ export class FakeRevenueCatAdapter implements RevenueCatAdapter {
     this.maybeFail();
     if (this.restoreResult) {
       this.customerInfo = this.restoreResult;
+      return this.customerInfo;
     }
+    const receipt = this.backend.receipt;
+    if (!receipt || receipt.ownerAppUserId === this.appUserId) {
+      return this.customerInfo;
+    }
+    if (this.backend.restoreBehavior === 'keep_with_original') {
+      throw new RevenueCatError('receipt_in_use', 'fake receipt_in_use error');
+    }
+    // "Transfer to new App User ID": the previous owner loses the entitlement, this ID gains it.
+    this.backend.customers.set(receipt.ownerAppUserId, EMPTY_CUSTOMER_INFO);
+    this.customerInfo = receipt.info;
+    receipt.ownerAppUserId = this.appUserId;
     return this.customerInfo;
   }
 
@@ -187,25 +269,34 @@ export class FakeRevenueCatAdapter implements RevenueCatAdapter {
   async logIn(appUserId: string): Promise<CustomerInfoLike> {
     this.calls.logIn.push(appUserId);
     this.maybeFail();
-    const existing = this.customersByUser.get(appUserId);
-    if (existing) {
-      this.customerInfo = existing;
-    } else {
-      this.customersByUser.set(appUserId, this.customerInfo);
+    if (appUserId === this.appUserId) {
+      return this.customerInfo;
     }
+    const from = this.appUserId;
+    if (isAnonymousAppUserId(from)) {
+      // Merges only from an anonymous ID: an unseen ID is aliased to it, and
+      // an existing ID with nothing active picks up its purchases.
+      const anonymous = this.backend.customer(from);
+      const target = this.backend.customers.get(appUserId);
+      if (!target || (!hasActiveEntitlement(target) && hasActiveEntitlement(anonymous))) {
+        this.backend.customers.set(appUserId, anonymous);
+        if (this.backend.receipt?.ownerAppUserId === from) {
+          this.backend.receipt.ownerAppUserId = appUserId;
+        }
+      }
+    }
+    this.appUserId = appUserId;
     return this.customerInfo;
   }
 
   async logOut(): Promise<CustomerInfoLike> {
     this.calls.logOut += 1;
     this.maybeFail();
-    this.customerInfo = EMPTY_CUSTOMER_INFO;
+    if (isAnonymousAppUserId(this.appUserId)) {
+      throw new RevenueCatError('unknown', 'LogOut was called but the current user is anonymous.');
+    }
+    this.appUserId = this.backend.newAnonymousId();
     return this.customerInfo;
-  }
-
-  /** Test helper: seeds what `logIn(appUserId)` returns for an id RevenueCat already knows (e.g. a Google account linked on another device). */
-  seedCustomerForUser(appUserId: string, info: CustomerInfoLike): void {
-    this.customersByUser.set(appUserId, info);
   }
 
   async presentPaywall(): Promise<PaywallPresentationResult> {

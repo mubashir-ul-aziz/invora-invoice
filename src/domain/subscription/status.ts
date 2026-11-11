@@ -1,5 +1,5 @@
 import { describeSubscriptionStatus } from './entitlementMapping';
-import type { NormalizedSubscription, PlanTrust, SubscriptionStatus } from './types';
+import type { NormalizedSubscription, PlanSyncState, PlanTrust, SubscriptionStatus } from './types';
 
 export type SubscriptionBusyState = 'loading' | 'restoring' | null;
 
@@ -16,11 +16,14 @@ export function deriveDisplayStatus(params: {
   isOffline: boolean;
   busy: SubscriptionBusyState;
   purchasePending: boolean;
+  /** `checking` with nothing trusted yet reads as LOADING, never as Free. */
+  syncState?: PlanSyncState;
 }): SubscriptionStatus {
-  const { subscription, plan, trust, isOffline, busy, purchasePending } = params;
+  const { subscription, plan, trust, isOffline, busy, purchasePending, syncState } = params;
 
   if (busy === 'restoring') return 'RESTORING';
   if (busy === 'loading') return 'LOADING';
+  if (syncState === 'checking' && trust === 'none') return 'LOADING';
   if (purchasePending) return 'PENDING';
 
   // A paid state we no longer trust must not read as "Active".

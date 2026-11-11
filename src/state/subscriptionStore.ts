@@ -113,6 +113,7 @@ function displayStatusOf(
     isOffline: snapshot.isOffline,
     busy,
     purchasePending,
+    syncState: snapshot.syncState,
   });
 }
 
@@ -182,16 +183,14 @@ export function createSubscriptionStore(
           apply({ resolved: true, busy: null });
         }
         apply({ resolved: true, busy: null });
-        // Best-effort, never blocks startup: creates the guest identity on
-        // first launch (no sign-in prompt) and, once, switches RevenueCat to
-        // it — see `SubscriptionService.identifyUser()`. Runs before the
-        // startup refresh below so that sync already reflects the right
-        // identity instead of a stale anonymous one.
+        // Creates the local identity row on first launch (no sign-in prompt).
+        // A guest is never logged in to RevenueCat: the SDK keeps its own
+        // App User ID (anonymous, or whatever Android restored from a
+        // backup), so nothing here can move the app off a paying customer.
         try {
-          const identity = await getIdentity().getOrCreateLocalUserId();
-          await getService().identifyUser(identity.localUserId);
+          await getIdentity().getOrCreateLocalUserId();
         } catch {
-          // Identity/RevenueCat unavailable: proceed on the cached/Free state, same as every other best-effort step here.
+          // Storage unavailable: the subscription doesn't depend on it.
         }
         // Sequential on purpose: usage is computed against the plan, so it must wait for the sync to settle.
         await get().refresh('startup');

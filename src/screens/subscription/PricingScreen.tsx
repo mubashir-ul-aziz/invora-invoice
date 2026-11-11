@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { PlanCard } from '@/components/subscription/PlanCard';
+import { confirmRestore } from '@/components/subscription/confirmRestore';
 import { UsageMeter } from '@/components/subscription/UsageMeter';
 import { SettingsRow } from '@/components/business/SettingsRow';
 import {
@@ -124,6 +125,7 @@ export function PricingScreen() {
       : describeYearlySavings(fallbackPriced(plan, 'monthly'), fallbackPriced(plan, 'yearly'));
   };
   const statusInfo = describeStatus(sub.status);
+  const currentPlan = sub.currentPlan;
   const tone = TONE_COLORS[statusInfo.tone];
   const renewal = describeRenewal(sub.subscription, sub.status);
   const working = sub.status === 'LOADING' || sub.status === 'RESTORING' || sub.purchasing;
@@ -170,11 +172,11 @@ export function PricingScreen() {
     );
   };
 
-  const handleRestore = async () => {
-    const outcome = await sub.restore();
-    const message = restoreOutcomeMessage(outcome);
-    toast.show(message.type, message);
-  };
+  const handleRestore = () =>
+    confirmRestore(sub.restoreMayMoveSubscription, async () => {
+      const message = restoreOutcomeMessage(await sub.restore());
+      toast.show(message.type, message);
+    });
 
   const handlePresentPaywall = async () => {
     const outcome = await sub.presentPaywall();
@@ -242,7 +244,7 @@ export function PricingScreen() {
             <Text style={styles.staleTitle}>Verify your subscription</Text>
             <Text style={styles.staleMessage}>
               We haven't been able to confirm your {PLAN_CONFIG[sub.subscription.plan].label} plan for more than 3 days, so
-              it's showing as Free for now. Connect to the internet to verify your subscription and restore full access.
+              Free limits apply for now. Connect to the internet to verify your subscription and restore full access.
             </Text>
           </View>
         </View>
@@ -255,7 +257,7 @@ export function PricingScreen() {
             <Text style={styles.eyebrow}>CURRENT PLAN</Text>
             <View style={styles.currentPlanRow}>
               <Text style={styles.currentPlan} testID="pricing-current-plan">
-                {sub.planConfig.label}
+                {currentPlan.name}
               </Text>
               {sub.isPaid && !!sub.subscription.billingPeriod && (
                 <Text style={styles.currentPeriod} testID="pricing-current-period">

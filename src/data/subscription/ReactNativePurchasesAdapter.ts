@@ -252,9 +252,11 @@ export class ReactNativePurchasesAdapter implements RevenueCatAdapter {
           kind = 'product_unavailable';
           break;
         case codes.PRODUCT_ALREADY_PURCHASED_ERROR:
+          kind = 'already_purchased';
+          break;
         case codes.RECEIPT_ALREADY_IN_USE_ERROR:
         case codes.RECEIPT_IN_USE_BY_OTHER_SUBSCRIBER_ERROR:
-          kind = 'already_purchased';
+          kind = 'receipt_in_use';
           break;
         case codes.PAYMENT_PENDING_ERROR:
           kind = 'pending';
@@ -421,6 +423,14 @@ export class ReactNativePurchasesAdapter implements RevenueCatAdapter {
       const info = await (await this.sdk()).restorePurchases();
       this.logCustomerInfo('restorePurchases', info);
       return toCustomerInfoLike(info);
+    } catch (error) {
+      throw this.mapError(error);
+    }
+  }
+
+  async getAppUserID(): Promise<string> {
+    try {
+      return await (await this.sdk()).getAppUserID();
     } catch (error) {
       throw this.mapError(error);
     }

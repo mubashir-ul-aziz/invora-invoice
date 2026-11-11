@@ -4,6 +4,7 @@ import React, { useEffect } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
+import { confirmRestore } from '@/components/subscription/confirmRestore';
 import { getCloudStoragePlan } from '@/domain/cloudBackup/types';
 import type { RootStackParamList } from '@/navigation/types';
 import { useBusinessProfileStore } from '@/state/businessProfileStore';
@@ -44,10 +45,11 @@ export function AccountScreen({ navigation }: Props) {
 
   const currentPlan = getCloudStoragePlan(cloudSettings.planId ?? 'free');
   const plusPlan = getCloudStoragePlan('plus');
-  const handleRestore = async () => {
-    const message = restoreOutcomeMessage(await subscription.restore());
-    toast.show(message.type, message);
-  };
+  const handleRestore = () =>
+    confirmRestore(subscription.restoreMayMoveSubscription, async () => {
+      const message = restoreOutcomeMessage(await subscription.restore());
+      toast.show(message.type, message);
+    });
   const handleRefreshPlan = async () => {
     const message = verifyOutcomeMessage(await subscription.verifyPlan());
     toast.show(message.type, message);
@@ -91,7 +93,7 @@ export function AccountScreen({ navigation }: Props) {
           <Feather name="star" size={16} color={colors.primary} />
           <Text style={styles.title}>Subscription</Text>
           <View style={styles.planPill} testID="account-plan-pill">
-            <Text style={styles.planPillText}>{subscription.planConfig.label} plan</Text>
+            <Text style={styles.planPillText}>{subscription.currentPlan.badge}</Text>
           </View>
         </View>
         <Text style={styles.body}>

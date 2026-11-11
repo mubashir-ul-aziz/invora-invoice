@@ -26,6 +26,7 @@ import {
   EMPTY_CACHE_RECORD,
   INITIAL_SNAPSHOT,
   type NormalizedSubscription,
+  type PlanSyncState,
   type SubscriptionCacheRecord,
   type SubscriptionSnapshot,
 } from '@/domain/subscription/types';
@@ -34,6 +35,7 @@ import type { ConnectivityService } from './ConnectivityService';
 import {
   REPLACEMENT_MODE_FOR_TIMING,
   RevenueCatError,
+  isAnonymousAppUserId,
   type ProductChange,
   type RevenueCatAdapter,
   type StorePackage,
@@ -165,7 +167,14 @@ export type PurchaseOutcome =
   /** The store hasn't confirmed the payment yet (e.g. a pending Play transaction). Nothing is unlocked. */
   | { status: 'pending' }
   | { status: 'cancelled' }
+  /** RevenueCat confirms this account already has the plan. Only ever returned while the plan is actually active here. */
   | { status: 'already_subscribed'; snapshot: SubscriptionSnapshot }
+  /**
+   * Google Play says this Play account already owns the subscription, but
+   * RevenueCat has it under a different App User ID (e.g. before a
+   * reinstall). Nothing was charged; Restore Purchases can move it here.
+   */
+  | { status: 'owned_by_other_account'; snapshot: SubscriptionSnapshot }
   | { status: 'network_error' }
   | { status: 'store_unavailable' }
   | { status: 'product_unavailable' }
@@ -177,6 +186,8 @@ export type RestoreOutcome =
   | { status: 'restored'; snapshot: SubscriptionSnapshot }
   | { status: 'already_active'; snapshot: SubscriptionSnapshot }
   | { status: 'nothing_to_restore'; snapshot: SubscriptionSnapshot }
+  /** The Play purchase belongs to another App User ID and RevenueCat's restore behavior won't move it. */
+  | { status: 'receipt_in_use' }
   | { status: 'network_error' }
   | { status: 'store_unavailable' }
   | { status: 'unavailable'; reason?: string | null }
@@ -213,10 +224,20 @@ export type VerifyOutcome =
 
 export type IdentifyOutcome =
   | { status: 'identified'; snapshot: SubscriptionSnapshot }
-  /** Already logged in to RevenueCat as this `localUserId` — nothing to do. */
+  /** The SDK is already on this App User ID — nothing to do. */
   | { status: 'already_identified'; snapshot: SubscriptionSnapshot }
+  /** Offline or unreachable. The identify is retried when the connection returns. */
   | { status: 'network_error' }
   | { status: 'unavailable' }
+  | { status: 'failed'; message: string };
+
+export type ClearIdentityOutcome =
+  /** RevenueCat is back on a fresh anonymous ID and the plan was re-read for it. */
+  | { status: 'cleared'; snapshot: SubscriptionSnapshot }
+  /** Signing out needs a connection, so a paid plan can't linger in the cache afterwards. Nothing changed. */
+  | { status: 'network_error' }
+  | { status: 'unavailable' }
+  /** RevenueCat refused. Nothing changed. */
   | { status: 'failed'; message: string };
 
 function toNormalized(record: SubscriptionCacheRecord): NormalizedSubscription {
@@ -249,6 +270,15 @@ export class SubscriptionService {
   private record: SubscriptionCacheRecord = EMPTY_CACHE_RECORD;
   private verified = false;
   private isOffline = false;
+  private syncState: PlanSyncState = 'checking';
+  /** The SDK's App User ID as last read from it, or set by a completed logIn/logOut. Null until known. */
+  private appUserId: string | null = null;
+  /** True while logIn/logOut runs: listener updates are dropped, they may belong to either identity. */
+  private switchingIdentity = false;
+  /** Bumped on every identity switch, so a listener update that started before one is discarded. */
+  private identityEpoch = 0;
+  /** An identify that failed for lack of a connection, retried when it returns. */
+  private pendingIdentity: string | null = null;
   private managementUrl: string | null = null;
   private activeStore: string | null = null;
   private inflightRefresh: Promise<SubscriptionSnapshot> | null = null;
@@ -316,9 +346,11 @@ export class SubscriptionService {
         isOffline: this.isOffline,
         busy: null,
         purchasePending: false,
+        syncState: this.syncState,
       }),
       subscription,
       isOffline: this.isOffline,
+      syncState: this.syncState,
       clockHighWaterMs: record.clockHighWaterMs,
       managementUrl: this.managementUrl,
       activeStore: this.activeStore,
@@ -329,12 +361,50 @@ export class SubscriptionService {
   }
 
   /**
-   * Cold start: publishes whatever the cache holds (or Free) immediately,
-   * before any network call.
+   * Cold start: publishes whatever the cache holds for the SDK's current
+   * App User ID immediately, before any network call. `syncState` stays
+   * `checking` until RevenueCat answers.
    */
   async loadCached(): Promise<SubscriptionSnapshot> {
     this.verified = false;
-    return this.publish(await this.cache.read());
+    this.syncState = 'checking';
+    await this.readAppUserId();
+    return this.publish(await this.readCacheForIdentity());
+  }
+
+  /** The SDK's App User ID, or null when it can't be read (RevenueCat unavailable). Local, no network. */
+  async getAppUserId(): Promise<string | null> {
+    return this.readAppUserId();
+  }
+
+  private async readAppUserId(): Promise<string | null> {
+    if (!this.adapter.isAvailable()) {
+      return this.appUserId;
+    }
+    try {
+      this.appUserId = await this.adapter.getAppUserID();
+    } catch {
+      // Keep the last known ID.
+    }
+    return this.appUserId;
+  }
+
+  /**
+   * The cache, but only if it was verified under the SDK's current App User
+   * ID. A record from another identity keeps its anti-tamper counters and
+   * usage, and loses its plan: it never grants anything to this one.
+   */
+  private async readCacheForIdentity(): Promise<SubscriptionCacheRecord> {
+    const record = await this.cache.read();
+    if (this.appUserId && record.revenueCatUserId && record.revenueCatUserId !== this.appUserId) {
+      return {
+        ...EMPTY_CACHE_RECORD,
+        clockHighWaterMs: record.clockHighWaterMs,
+        usage: record.usage,
+        revenueCatUserId: record.revenueCatUserId,
+      };
+    }
+    return record;
   }
 
   /**
@@ -349,7 +419,8 @@ export class SubscriptionService {
     if (!(await this.connectivity.isOnline())) {
       this.verified = false;
       this.isOffline = true;
-      return { status: 'offline', snapshot: this.publish(await this.cache.read()) };
+      this.syncState = 'offline';
+      return { status: 'offline', snapshot: this.publish(await this.readCacheForIdentity()) };
     }
     const snapshot = await this.refresh('manual');
     return this.verified ? { status: 'verified', snapshot } : { status: 'unreachable', snapshot };
@@ -386,37 +457,41 @@ export class SubscriptionService {
   }
 
   private async doRefresh(): Promise<SubscriptionSnapshot> {
-    const record = await this.touchClock();
+    await this.touchClock();
 
     if (!this.adapter.isAvailable()) {
       this.verified = false;
       this.isOffline = false;
-      return this.publish(record);
+      this.syncState = 'error';
+      return this.publish(await this.readCacheForIdentity());
     }
 
     if (!(await this.connectivity.isOnline())) {
       this.verified = false;
       this.isOffline = true;
-      return this.publish(record);
+      this.syncState = 'offline';
+      return this.publish(await this.readCacheForIdentity());
     }
 
     try {
+      await this.readAppUserId();
       return await this.applyCustomerInfo(await this.adapter.getCustomerInfo({ fresh: true }));
     } catch (error) {
+      const kind = error instanceof RevenueCatError ? error.kind : 'unknown';
       this.verified = false;
-      this.isOffline = !(error instanceof RevenueCatError && error.kind === 'not_configured');
-      return this.publish(await this.cache.read());
+      this.isOffline = kind !== 'not_configured';
+      this.syncState = kind === 'network' || kind === 'store_unavailable' ? 'offline' : 'error';
+      return this.publish(await this.readCacheForIdentity());
     }
   }
 
   /**
-   * Maps a CustomerInfo to the normalized state, persists it and publishes
-   * it. `identity` overrides the cached `revenueCatUserId`: `undefined`
-   * (the default) leaves it alone, a string/`null` sets it — used by
-   * `identifyUser()`/`clearIdentity()` to record which Invora identity this
-   * entitlement was verified under, atomically with the entitlement itself.
+   * Maps a CustomerInfo for the current App User ID to the normalized state,
+   * persists it under that ID and publishes it. An answer that isn't fresh
+   * (the SDK's offline cache) never replaces an active paid plan RevenueCat
+   * already verified for the same ID; it can only advance the clock.
    */
-  private async applyCustomerInfo(info: CustomerInfoLike, identity?: string | null): Promise<SubscriptionSnapshot> {
+  private async applyCustomerInfo(info: CustomerInfoLike): Promise<SubscriptionSnapshot> {
     const now = this.now();
     // RevenueCat's own timestamp is the trusted clock. If it's far from the
     // device clock this answer came from the SDK's offline cache (or the
@@ -424,20 +499,33 @@ export class SubscriptionService {
     const serverNow = info.requestDateMillis ?? now;
     const fresh = Math.abs(now - serverNow) <= FRESH_TOLERANCE_MS;
     const normalized = normalizeCustomerInfo(info, serverNow);
+    const appUserId = this.appUserId;
+    let kept = false;
 
-    const record = await this.cache.update((current) => ({
-      ...normalized,
-      // A fresh answer also heals a high-water mark poisoned by a clock that was once set far ahead.
-      clockHighWaterMs: fresh ? serverNow : Math.max(current.clockHighWaterMs, now),
-      usage: current.usage,
-      revenueCatUserId: identity === undefined ? current.revenueCatUserId : identity,
-      // Only a fresh answer counts as a verification; the SDK's cached answer never does.
-      lastVerifiedAt: fresh ? serverNow : current.lastVerifiedAt,
-      firstLaunchAt: current.firstLaunchAt,
-    }));
+    const record = await this.cache.update((current) => {
+      const sameIdentity = appUserId === null || current.revenueCatUserId === null || current.revenueCatUserId === appUserId;
+      if (!fresh && sameIdentity && current.source === 'revenuecat' && current.isActive && isPaidPlan(current.plan)) {
+        kept = true;
+        return { ...current, clockHighWaterMs: Math.max(current.clockHighWaterMs, now) };
+      }
+      return {
+        ...normalized,
+        // A fresh answer also heals a high-water mark poisoned by a clock that was once set far ahead.
+        clockHighWaterMs: fresh ? serverNow : Math.max(current.clockHighWaterMs, now),
+        usage: current.usage,
+        revenueCatUserId: appUserId ?? current.revenueCatUserId,
+        // Only a fresh answer counts as a verification; the SDK's cached answer never does.
+        lastVerifiedAt: fresh ? serverNow : sameIdentity ? current.lastVerifiedAt : null,
+        firstLaunchAt: current.firstLaunchAt,
+      };
+    });
 
     this.verified = fresh;
     this.isOffline = !fresh;
+    this.syncState = fresh ? 'verified' : 'offline';
+    if (kept) {
+      return this.publish(record);
+    }
     this.managementUrl = playManagementUrlFor(info);
     this.activeStore = info.entitlements.active[REVENUECAT_ENTITLEMENT_ID]?.store ?? null;
     return this.publish(record);
@@ -478,6 +566,7 @@ export class SubscriptionService {
     if (!(await this.connectivity.isOnline())) {
       return { status: 'network_error' };
     }
+    await this.readAppUserId();
 
     // What the user owns now comes from RevenueCat's latest CustomerInfo —
     // never from the tapped card, the target package or a possibly stale
@@ -580,15 +669,27 @@ export class SubscriptionService {
         return { status: 'unavailable', reason: error.message };
       case 'configuration':
         return { status: 'product_unavailable' };
-      case 'already_purchased': {
+      case 'already_purchased':
+      case 'receipt_in_use': {
+        // Google Play says this Play account owns it. Only call it "already
+        // subscribed" if RevenueCat agrees for *this* App User ID; otherwise it
+        // belongs to another one (e.g. the ID before a reinstall).
         const snapshot = await this.refresh('screen');
-        return { status: 'already_subscribed', snapshot };
+        return snapshot.subscription.isActive && isPaidPlan(snapshot.plan)
+          ? { status: 'already_subscribed', snapshot }
+          : { status: 'owned_by_other_account', snapshot };
       }
       default:
         return { status: 'failed', message: error.message };
     }
   }
 
+  /**
+   * Restore Purchases. Only ever called from a user tap: depending on
+   * RevenueCat's restore behavior it can move the Play purchase from another
+   * App User ID to this one, so the UI confirms first when that can happen
+   * (see `useSubscription().restoreMayMoveSubscription`).
+   */
   async restore(): Promise<RestoreOutcome> {
     if (!this.adapter.isAvailable()) {
       return { status: 'unavailable', reason: this.adapter.getUnavailableReason() };
@@ -598,6 +699,7 @@ export class SubscriptionService {
     }
     const before = this.snapshot.subscription;
     try {
+      await this.readAppUserId();
       const snapshot = await this.applyCustomerInfo(await this.adapter.restore());
       if (!snapshot.subscription.isActive) {
         return { status: 'nothing_to_restore', snapshot };
@@ -611,6 +713,7 @@ export class SubscriptionService {
         if (error.kind === 'network') return { status: 'network_error' };
         if (error.kind === 'store_unavailable') return { status: 'store_unavailable' };
         if (error.kind === 'not_configured') return { status: 'unavailable', reason: error.message };
+        if (error.kind === 'receipt_in_use') return { status: 'receipt_in_use' };
       }
       return { status: 'failed', message: error instanceof Error ? error.message : 'Purchases could not be restored.' };
     }
@@ -670,78 +773,107 @@ export class SubscriptionService {
   }
 
   /**
-   * Switches RevenueCat to Invora's own stable `local_user_id` (see
-   * `db/schema.ts`'s `user_identity` doc comment for why it's never
-   * RevenueCat's anonymous id). Safe to call on every startup — it no-ops
-   * once already identified as this id (tracked via the cache's
-   * `revenueCatUserId`), so the RevenueCat call itself only ever happens once
-   * per identity change.
-   *
-   * A guest's very first identify is always safe: `localUserId` is a freshly
-   * generated id RevenueCat has never seen, and RevenueCat's `logIn()`
-   * automatically aliases a never-seen-before id to the current session,
-   * carrying over any existing (e.g. anonymous) purchase history — no manual
-   * restore needed. The one case that does *not* merge is logging in to an id
-   * that already has its own separate RevenueCat history (e.g. a Google
-   * account previously used to purchase on another device); RevenueCat
-   * returns that id's own record instead. A plain guest identify never hits
-   * that case — it's Phase B's (Google-account linking) concern.
+   * Logs RevenueCat in as `appUserId` (a signed-in account's derived ID).
+   * Decided from the SDK's real App User ID, not from anything Metriqo
+   * stored, so it is a no-op when the SDK is already on it. RevenueCat only
+   * merges when the current ID is anonymous (see `RevenueCatAdapter.logIn`).
+   * While the switch runs, listener updates are dropped. Without a
+   * connection the identify is remembered and retried when it returns.
    */
-  async identifyUser(localUserId: string): Promise<IdentifyOutcome> {
+  async identifyUser(appUserId: string): Promise<IdentifyOutcome> {
     if (!this.adapter.isAvailable()) {
       return { status: 'unavailable' };
     }
-    const cached = await this.cache.read();
-    if (cached.revenueCatUserId === localUserId) {
+    if ((await this.readAppUserId()) === appUserId) {
+      this.pendingIdentity = null;
       return { status: 'already_identified', snapshot: this.snapshot };
+    }
+    if (!(await this.connectivity.isOnline())) {
+      this.pendingIdentity = appUserId;
+      return { status: 'network_error' };
+    }
+    return this.switchIdentity(async () => {
+      try {
+        const info = await this.adapter.logIn(appUserId);
+        this.appUserId = appUserId;
+        this.pendingIdentity = null;
+        return { status: 'identified', snapshot: await this.applyCustomerInfo(info) };
+      } catch (error) {
+        if (error instanceof RevenueCatError) {
+          if (error.kind === 'network') {
+            this.pendingIdentity = appUserId;
+            return { status: 'network_error' };
+          }
+          if (error.kind === 'not_configured') return { status: 'unavailable' };
+        }
+        return { status: 'failed', message: error instanceof Error ? error.message : 'Could not identify this account.' };
+      }
+    });
+  }
+
+  /**
+   * Returns RevenueCat to a fresh anonymous ID (Sign Out) and re-reads the
+   * plan for it, so a paid plan never lingers. Needs a connection: when
+   * RevenueCat can't confirm the switch, nothing changes and the caller must
+   * not sign out locally.
+   */
+  async clearIdentity(): Promise<ClearIdentityOutcome> {
+    if (!this.adapter.isAvailable()) {
+      return { status: 'unavailable' };
+    }
+    this.pendingIdentity = null;
+    const current = await this.readAppUserId();
+    if (current !== null && isAnonymousAppUserId(current)) {
+      return { status: 'cleared', snapshot: this.snapshot };
     }
     if (!(await this.connectivity.isOnline())) {
       return { status: 'network_error' };
     }
-    try {
-      const info = await this.adapter.logIn(localUserId);
-      const snapshot = await this.applyCustomerInfo(info, localUserId);
-      return { status: 'identified', snapshot };
-    } catch (error) {
-      if (error instanceof RevenueCatError) {
-        if (error.kind === 'network') return { status: 'network_error' };
-        if (error.kind === 'not_configured') return { status: 'unavailable' };
+    return this.switchIdentity(async () => {
+      try {
+        const info = await this.adapter.logOut();
+        this.appUserId = null;
+        await this.readAppUserId();
+        return { status: 'cleared', snapshot: await this.applyCustomerInfo(info) };
+      } catch (error) {
+        if (error instanceof RevenueCatError && error.kind === 'network') return { status: 'network_error' };
+        return { status: 'failed', message: error instanceof Error ? error.message : 'Could not sign out of subscriptions.' };
       }
-      return {
-        status: 'failed',
-        message: error instanceof Error ? error.message : 'Could not identify this account.',
-      };
-    }
+    });
   }
 
-  /** Returns RevenueCat to anonymous (e.g. an explicit Google sign-out). Best-effort: never throws. */
-  async clearIdentity(): Promise<void> {
-    if (!this.adapter.isAvailable()) {
-      return;
-    }
+  private async switchIdentity<T>(run: () => Promise<T>): Promise<T> {
+    this.switchingIdentity = true;
+    this.identityEpoch += 1;
     try {
-      const info = await this.adapter.logOut();
-      await this.applyCustomerInfo(info, null);
-    } catch {
-      // Fail-safe, matches startListening()'s pattern — the cache keeps whatever was last verified.
+      return await run();
+    } finally {
+      this.switchingIdentity = false;
+      this.identityEpoch += 1;
     }
   }
 
   /**
    * Starts the background refresh triggers that don't depend on a screen:
    * RevenueCat pushing a CustomerInfo update (renewal, cancellation, refund,
-   * a purchase made elsewhere) and connectivity returning. Returns a stop function.
+   * a purchase made elsewhere) and connectivity returning, which also
+   * retries an identify that failed offline. Returns a stop function.
    */
   startListening(): () => void {
     const stopInfo = this.adapter.addCustomerInfoListener((info) => {
-      this.applyCustomerInfo(info).catch(() => undefined);
+      this.applyListenerUpdate(info).catch(() => undefined);
     });
     const stopNetwork = this.connectivity.subscribe((online) => {
       if (online) {
-        this.refresh('connectivity').catch(() => undefined);
+        const identify = this.pendingIdentity ? this.identifyUser(this.pendingIdentity) : Promise.resolve();
+        identify
+          .catch(() => undefined)
+          .then(() => this.refresh('connectivity'))
+          .catch(() => undefined);
       } else {
         this.verified = false;
         this.isOffline = true;
+        this.syncState = 'offline';
         this.publish(this.record);
       }
     });
@@ -749,5 +881,25 @@ export class SubscriptionService {
       stopInfo();
       stopNetwork();
     };
+  }
+
+  /**
+   * A pushed update carries no App User ID, so it is applied only when no
+   * identity switch ran or started meanwhile and the SDK is still on the ID
+   * this service knows. Anything else is dropped; the switch itself applies
+   * the new identity's own CustomerInfo.
+   */
+  private async applyListenerUpdate(info: CustomerInfoLike): Promise<void> {
+    const epoch = this.identityEpoch;
+    if (this.switchingIdentity) {
+      return;
+    }
+    const known = this.appUserId;
+    const current = await this.adapter.getAppUserID();
+    if (this.switchingIdentity || epoch !== this.identityEpoch || (known !== null && current !== known)) {
+      return;
+    }
+    this.appUserId = current;
+    await this.applyCustomerInfo(info);
   }
 }

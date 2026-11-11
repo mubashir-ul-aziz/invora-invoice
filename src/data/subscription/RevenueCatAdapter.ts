@@ -10,6 +10,8 @@ export type RevenueCatErrorKind =
   | 'store_unavailable'
   | 'product_unavailable'
   | 'already_purchased'
+  /** The store receipt is attached to a different RevenueCat App User ID (RECEIPT_ALREADY_IN_USE / RECEIPT_IN_USE_BY_OTHER_SUBSCRIBER). */
+  | 'receipt_in_use'
   | 'pending'
   | 'not_allowed'
   /** No usable SDK in this build (no public key for this build type, unsupported platform, native module missing). */
@@ -26,6 +28,13 @@ export class RevenueCatError extends Error {
     this.name = 'RevenueCatError';
     this.kind = kind;
   }
+}
+
+/** RevenueCat's prefix for the anonymous App User IDs the SDK generates on its own. */
+export const ANONYMOUS_APP_USER_ID_PREFIX = '$RCAnonymousID:';
+
+export function isAnonymousAppUserId(appUserId: string): boolean {
+  return appUserId.startsWith(ANONYMOUS_APP_USER_ID_PREFIX);
 }
 
 /** One purchasable RevenueCat package, mapped onto an Metriqo plan + billing period. */
@@ -95,20 +104,20 @@ export interface RevenueCatAdapter {
   /** Returns an unsubscribe function. */
   addCustomerInfoListener(listener: (info: CustomerInfoLike) => void): () => void;
   /**
-   * Switches the RevenueCat identity to `appUserId` — Invora's own stable
-   * `local_user_id`, never a RevenueCat-generated one (see `db/schema.ts`'s
-   * `user_identity` doc comment). If `appUserId` has never been seen by
-   * RevenueCat before, it automatically aliases it to the current (often
-   * anonymous) session, carrying its purchase history over — the common case
-   * for a guest's first identify, since a freshly generated id is by
-   * definition unseen. If `appUserId` already has its own separate
-   * subscriber record (e.g. a Google account previously used to purchase on
-   * another device), RevenueCat returns *that* record instead — the current
-   * session's entitlement is not carried over. Safe to call repeatedly; a
-   * no-op when already identified as this id.
+   * The App User ID the SDK is using right now (`$RCAnonymousID:…` for a
+   * guest). Local, no network. This, not anything Metriqo stored, is the
+   * truth about which RevenueCat customer the app is talking to.
+   */
+  getAppUserID(): Promise<string>;
+  /**
+   * Switches the RevenueCat identity to `appUserId`. RevenueCat merges only
+   * when the current ID is anonymous: an unseen `appUserId` is aliased to
+   * the anonymous customer, so its purchases come along. From an identified
+   * ID it simply switches and nothing is carried over. A no-op when already
+   * `appUserId`.
    */
   logIn(appUserId: string): Promise<CustomerInfoLike>;
-  /** Returns RevenueCat to a fresh anonymous identity (e.g. an explicit Google sign-out). */
+  /** Returns RevenueCat to a fresh anonymous identity. Rejects when the current ID is already anonymous. */
   logOut(): Promise<CustomerInfoLike>;
   /**
    * Presents RevenueCat's hosted Paywall UI for the `metriqo_premium` Offering

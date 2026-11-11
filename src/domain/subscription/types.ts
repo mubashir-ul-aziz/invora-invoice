@@ -61,7 +61,7 @@ export interface SubscriptionCacheRecord extends NormalizedSubscription {
   /** Highest device time ever observed; access checks use `max(now, this)` so rolling the clock back gains nothing. */
   clockHighWaterMs: number;
   usage: UsageLedger | null;
-  /** The Invora `local_user_id` this entitlement was last verified under — see `SubscriptionService.identifyUser()`. Null until the first successful identify. */
+  /** The RevenueCat App User ID this record was verified under (the SDK's own ID, anonymous or not). Null on rows written before identity tracking. A record is only honoured for this same ID. */
   revenueCatUserId: string | null;
   /** RevenueCat's timestamp of the last *fresh* CustomerInfo, shown as "Last verified". Never set from a cached answer or a failure. */
   lastVerifiedAt: number | null;
@@ -91,6 +91,16 @@ export type PlanTrust =
   /** Nothing usable cached (first run, or the cache failed its integrity check). */
   | 'none';
 
+/**
+ * Where the plan stands with RevenueCat right now:
+ *  - `checking`: nothing answered yet this session;
+ *  - `verified`: RevenueCat answered just now;
+ *  - `offline`: no connection, or only the SDK's cached answer came back;
+ *  - `error`: RevenueCat failed or isn't available in this build.
+ * Display only: access still follows `plan` and the offline policy.
+ */
+export type PlanSyncState = 'checking' | 'verified' | 'offline' | 'error';
+
 export interface SubscriptionSnapshot {
   /**
    * The plan every access decision uses (invoice limits,
@@ -104,6 +114,7 @@ export interface SubscriptionSnapshot {
   subscription: NormalizedSubscription;
   /** True when the latest sync attempt couldn't reach RevenueCat. */
   isOffline: boolean;
+  syncState: PlanSyncState;
   clockHighWaterMs: number;
   /**
    * Where "Manage subscription" should send the user. Only ever set for an
@@ -127,6 +138,7 @@ export const INITIAL_SNAPSHOT: SubscriptionSnapshot = {
   trust: 'none',
   subscription: DEFAULT_SUBSCRIPTION,
   isOffline: false,
+  syncState: 'checking',
   clockHighWaterMs: 0,
   managementUrl: null,
   activeStore: null,

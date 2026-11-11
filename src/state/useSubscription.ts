@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 
 import { canUsePricingMethod } from '@/domain/subscription/customerAccess';
+import { describeCurrentPlan } from '@/domain/subscription/formatting';
 import { effectiveNow } from '@/domain/subscription/offlinePolicy';
 import { getPlanConfig, isPaidPlan } from '@/domain/subscription/plans';
 
@@ -61,6 +62,11 @@ export function useSubscription() {
     resolved,
     plan,
     planConfig: getPlanConfig(plan),
+    /** What to call the plan on screen. Never "Free" while it is still being checked. */
+    currentPlan: describeCurrentPlan(snapshot),
+    syncState: snapshot.syncState,
+    /** True when Restore could move a subscription here from another account, so the UI must confirm first. */
+    restoreMayMoveSubscription: !snapshot.subscription.isActive,
     isPaid: isPaidPlan(plan),
     status: state.displayStatus,
     subscription: snapshot.subscription,
