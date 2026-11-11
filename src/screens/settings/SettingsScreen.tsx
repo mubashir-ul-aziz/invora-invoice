@@ -191,6 +191,13 @@ export function SettingsScreen({ navigation }: Props) {
           testID="settings-row-subscription"
         />
         <SettingsRow
+          icon="gift"
+          label="Refer & Earn"
+          description="Invite business owners and unlock rewards"
+          onPress={() => navigation.navigate('ReferEarn')}
+          testID="settings-row-refer-earn"
+        />
+        <SettingsRow
           icon="user"
           label="Account"
           description="Account, subscription, and logout"

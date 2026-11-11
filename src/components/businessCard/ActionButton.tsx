@@ -18,9 +18,11 @@ interface Props {
   variant?: 'primary' | 'secondary' | 'text';
   /** Optional leading icon (Feather glyph name, or `'currency'` for the current currency's symbol — see `CurrencyIcon`), for icon+text buttons. */
   icon?: GlyphName;
+  /** `large` — a full-width, taller button (min 52pt) for simple screens where the action is the main thing to do. */
+  size?: 'default' | 'large';
 }
 
-export function ActionButton({ label, onPress, disabled, testID, variant = 'secondary', icon }: Props) {
+export function ActionButton({ label, onPress, disabled, testID, variant = 'secondary', icon, size = 'default' }: Props) {
   const iconColor = variant === 'primary' ? colors.primaryText : variant === 'text' ? colors.primary : colors.text;
 
   return (
@@ -36,15 +38,17 @@ export function ActionButton({ label, onPress, disabled, testID, variant = 'seco
         variant === 'primary' && styles.primary,
         variant === 'secondary' && styles.secondary,
         variant === 'text' && styles.text,
+        size === 'large' && styles.large,
         disabled && styles.disabled,
         pressed && !disabled && styles.pressed,
       ]}
     >
-      {!!icon && <Glyph name={icon} size={15} color={iconColor} style={styles.icon} />}
+      {!!icon && <Glyph name={icon} size={size === 'large' ? 18 : 15} color={iconColor} style={styles.icon} />}
       <Text
-        style={
-          variant === 'primary' ? styles.primaryLabel : variant === 'text' ? styles.textLabel : styles.secondaryLabel
-        }
+        style={[
+          variant === 'primary' ? styles.primaryLabel : variant === 'text' ? styles.textLabel : styles.secondaryLabel,
+          size === 'large' && styles.largeLabel,
+        ]}
       >
         {label}
       </Text>
@@ -66,6 +70,8 @@ const styles = StyleSheet.create({
   primary: { backgroundColor: colors.primary },
   secondary: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   text: { minWidth: 0, paddingHorizontal: 8, backgroundColor: 'transparent' },
+  large: { alignSelf: 'stretch', minHeight: 52, paddingVertical: 14, borderRadius: 12 },
+  largeLabel: { fontSize: 16 },
   disabled: { opacity: 0.5 },
   pressed: { opacity: 0.75 },
   icon: { marginRight: 6 },

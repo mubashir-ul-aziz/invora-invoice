@@ -111,4 +111,6 @@ export type RootStackParamList = {
   UpgradeStorage: undefined;
   /** Pricing / Subscription (RevenueCat + Google Play). */
   Pricing: undefined;
+  /** "Refer & Earn" — manual referral program: share sheet + external referral/reward-claim forms. No backend, balances or automatic rewards. */
+  ReferEarn: undefined;
 };

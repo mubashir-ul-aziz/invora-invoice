@@ -36,6 +36,7 @@ import { BackupScreen } from '@/screens/backup/BackupScreen';
 import { CloudBackupHistoryScreen } from '@/screens/cloudBackup/CloudBackupHistoryScreen';
 import { CloudBackupScreen } from '@/screens/cloudBackup/CloudBackupScreen';
 import { UpgradeStorageScreen } from '@/screens/cloudBackup/UpgradeStorageScreen';
+import { ReferEarnScreen } from '@/screens/referral/ReferEarnScreen';
 import { AccountScreen } from '@/screens/settings/AccountScreen';
 import { InvoiceTemplatesScreen } from '@/screens/settings/InvoiceTemplatesScreen';
 import { SecurityScreen } from '@/screens/settings/SecurityScreen';
@@ -227,6 +228,7 @@ function TabStack({ initialRouteName }: { initialRouteName: keyof RootStackParam
         options={{ title: 'Upgrade Storage' }}
       />
       <Stack.Screen name="Pricing" component={PricingScreen} options={{ title: 'Plans & Subscription' }} />
+      <Stack.Screen name="ReferEarn" component={ReferEarnScreen} options={{ title: 'Refer & Earn' }} />
     </Stack.Navigator>
   );
 }
