@@ -3,7 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React from 'react';
 import { useForm } from 'react-hook-form';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { ItemFormFields } from '@/components/item/ItemFormFields';
 import { BottomActionBar } from '@/components/shared/BottomActionBar';
@@ -13,7 +13,7 @@ import { itemFormSchema, type ItemFormOutput, type ItemFormValues } from '@/doma
 import type { RootStackParamList } from '@/navigation/types';
 import { useItemStore } from '@/state/itemStore';
 import { toast } from '@/state/toastStore';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CreateItem'>;
 
@@ -28,6 +28,8 @@ type Props = NativeStackScreenProps<RootStackParamList, 'CreateItem'>;
  * handed back to the caller instead of the screen just closing on its own.
  */
 export function CreateItemScreen({ navigation, route }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { create } = useItemStore();
   const onCreated = route.params?.onCreated;
   const defaultInvoiceTypeId = route.params?.defaultInvoiceTypeId;
@@ -95,7 +97,7 @@ export function CreateItemScreen({ navigation, route }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16, gap: 14, paddingBottom: 40 },
 
@@ -125,4 +127,4 @@ const styles = StyleSheet.create({
   contextTitle: { fontSize: 16, fontWeight: '700', color: colors.text, marginTop: 2 },
   stepBadge: { backgroundColor: colors.background, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
   stepBadgeText: { fontSize: 11, color: colors.textMuted, fontWeight: '600' },
-});
+}));

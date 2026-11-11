@@ -1,12 +1,12 @@
 /**
  * Metriqo's design tokens — "Kinetic Ledger": professional, minimal, financial-
  * app UI with generous but controlled spacing, subtle borders, and restrained
- * cards. This is the ONE token file every screen imports (`@/theme/colors`);
- * every existing key below keeps its original name and meaning so no existing
- * screen needs to change to pick up the new palette — only the values (and a
- * handful of new, additive keys) changed.
+ * cards. Two palettes with identical keys: `lightColors` and `darkColors`.
+ * Screens never import a palette directly — they read the active one through
+ * `useTheme()` / `makeStyles()` in `@/theme/theme`, which follows the user's
+ * Light / Dark / System Default choice.
  */
-export const colors = {
+export const lightColors = {
   background: '#F5F6FA',
   surface: '#FFFFFF',
   /** A faint, slightly raised surface for a card nested inside another card (e.g. a stat tile inside a summary card). */
@@ -31,6 +31,8 @@ export const colors = {
 
   danger: '#C0362C',
   dangerBg: '#FBE4E2',
+  /** Stronger danger tint — borders/buttons inside a `dangerBg` card. */
+  dangerBorder: '#F5C6C1',
   success: '#1E7B41',
   successBg: '#E3F3E8',
   warning: '#8A6D1D',
@@ -39,7 +41,59 @@ export const colors = {
   /** The muted slate used for locked/restricted content — deliberately calmer than `danger` (a plan limitation is not an error). */
   locked: '#5B6270',
   lockedBg: '#EEF0F5',
-} as const;
+
+  /** Category tints for icon chips/avatars (item pricing method, payment method, customer initials). `onTint*` is the matching foreground. */
+  tintBlue: '#E5EEFF',
+  tintSky: '#D3E4FE',
+  tintSlate: '#DAE2FD',
+  onTintSlate: '#3F465C',
+  tintGreen: '#DBFCEC',
+  onTintGreen: '#006243',
+  tintNavy: '#DCE9FF',
+  onTintNavy: '#003EA8',
+};
+
+export type ThemeColors = typeof lightColors;
+
+/** Same meaning per key as `lightColors`, tuned for contrast on dark surfaces. */
+export const darkColors: ThemeColors = {
+  background: '#0F1115',
+  surface: '#191C22',
+  surfaceAlt: '#20242C',
+
+  primary: '#5B8DF6',
+  primaryDark: '#3F73E3',
+  primaryText: '#FFFFFF',
+  primarySurface: '#1B2945',
+
+  text: '#ECEEF3',
+  textMuted: '#A7AEBC',
+  textFaint: '#6F7788',
+
+  border: '#2B303A',
+  borderStrong: '#3C4350',
+  placeholder: '#5E6575',
+
+  danger: '#F2766B',
+  dangerBg: '#3B1F1D',
+  dangerBorder: '#5C2D29',
+  success: '#53C783',
+  successBg: '#16301F',
+  warning: '#E9C463',
+  warningBg: '#362D15',
+
+  locked: '#A7AEBC',
+  lockedBg: '#252932',
+
+  tintBlue: '#1B2945',
+  tintSky: '#1D2C48',
+  tintSlate: '#262C3D',
+  onTintSlate: '#BAC3DC',
+  tintGreen: '#15301F',
+  onTintGreen: '#6FD6A0',
+  tintNavy: '#1A2741',
+  onTintNavy: '#8DB4FF',
+};
 
 /** 4px-based spacing scale. Existing screens mostly use literal numbers in their own `StyleSheet.create` — this is for new/refined code, not a required migration. */
 export const spacing = {

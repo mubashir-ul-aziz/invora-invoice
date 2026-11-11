@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect } from 'react';
-import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import type { AutoBackupStatus } from '@/data/backup/AutoBackupScheduler';
@@ -12,13 +12,10 @@ import type { BackupPreview } from '@/domain/backup/types';
 import type { RootStackParamList } from '@/navigation/types';
 import { useBackupStore, type BackupBusyAction, type PrepareOutcome } from '@/state/backupStore';
 import { toast } from '@/state/toastStore';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Backup'>;
 
-const SUCCESS_BG = '#DBFCEC';
-const SUCCESS_FG = '#006243';
-const FAILURE_BG = '#FBE4E2';
 
 const BUSY_LABELS: Record<BackupBusyAction, string> = {
   signing_in: 'Signing in…',
@@ -96,6 +93,8 @@ function previewMessage(preview: BackupPreview): string {
  * because nothing in the app backs them (backups are not encrypted).
  */
 export function BackupScreen({}: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const {
     busy,
     driveConfigured,
@@ -415,6 +414,8 @@ function HistoryRow({
   onRestore: () => void;
   onDelete: () => void;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const failed = item.status === 'failure';
   const details = [
     item.sizeBytes !== null ? formatBackupSize(item.sizeBytes) : null,
@@ -425,7 +426,7 @@ function HistoryRow({
   return (
     <View style={styles.historyRow} testID={`history-row-${item.key}`}>
       <View style={[styles.historyIcon, failed && styles.historyIconFailed]}>
-        <Feather name={failed ? 'alert-triangle' : item.location === 'google_drive' ? 'cloud' : item.location === 'local' ? 'smartphone' : 'check'} size={15} color={failed ? colors.danger : SUCCESS_FG} />
+        <Feather name={failed ? 'alert-triangle' : item.location === 'google_drive' ? 'cloud' : item.location === 'local' ? 'smartphone' : 'check'} size={15} color={failed ? colors.danger : colors.onTintGreen} />
       </View>
       <View style={styles.flexShrink}>
         <View style={styles.historyRowTop}>
@@ -474,6 +475,8 @@ function RowAction({
   danger?: boolean;
   testID: string;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const color = danger ? colors.danger : colors.primary;
   return (
     <Pressable
@@ -492,6 +495,7 @@ function RowAction({
 }
 
 function SummaryRow({ label, value, testID }: { label: string; value: string; testID?: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.summaryRow}>
       <Text style={styles.summaryLabel}>{label}</Text>
@@ -502,7 +506,7 @@ function SummaryRow({ label, value, testID }: { label: string; value: string; te
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16, gap: 14, paddingBottom: 40 },
   pressed: { opacity: 0.6 },
@@ -527,10 +531,10 @@ const styles = StyleSheet.create({
 
   pillStack: { alignItems: 'flex-end', gap: 4 },
   statusPill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
-  statusPillOn: { backgroundColor: SUCCESS_BG },
+  statusPillOn: { backgroundColor: colors.tintGreen },
   statusPillOff: { backgroundColor: colors.background },
   statusPillText: { fontSize: 11, fontWeight: '700' },
-  statusPillTextOn: { color: SUCCESS_FG },
+  statusPillTextOn: { color: colors.onTintGreen },
   statusPillTextOff: { color: colors.textMuted },
 
   summaryRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
@@ -555,15 +559,15 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 1 },
     elevation: 1,
   },
-  historyIcon: { width: 28, height: 28, borderRadius: 14, backgroundColor: SUCCESS_BG, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
-  historyIconFailed: { backgroundColor: FAILURE_BG },
+  historyIcon: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.tintGreen, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
+  historyIconFailed: { backgroundColor: colors.dangerBg },
   historyRowTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   rowTitle: { fontSize: 13, fontWeight: '600', color: colors.text, flexShrink: 1 },
   rowSubtitle: { fontSize: 12, color: colors.textMuted },
   rowFile: { fontSize: 11, color: colors.textMuted },
-  successBadge: { fontSize: 11, fontWeight: '700', color: SUCCESS_FG },
+  successBadge: { fontSize: 11, fontWeight: '700', color: colors.onTintGreen },
   failureBadge: { fontSize: 11, fontWeight: '700', color: colors.danger },
   actionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 6 },
   rowAction: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 4 },
   rowActionText: { fontSize: 12, fontWeight: '700' },
-});
+}));

@@ -1,9 +1,9 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { Glyph, type GlyphName } from '@/components/shared/CurrencyIcon';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 interface Props {
   label: string;
@@ -18,6 +18,8 @@ interface Props {
 
 /** A single navigable row on a settings hub screen. */
 export function SettingsRow({ label, description, onPress, testID, icon, tag }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -47,7 +49,7 @@ export function SettingsRow({ label, description, onPress, testID, icon, tag }: 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -70,4 +72,4 @@ const styles = StyleSheet.create({
   tag: { backgroundColor: colors.background, borderRadius: 4, paddingHorizontal: 5, paddingVertical: 1 },
   tagText: { fontSize: 9, fontWeight: '700', color: colors.textMuted, textTransform: 'uppercase' },
   description: { fontSize: 12, color: colors.textMuted },
-});
+}));

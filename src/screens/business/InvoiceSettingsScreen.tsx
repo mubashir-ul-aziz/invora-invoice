@@ -3,7 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { OptionPicker } from '@/components/business/OptionPicker';
 import { ActionButton } from '@/components/businessCard/ActionButton';
@@ -28,7 +28,7 @@ import type { RootStackParamList } from '@/navigation/types';
 import { useInvoiceSettingsStore } from '@/state/invoiceSettingsStore';
 import { toast } from '@/state/toastStore';
 import { CurrencyIcon } from '@/components/shared/CurrencyIcon';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'InvoiceSettings'>;
 
@@ -52,6 +52,8 @@ type Props = NativeStackScreenProps<RootStackParamList, 'InvoiceSettings'>;
  * them, matching existing behavior.
  */
 export function InvoiceSettingsScreen({ navigation }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { settings, status, save } = useInvoiceSettingsStore();
 
   const {
@@ -279,7 +281,7 @@ export function InvoiceSettingsScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16, gap: 14, paddingBottom: 40 },
   flexShrink: { flexShrink: 1, minWidth: 0 },
@@ -328,4 +330,4 @@ const styles = StyleSheet.create({
   },
   templateLabel: { fontSize: 12, fontWeight: '600', color: colors.text, textAlign: 'center' },
   templateLabelSelected: { color: colors.primary },
-});
+}));

@@ -1,8 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import { FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Modal, Pressable, Text, View } from 'react-native';
 
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 interface Option<T> {
   value: T;
@@ -30,6 +30,8 @@ export function DropdownPicker<T extends string | number | null>({
   onChange,
   testID,
 }: Props<T>) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const [open, setOpen] = useState(false);
   const selectedOption = options.find((option) => option.value === value);
 
@@ -94,7 +96,7 @@ export function DropdownPicker<T extends string | number | null>({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   container: { gap: 8 },
   label: { fontSize: 13, fontWeight: '600', color: colors.text },
   trigger: {
@@ -137,4 +139,4 @@ const styles = StyleSheet.create({
   optionSelected: { backgroundColor: colors.background },
   optionLabel: { fontSize: 15, color: colors.text },
   optionLabelSelected: { fontWeight: '700', color: colors.primary },
-});
+}));

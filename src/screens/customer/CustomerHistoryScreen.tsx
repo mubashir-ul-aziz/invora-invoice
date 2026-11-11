@@ -1,11 +1,11 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, SectionList, Text, View } from 'react-native';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { FilterChip, FilterChipRow } from '@/components/shared/FilterChips';
-import { STATUS_BACKGROUND, STATUS_TEXT } from '@/components/invoice/InvoiceStatusBadge';
+import { useStatusColors } from '@/components/invoice/InvoiceStatusBadge';
 import type { Customer, CustomerActivityEntry, CustomerActivityType, CustomerBalanceSummary } from '@/domain/customer/types';
 import { INVOICE_STATUS_LABELS } from '@/domain/invoice/status';
 import type { InvoiceStatus } from '@/domain/invoice/types';
@@ -14,7 +14,7 @@ import type { RootStackParamList } from '@/navigation/types';
 import { useCustomerActivityStore } from '@/state/customerActivityStore';
 import { useCustomerStore } from '@/state/customerStore';
 import { useFormatMoney } from '@/state/currencyContext';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CustomerHistory'>;
 
@@ -91,6 +91,8 @@ function formatShortDate(iso: string): string {
  * that invoice/payment's own screen.
  */
 export function CustomerHistoryScreen({ navigation, route }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { customerId } = route.params;
   const { getById } = useCustomerStore();
   const {
@@ -231,6 +233,8 @@ export function CustomerHistoryScreen({ navigation, route }: Props) {
 }
 
 function OverviewBanner({ customer, summary }: { customer: Customer; summary: CustomerBalanceSummary }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const formatMoney = useFormatMoney();
   return (
     <View style={styles.banner} testID="customer-history-banner">
@@ -268,6 +272,7 @@ function OverviewBanner({ customer, summary }: { customer: Customer; summary: Cu
 }
 
 function FilterChipsRow({ filter, onChange }: { filter: ChipFilter; onChange: (value: ChipFilter) => void }) {
+  const styles = useStyles();
   return (
     <View style={styles.filterRow}>
       <FilterChipRow testID="history-type-filter">
@@ -287,6 +292,7 @@ function FilterChipsRow({ filter, onChange }: { filter: ChipFilter; onChange: (v
 }
 
 function MonthSectionHeader({ label, count }: { label: string; count: number }) {
+  const styles = useStyles();
   return (
     <View style={styles.sectionHeader}>
       <View style={styles.sectionHeaderLeft}>
@@ -315,13 +321,16 @@ function HistoryEntryCard({
   onPress: () => void;
   testID?: string;
 }) {
+  const { STATUS_BACKGROUND, STATUS_TEXT } = useStatusColors();
+  const { colors } = useTheme();
+  const styles = useStyles();
   const isInvoice = entry.type === 'invoice';
-  const markerColor = isInvoice ? colors.primary : '#1E7B41';
+  const markerColor = isInvoice ? colors.primary : colors.success;
   const markerIcon: keyof typeof Feather.glyphMap = isInvoice ? 'file-text' : 'credit-card';
   const formatMoney = useFormatMoney();
 
-  const statusBackground = isInvoice && isInvoiceStatus(entry.status) ? STATUS_BACKGROUND[entry.status] : '#E3F3E8';
-  const statusColor = isInvoice && isInvoiceStatus(entry.status) ? STATUS_TEXT[entry.status] : '#1E7B41';
+  const statusBackground = isInvoice && isInvoiceStatus(entry.status) ? STATUS_BACKGROUND[entry.status] : colors.successBg;
+  const statusColor = isInvoice && isInvoiceStatus(entry.status) ? STATUS_TEXT[entry.status] : colors.success;
   const statusLabel = isInvoice && isInvoiceStatus(entry.status) ? INVOICE_STATUS_LABELS[entry.status] : entry.status;
 
   const secondaryLine = isInvoice ? `Issued ${formatShortDate(entry.date)}` : (entry.status ?? 'Payment recorded');
@@ -331,7 +340,7 @@ function HistoryEntryCard({
       <View style={styles.markerColumn}>
         <View style={[styles.markerLine, isFirst && styles.markerLineHidden]} />
         <View style={[styles.marker, { backgroundColor: markerColor }]}>
-          <Feather name={markerIcon} size={12} color="#fff" />
+          <Feather name={markerIcon} size={12} color={colors.primaryText} />
         </View>
         <View style={[styles.markerLine, isLast && styles.markerLineHidden]} />
       </View>
@@ -374,7 +383,7 @@ function HistoryEntryCard({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 32 },
   errorText: { color: colors.danger, fontWeight: '600' },
@@ -398,7 +407,7 @@ const styles = StyleSheet.create({
   bannerNameRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1, minWidth: 0 },
   bannerName: { fontSize: 17, fontWeight: '700', color: colors.text, flexShrink: 1 },
   bannerSubtitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
-  bannerDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#1E7B41' },
+  bannerDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.success },
   bannerSubtitle: { fontSize: 12, color: colors.textMuted },
 
   metricsRow: {
@@ -490,4 +499,4 @@ const styles = StyleSheet.create({
 
   endMarker: { alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 16 },
   endMarkerText: { fontSize: 11, color: colors.textMuted },
-});
+}));

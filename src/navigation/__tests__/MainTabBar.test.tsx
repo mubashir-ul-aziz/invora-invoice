@@ -6,7 +6,7 @@ import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { colors } from '@/theme/colors';
+import { lightColors as colors } from '@/theme/colors';
 
 import { MainTabBar } from '../MainTabBar';
 import { hasBottomActionBar, isTabBarHiddenFor, MAIN_TABS, navigateToTab, type MainTabParamList } from '../tabs';

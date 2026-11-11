@@ -389,6 +389,9 @@ export const appSettings = sqliteTable('app_settings', {
   reviewShareCount: integer('review_share_count').notNull().default(0),
   /** Epoch ms when the automatic in-app review prompt was requested. Set once; the app never asks again. */
   reviewPromptedAt: integer('review_prompted_at'),
+  // --- Appearance ---
+  /** 'light' | 'dark' | 'system'. Null = never chosen, which means System Default. */
+  themePreference: text('theme_preference', { enum: ['light', 'dark', 'system'] }),
   createdAt: integer('created_at').notNull(),
   updatedAt: integer('updated_at').notNull(),
 });
@@ -740,6 +743,7 @@ export const CREATE_TABLES_SQL = `
     onboarding_completed_at INTEGER,
     review_share_count INTEGER NOT NULL DEFAULT 0,
     review_prompted_at INTEGER,
+    theme_preference TEXT,
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL
   );
@@ -909,4 +913,5 @@ export const APP_SETTINGS_COLUMN_UPGRADES: { column: string; definition: string 
   { column: 'onboarding_completed_at', definition: 'INTEGER' },
   { column: 'review_share_count', definition: 'INTEGER NOT NULL DEFAULT 0' },
   { column: 'review_prompted_at', definition: 'INTEGER' },
+  { column: 'theme_preference', definition: 'TEXT' },
 ];

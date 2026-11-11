@@ -1,12 +1,13 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { formatAmount } from '@/domain/business/currency';
 import type { CustomerBalanceStatus } from '@/domain/customer/activity';
 import type { Customer, CustomerBalanceSummary } from '@/domain/customer/types';
 import { useCurrencySymbol } from '@/state/currencyContext';
-import { colors } from '@/theme/colors';
+import { makeStyles, makeThemed, useTheme } from '@/theme/theme';
+import type { ThemeColors } from '@/theme/colors';
 
 interface Props {
   customer: Customer;
@@ -21,21 +22,22 @@ interface Props {
 }
 
 /** Cycles through a small set of avatar tints, matching the Stitch mock's varied initials-circle colors — picked deterministically from the customer id so a given customer always gets the same one. */
-const AVATAR_STYLES: { background: string; foreground: string }[] = [
-  { background: '#D3E4FE', foreground: colors.primary },
-  { background: '#DAE2FD', foreground: '#3F465C' },
-  { background: '#DCE9FF', foreground: '#003EA8' },
-  { background: '#DBFCEC', foreground: '#006243' },
-  { background: '#E5EEFF', foreground: colors.text },
+const avatarStyles = (colors: ThemeColors): { background: string; foreground: string }[] => [
+  { background: colors.tintSky, foreground: colors.primary },
+  { background: colors.tintSlate, foreground: colors.onTintSlate },
+  { background: colors.tintNavy, foreground: colors.onTintNavy },
+  { background: colors.tintGreen, foreground: colors.onTintGreen },
+  { background: colors.tintBlue, foreground: colors.text },
 ];
 
 /** Exported so Customer Detail's profile header can reuse the exact same per-customer avatar tint. */
-export function avatarStyleFor(id: string) {
+export function avatarStyleFor(id: string, colors: ThemeColors) {
   let hash = 0;
   for (let i = 0; i < id.length; i += 1) {
     hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
   }
-  return AVATAR_STYLES[hash % AVATAR_STYLES.length];
+  const options = avatarStyles(colors);
+  return options[hash % options.length];
 }
 
 /** Exported so Customer Detail's profile header can reuse the exact same initials rule. */
@@ -46,20 +48,25 @@ export function initialsFor(name: string): string {
   return (parts[0][0] + parts[1][0]).toUpperCase();
 }
 
-const STATUS_BADGE: Record<CustomerBalanceStatus, { label: string; bg: string; fg: string; icon?: keyof typeof Feather.glyphMap }> = {
-  settled: { label: 'Settled', bg: colors.background, fg: colors.textMuted, icon: 'check-circle' },
-  due: { label: 'Due', bg: '#FBE4E2', fg: colors.danger },
-  overdue: { label: 'Overdue', bg: '#FBE4E2', fg: colors.danger },
-};
+const useStatusBadges = makeThemed(
+  (colors): Record<CustomerBalanceStatus, { label: string; bg: string; fg: string; icon?: keyof typeof Feather.glyphMap }> => ({
+    settled: { label: 'Settled', bg: colors.background, fg: colors.textMuted, icon: 'check-circle' },
+    due: { label: 'Due', bg: colors.dangerBg, fg: colors.danger },
+    overdue: { label: 'Overdue', bg: colors.dangerBg, fg: colors.danger },
+  }),
+);
 
 /** One row on the Customer List screen: avatar, name, phone/email, real outstanding balance + status, and edit/delete actions. */
 export function CustomerListRow({ customer, balance, balanceStatus, onPress, onEdit, onDelete, testID }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  const STATUS_BADGE = useStatusBadges();
   // The Stitch mock's second row detail is sometimes a business-category tag
   // ("Commercial Realty") and sometimes an email — there's no category/tag
   // field on `Customer` (see domain/customer/types.ts), so this always uses
   // the real phone/email fields, matching the mock's own email-detail rows.
   const subtitleParts = [customer.phone, customer.email].filter(Boolean);
-  const avatarStyle = avatarStyleFor(customer.id);
+  const avatarStyle = avatarStyleFor(customer.id, colors);
   const badge = balanceStatus ? STATUS_BADGE[balanceStatus] : null;
   const selectable = !onEdit && !onDelete;
   const currencySymbol = useCurrencySymbol();
@@ -140,7 +147,7 @@ export function CustomerListRow({ customer, balance, balanceStatus, onPress, onE
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -180,4 +187,4 @@ const styles = StyleSheet.create({
     flexShrink: 0,
     marginLeft: 4,
   },
-});
+}));

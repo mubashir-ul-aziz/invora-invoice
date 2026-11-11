@@ -1,10 +1,10 @@
 import React, { useEffect, useRef } from 'react';
-import { ActivityIndicator, AppState, type AppStateStatus, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, type AppStateStatus, Text, View } from 'react-native';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { useAppLockStore } from '@/state/appLockStore';
 import { useSecurityStore } from '@/state/securityStore';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 interface Props {
   children: React.ReactNode;
@@ -26,6 +26,8 @@ interface Props {
  * repository-free store.
  */
 export function AppLockGate({ children }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { status, applyInitialState, lockIfEnabled, unlock } = useAppLockStore();
   const {
     status: securityStatus,
@@ -101,7 +103,7 @@ export function AppLockGate({ children }: Props) {
   return <>{children}</>;
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   centered: {
     flex: 1,
     alignItems: 'center',
@@ -112,4 +114,4 @@ const styles = StyleSheet.create({
   },
   title: { fontSize: 18, fontWeight: '700', color: colors.text },
   subtitle: { fontSize: 13, color: colors.textMuted, textAlign: 'center' },
-});
+}));

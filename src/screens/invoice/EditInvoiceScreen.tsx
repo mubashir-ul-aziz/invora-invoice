@@ -1,6 +1,6 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import type { Customer } from '@/domain/customer/types';
@@ -9,7 +9,7 @@ import type { RootStackParamList } from '@/navigation/types';
 import { useCustomerStore } from '@/state/customerStore';
 import { useInvoiceDraftStore } from '@/state/invoiceDraftStore';
 import { useInvoiceStore } from '@/state/invoiceStore';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'EditInvoice'>;
 
@@ -36,6 +36,8 @@ type LoadStatus = 'loading' | 'error' | 'not-found';
  * from there returns to Invoice Detail, not to this loading screen.
  */
 export function EditInvoiceScreen({ navigation, route }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { invoiceId } = route.params;
   const { getById: getInvoice } = useInvoiceStore();
   const { getById: getCustomer } = useCustomerStore();
@@ -96,7 +98,7 @@ export function EditInvoiceScreen({ navigation, route }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 },
   errorText: { color: colors.danger, fontWeight: '600' },
-});
+}));

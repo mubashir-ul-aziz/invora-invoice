@@ -1,10 +1,10 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 
 import { SettingsRow } from '@/components/business/SettingsRow';
 import type { RootStackParamList } from '@/navigation/types';
-import { colors } from '@/theme/colors';
+import { makeStyles } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'BusinessSettings'>;
 
@@ -18,6 +18,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'BusinessSettings'>;
  * edited.
  */
 export function BusinessSettingsScreen({ navigation }: Props) {
+  const styles = useStyles();
   return (
     <ScrollView
       style={styles.screen}
@@ -77,7 +78,7 @@ export function BusinessSettingsScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16, gap: 16, paddingBottom: 40 },
 
@@ -96,4 +97,4 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     elevation: 1,
   },
-});
+}));

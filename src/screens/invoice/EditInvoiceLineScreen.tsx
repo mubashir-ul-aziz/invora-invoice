@@ -3,7 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, Text, View } from 'react-native';
 
 import { InvoiceLineFormFields } from '@/components/invoice/InvoiceLineFormFields';
 import { BottomActionBar } from '@/components/shared/BottomActionBar';
@@ -24,7 +24,7 @@ import { useInvoiceDraftStore } from '@/state/invoiceDraftStore';
 import { useInvoiceSettingsStore } from '@/state/invoiceSettingsStore';
 import { useInvoiceTypeStore } from '@/state/invoiceTypeStore';
 import { toast } from '@/state/toastStore';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'EditInvoiceLine'>;
 
@@ -46,6 +46,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'EditInvoiceLine'>;
  * instead of trying to reactively patch a `useForm` already in flight.
  */
 export function EditInvoiceLineScreen({ navigation, route }: Props) {
+  const styles = useStyles();
   const { lineIndex } = route.params;
   const draft = useInvoiceDraftStore();
   const { selection, load: loadInvoiceType } = useInvoiceTypeStore();
@@ -99,6 +100,8 @@ function InvoiceLineFormInner({
   customFieldKeys: FieldKey[];
   defaultTaxRate: number | null;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const draft = useInvoiceDraftStore();
   const fieldConfig = resolveInvoiceFieldConfig({ invoiceTypeId: pricingMethodId, customFieldKeys });
 
@@ -200,7 +203,7 @@ function InvoiceLineFormInner({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   loading: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16, gap: 14, paddingBottom: 40 },
@@ -209,4 +212,4 @@ const styles = StyleSheet.create({
   grabHandle: { width: 44, height: 5, borderRadius: 3, backgroundColor: colors.border },
   sheetTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start' },
   sheetTitle: { fontSize: 17, fontWeight: '700', color: colors.text },
-});
+}));

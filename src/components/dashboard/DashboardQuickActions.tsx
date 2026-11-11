@@ -1,9 +1,9 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { Glyph, type GlyphName } from '@/components/shared/CurrencyIcon';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 interface ActionSpec {
   label: string;
@@ -23,6 +23,8 @@ interface Props {
 
 /** The Stitch design's 3-tile quick-actions row (New Invoice / Add Client / Log Pay). All three navigate using existing routes — same handlers `DashboardScreen` already wired up. */
 export function DashboardQuickActions({ onCreateInvoice, onAddCustomer, onRecordPayment }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const actions: ActionSpec[] = [
     {
       label: 'New Invoice',
@@ -74,7 +76,7 @@ export function DashboardQuickActions({ onCreateInvoice, onAddCustomer, onRecord
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   row: { flexDirection: 'row', gap: 10 },
   tile: {
     flex: 1,
@@ -102,4 +104,4 @@ const styles = StyleSheet.create({
   labelPrimary: { color: colors.primaryText },
   sublabel: { fontSize: 10, color: colors.textMuted, marginTop: 1 },
   sublabelPrimary: { color: 'rgba(255,255,255,0.8)' },
-});
+}));

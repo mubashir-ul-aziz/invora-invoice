@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useMemo, useState } from 'react';
-import { ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Share, Text, View } from 'react-native';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import {
@@ -16,7 +16,7 @@ import {
 import { openWebsite } from '@/lib/linking';
 import type { RootStackParamList } from '@/navigation/types';
 import { toast } from '@/state/toastStore';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ReferEarn'> & {
   /** Test seam — defaults to the `EXPO_PUBLIC_*` links. */
@@ -46,6 +46,8 @@ const RULES = [
  * changes on reinstall and would break matching.
  */
 export function ReferEarnScreen({ links: linksOverride }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const links = useMemo(() => linksOverride ?? getReferralLinks(), [linksOverride]);
   const [isSharing, setIsSharing] = useState(false);
 
@@ -151,7 +153,7 @@ export function ReferEarnScreen({ links: linksOverride }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16, gap: 14, paddingBottom: 40 },
 
@@ -210,4 +212,4 @@ const styles = StyleSheet.create({
   rulesHeading: { fontSize: 13, fontWeight: '700', color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.4 },
   ruleText: { fontSize: 14, lineHeight: 20, color: colors.textMuted },
   ruleEmphasis: { fontWeight: '600', color: colors.text, marginTop: 4 },
-});
+}));

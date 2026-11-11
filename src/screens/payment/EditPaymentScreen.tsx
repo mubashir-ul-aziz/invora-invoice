@@ -3,7 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, Text, View } from 'react-native';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { InvoiceStatusBadge } from '@/components/invoice/InvoiceStatusBadge';
@@ -22,7 +22,7 @@ import { InvoiceCurrencyProvider, useFormatMoney } from '@/state/currencyContext
 import { useInvoiceStore } from '@/state/invoiceStore';
 import { usePaymentStore } from '@/state/paymentStore';
 import { toast } from '@/state/toastStore';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'EditPayment'>;
 
@@ -53,6 +53,8 @@ type LoadStatus = 'loading' | 'ready' | 'error' | 'not-found';
  * `RecordPaymentScreen`.
  */
 export function EditPaymentScreen({ navigation, route }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { paymentId } = route.params;
   const { getById, listByInvoice, update, remove } = usePaymentStore();
   const { getDetail } = useInvoiceStore();
@@ -182,6 +184,8 @@ function EditPaymentForm({
   update: (id: string, input: PaymentUpdateInput) => Promise<Payment>;
   onDelete: () => void;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const formatMoney = useFormatMoney();
   // The edited amount replaces, not adds to, its own current contribution to
   // `amountPaid` — so the cap is the remaining balance plus what this payment
@@ -345,7 +349,7 @@ function formatDate(isoDate: string): string {
   return Number.isNaN(date.getTime()) ? isoDate : date.toLocaleDateString();
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16, gap: 14, paddingBottom: 40 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 },
@@ -377,8 +381,8 @@ const styles = StyleSheet.create({
     padding: 10,
   },
   clientLeft: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1, minWidth: 0 },
-  clientAvatar: { width: 36, height: 36, borderRadius: 10, backgroundColor: '#DAE2FD', alignItems: 'center', justifyContent: 'center' },
-  clientAvatarText: { fontSize: 14, fontWeight: '700', color: '#3F465C' },
+  clientAvatar: { width: 36, height: 36, borderRadius: 10, backgroundColor: colors.tintSlate, alignItems: 'center', justifyContent: 'center' },
+  clientAvatarText: { fontSize: 14, fontWeight: '700', color: colors.onTintSlate },
   customerName: { fontSize: 15, fontWeight: '700', color: colors.text },
   invoiceNumber: { fontSize: 12, color: colors.primary, fontWeight: '600', marginTop: 1 },
   recordedText: { fontSize: 11, color: colors.textMuted },
@@ -412,13 +416,13 @@ const styles = StyleSheet.create({
 
   originalNote: { fontSize: 11, color: colors.textMuted, marginTop: -6 },
 
-  dangerCard: { backgroundColor: '#FBE4E2', borderRadius: 16, padding: 16, gap: 12 },
+  dangerCard: { backgroundColor: colors.dangerBg, borderRadius: 16, padding: 16, gap: 12 },
   dangerHeaderRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   dangerIcon: {
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: '#F5C6C1',
+    backgroundColor: colors.dangerBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -427,11 +431,11 @@ const styles = StyleSheet.create({
   deleteButton: {
     height: 48,
     borderRadius: 12,
-    backgroundColor: '#F5C6C1',
+    backgroundColor: colors.dangerBorder,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
   },
   deleteButtonText: { fontSize: 14, fontWeight: '700', color: colors.danger },
-});
+}));

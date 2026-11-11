@@ -1,8 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { Pressable, ScrollView, Text } from 'react-native';
 
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 /**
  * The app-wide filter chip row, modelled on the Invoice List's status pills:
@@ -21,6 +21,7 @@ export function FilterChipRow({
   bleed?: number;
   testID?: string;
 }) {
+  const styles = useStyles();
   return (
     <ScrollView
       horizontal
@@ -52,6 +53,8 @@ export function FilterChip({
   onPress: () => void;
   testID?: string;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -72,7 +75,7 @@ export function FilterChip({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   scroll: { flexGrow: 0, flexShrink: 0 },
   row: { flexDirection: 'row', gap: 8 },
   chip: {
@@ -91,4 +94,4 @@ const styles = StyleSheet.create({
   chipCount: { fontSize: 11, fontWeight: '500', color: colors.placeholder },
   chipCountDanger: { color: colors.danger },
   chipCountActive: { color: colors.primaryText, opacity: 0.8 },
-});
+}));

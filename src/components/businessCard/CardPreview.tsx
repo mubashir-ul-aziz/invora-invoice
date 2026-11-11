@@ -1,10 +1,10 @@
 import React, { useRef, useState } from 'react';
-import { Animated, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Image, Pressable, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 import { buildBusinessCardVCard } from '@/domain/businessCard/qrPayload';
 import { socialLinkValue, type BusinessCard } from '@/domain/businessCard/types';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 interface Props {
   card: BusinessCard | null;
@@ -27,6 +27,8 @@ const SOCIAL_LABELS: Record<'whatsapp' | 'facebook' | 'instagram' | 'googleMaps'
  * gesture a printed card's "turn it over" affordance stands in for.
  */
 export function CardPreview({ card }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const [flipped, setFlipped] = useState(false);
   const spin = useRef(new Animated.Value(0)).current;
 
@@ -133,6 +135,7 @@ export function CardPreview({ card }: Props) {
 }
 
 function DetailRow({ label, value }: { label: string; value: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.detailRow}>
       <Text style={styles.detailLabel}>{label}</Text>
@@ -143,7 +146,7 @@ function DetailRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   flipContainer: {
     height: CARD_HEIGHT,
   },
@@ -216,4 +219,4 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   flipHint: { fontSize: 12, color: colors.textMuted, textAlign: 'center', marginTop: 8 },
-});
+}));

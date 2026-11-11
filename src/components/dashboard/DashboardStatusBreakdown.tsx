@@ -1,17 +1,14 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import type { DashboardSummary } from '@/domain/dashboard/types';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 interface Props {
   summary: DashboardSummary;
   testID?: string;
 }
 
-const PAID_COLOR = '#0F9D58';
-const PENDING_COLOR = colors.primary;
-const OVERDUE_COLOR = colors.danger;
 
 /**
  * Multi-segment "Status Breakdown" strip from the Stitch design — every
@@ -20,6 +17,10 @@ const OVERDUE_COLOR = colors.danger;
  * invoice data (see that function's per-status counters). No invented data.
  */
 export function DashboardStatusBreakdown({ summary, testID }: Props) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const PENDING_COLOR = colors.primary;
+  const OVERDUE_COLOR = colors.danger;
   const total = summary.invoiceCount;
   const paidPercent = total > 0 ? (summary.paidCount / total) * 100 : 0;
   const pendingPercent = total > 0 ? (summary.pendingCount / total) * 100 : 0;
@@ -32,7 +33,7 @@ export function DashboardStatusBreakdown({ summary, testID }: Props) {
         <Text style={styles.totalText}>{total} total invoices</Text>
       </View>
       <View style={styles.track}>
-        {paidPercent > 0 && <View style={[styles.segment, { width: `${paidPercent}%`, backgroundColor: PAID_COLOR }]} />}
+        {paidPercent > 0 && <View style={[styles.segment, { width: `${paidPercent}%`, backgroundColor: colors.success }]} />}
         {pendingPercent > 0 && (
           <View style={[styles.segment, { width: `${pendingPercent}%`, backgroundColor: PENDING_COLOR }]} />
         )}
@@ -41,7 +42,7 @@ export function DashboardStatusBreakdown({ summary, testID }: Props) {
         )}
       </View>
       <View style={styles.legend}>
-        <LegendItem color={PAID_COLOR} label={`Paid (${summary.paidCount})`} />
+        <LegendItem color={colors.success} label={`Paid (${summary.paidCount})`} />
         <LegendItem color={PENDING_COLOR} label={`Pending (${summary.pendingCount})`} />
         <LegendItem color={OVERDUE_COLOR} label={`Late (${summary.overdueCount})`} />
       </View>
@@ -50,6 +51,7 @@ export function DashboardStatusBreakdown({ summary, testID }: Props) {
 }
 
 function LegendItem({ color, label }: { color: string; label: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.legendItem}>
       <View style={[styles.legendDot, { backgroundColor: color }]} />
@@ -58,7 +60,7 @@ function LegendItem({ color, label }: { color: string; label: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: {
     backgroundColor: colors.surface,
     borderRadius: 14,
@@ -83,4 +85,4 @@ const styles = StyleSheet.create({
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   legendDot: { width: 7, height: 7, borderRadius: 4 },
   legendText: { fontSize: 11, color: colors.textMuted },
-});
+}));

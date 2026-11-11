@@ -1,7 +1,7 @@
 import React from 'react';
-import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { Text, TextInput, View, type TextInputProps } from 'react-native';
 
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 interface Props extends TextInputProps {
   label: string;
@@ -14,6 +14,8 @@ const MIN_MULTILINE_LINES = 3;
 const LINE_HEIGHT = 20;
 
 export function FormField({ label, error, testID, style, ...inputProps }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const minLines = inputProps.multiline
     ? Math.max(inputProps.numberOfLines ?? 0, MIN_MULTILINE_LINES)
     : undefined;
@@ -40,7 +42,7 @@ export function FormField({ label, error, testID, style, ...inputProps }: Props)
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   container: { gap: 6 },
   label: { fontSize: 13, fontWeight: '600', color: colors.text },
   input: {
@@ -56,4 +58,4 @@ const styles = StyleSheet.create({
   multilineInput: { textAlignVertical: 'top' },
   inputError: { borderColor: colors.danger },
   error: { fontSize: 12, color: colors.danger },
-});
+}));

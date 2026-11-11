@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import React, { useEffect } from 'react';
 import { Controller, useController, useWatch, type Control } from 'react-hook-form';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { OptionPicker } from '@/components/business/OptionPicker';
 import { FormField } from '@/components/businessCard/FormField';
@@ -17,7 +17,7 @@ import { DEFAULT_LENGTH_UNIT, DEFAULT_WEIGHT_UNIT } from '@/domain/invoiceType/u
 import { useInvoiceTypeStore } from '@/state/invoiceTypeStore';
 import { useCurrencySymbol } from '@/state/currencyContext';
 import { CurrencyIcon } from '@/components/shared/CurrencyIcon';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 /** Matches the exact `useForm<ItemFormValues, unknown, ItemFormOutput>()` shape both screens use. */
 type ItemFormControl = Control<ItemFormValues, unknown, ItemFormOutput>;
@@ -72,6 +72,8 @@ const TAX_RATE_PRESETS = [
  * separate concept.
  */
 export function ItemFormFields({ control, errors, lockedInvoiceTypeId }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const invoiceTypeId = useWatch({ control, name: 'invoiceTypeId' });
   const priceMode = useWatch({ control, name: 'priceMode' });
   const { selection, load: loadInvoiceType } = useInvoiceTypeStore();
@@ -330,6 +332,7 @@ function PriceField({
   control: ItemFormControl;
   errors: Record<string, { message?: string } | undefined>;
 }) {
+  const styles = useStyles();
   const currencySymbol = useCurrencySymbol();
   return (
     <Controller
@@ -368,6 +371,7 @@ function TaxPresetChip({
   preset: { value: string; label: string };
   control: ItemFormControl;
 }) {
+  const styles = useStyles();
   const { field } = useController({ control, name: 'taxRate' });
   const currentValue = typeof field.value === 'string' ? field.value : '';
   const selected = currentValue === preset.value;
@@ -429,7 +433,7 @@ function SelectField({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: {
     backgroundColor: colors.surface,
     borderRadius: 16,
@@ -487,4 +491,4 @@ const styles = StyleSheet.create({
   bannerTextCol: { flex: 1, gap: 1 },
   bannerLabel: { fontSize: 11, color: colors.textMuted },
   bannerValue: { fontSize: 14, fontWeight: '700', color: colors.text },
-});
+}));

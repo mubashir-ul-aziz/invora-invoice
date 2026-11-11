@@ -3,7 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { FormField } from '@/components/businessCard/FormField';
 import { BottomActionBar } from '@/components/shared/BottomActionBar';
@@ -18,7 +18,7 @@ import {
 import type { RootStackParamList } from '@/navigation/types';
 import { useCustomerStore } from '@/state/customerStore';
 import { toast } from '@/state/toastStore';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CreateCustomer'>;
 
@@ -48,6 +48,8 @@ type Props = NativeStackScreenProps<RootStackParamList, 'CreateCustomer'>;
  * replaces this screen with Customer Detail for the customer just created.
  */
 export function CreateCustomerScreen({ navigation, route }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { create } = useCustomerStore();
   const onCreated = route.params?.onCreated;
   const [justCreated, setJustCreated] = useState(false);
@@ -319,7 +321,7 @@ function composeAddress(parts: {
     .join(', ');
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16, gap: 14, paddingBottom: 40 },
 
@@ -365,4 +367,4 @@ const styles = StyleSheet.create({
 
   notesHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   notesCount: { fontSize: 11, color: colors.textMuted, fontVariant: ['tabular-nums'] },
-});
+}));

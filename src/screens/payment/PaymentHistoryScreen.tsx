@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useMemo } from 'react';
-import { ActivityIndicator, Pressable, SectionList, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, SectionList, Text, TextInput, View } from 'react-native';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { FilterChip, FilterChipRow } from '@/components/shared/FilterChips';
@@ -13,7 +13,7 @@ import type { RootStackParamList } from '@/navigation/types';
 import { useFormatMoney } from '@/state/currencyContext';
 import { usePaymentStore } from '@/state/paymentStore';
 import { CurrencyIcon } from '@/components/shared/CurrencyIcon';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PaymentHistory'>;
 
@@ -39,6 +39,8 @@ type Props = NativeStackScreenProps<RootStackParamList, 'PaymentHistory'>;
  * new one.
  */
 export function PaymentHistoryScreen({ navigation }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { status, entries, filter, error, load, setFilter } = usePaymentStore();
 
   useEffect(() => {
@@ -212,7 +214,7 @@ function formatMonthLabel(yearMonth: string): string {
   return Number.isNaN(date.getTime()) ? yearMonth : date.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   header: { padding: 16, paddingBottom: 10, gap: 10, backgroundColor: colors.background },
 
@@ -288,4 +290,4 @@ const styles = StyleSheet.create({
   },
   fabPressed: { opacity: 0.85 },
   fabText: { color: colors.primaryText, fontWeight: '700', fontSize: 14 },
-});
+}));

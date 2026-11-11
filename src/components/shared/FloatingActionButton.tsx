@@ -1,8 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, Text } from 'react-native';
 
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 /**
  * Bottom-padding a list needs so its last row can scroll clear of the button:
@@ -24,6 +24,8 @@ interface Props {
  * so it floats just over the nav instead of on top of it.
  */
 export function FloatingActionButton({ label, icon, onPress, accessibilityLabel, testID }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -38,7 +40,7 @@ export function FloatingActionButton({ label, icon, onPress, accessibilityLabel,
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   fab: {
     position: 'absolute',
     right: 16,
@@ -58,4 +60,4 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.85 },
   label: { color: colors.primaryText, fontWeight: '700', fontSize: 14 },
-});
+}));

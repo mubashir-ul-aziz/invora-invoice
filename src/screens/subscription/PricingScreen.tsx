@@ -1,6 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 
 import { PlanCard } from '@/components/subscription/PlanCard';
 import { confirmRestore } from '@/components/subscription/confirmRestore';
@@ -29,7 +29,8 @@ import { describeInvoiceLimitReached } from '@/domain/subscription/upgradeReason
 import type { OfferingsIssue } from '@/state/subscriptionStore';
 import { useSubscription } from '@/state/useSubscription';
 import { toast } from '@/state/toastStore';
-import { colors, radius, spacing, typography } from '@/theme/colors';
+import { radius, spacing, typography } from '@/theme/colors';
+import { makeStyles, makeThemed, useTheme } from '@/theme/theme';
 
 import { customerCenterOutcomeMessage, paywallOutcomeMessage, purchaseOutcomeMessage, restoreOutcomeMessage } from './outcomeMessages';
 
@@ -68,12 +69,12 @@ const OFFERINGS_NOTICE: Record<OfferingsIssue, { title: string; message: string;
   },
 };
 
-const TONE_COLORS = {
+const useToneColors = makeThemed((colors) => ({
   neutral: { background: colors.lockedBg, text: colors.textMuted },
   good: { background: colors.successBg, text: colors.success },
   warning: { background: colors.warningBg, text: colors.warning },
   bad: { background: colors.dangerBg, text: colors.danger },
-} as const;
+}));
 
 /**
  * Pricing / Subscription — Kinetic Ledger. One screen combining the Stitch
@@ -99,6 +100,9 @@ const TONE_COLORS = {
  * fabricated billing-issue countdown) are intentionally not shown.
  */
 export function PricingScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  const TONE_COLORS = useToneColors();
   const sub = useSubscription();
   const { width: windowWidth } = useWindowDimensions();
   const { refresh, loadOfferings, refreshUsage } = sub;
@@ -497,7 +501,7 @@ export function PricingScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xxl + spacing.lg },
   flexShrink: { flexShrink: 1, minWidth: 0 },
@@ -615,4 +619,4 @@ const styles = StyleSheet.create({
   plansRow: { gap: spacing.md, paddingHorizontal: spacing.lg },
 
   fineprint: { fontSize: typography.caption.fontSize, color: colors.textMuted, lineHeight: 16, textAlign: 'center' },
-});
+}));

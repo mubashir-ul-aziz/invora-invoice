@@ -1,9 +1,9 @@
 import React, { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useOnboardingStore } from '@/state/onboardingStore';
-import { colors } from '@/theme/colors';
+import { makeStyles } from '@/theme/theme';
 
 import { OnboardingTour } from './OnboardingTour';
 
@@ -13,6 +13,7 @@ import { OnboardingTour } from './OnboardingTour';
  * an app update never interrupts them.
  */
 export function OnboardingGate({ children }: { children: React.ReactNode }) {
+  const styles = useStyles();
   const { status, load, complete } = useOnboardingStore();
   const insets = useSafeAreaInsets();
 
@@ -35,6 +36,6 @@ export function OnboardingGate({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   fill: { flex: 1, backgroundColor: colors.background },
-});
+}));

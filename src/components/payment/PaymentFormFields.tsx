@@ -1,17 +1,17 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
 import { Controller, useController, type Control } from 'react-hook-form';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { FormField } from '@/components/businessCard/FormField';
 import { DateField, parseIsoDateLocal } from '@/components/shared/DateField';
-import { METHOD_STYLE } from '@/components/payment/PaymentListRow';
+import { usePaymentMethodStyles } from '@/components/payment/PaymentListRow';
 import { Glyph } from '@/components/shared/CurrencyIcon';
 import { PAYMENT_METHOD_LABELS, PAYMENT_METHOD_OPTIONS, type PaymentMethod } from '@/domain/payment/types';
 import type { PaymentFormOutput, PaymentFormValues } from '@/domain/payment/validation';
 import { useCurrencySymbol } from '@/state/currencyContext';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 /** Matches the exact `useForm<PaymentFormValues, unknown, PaymentFormOutput>()` shape both screens use. */
 type PaymentFormControl = Control<PaymentFormValues, unknown, PaymentFormOutput>;
@@ -53,6 +53,7 @@ interface Props {
  * directly.
  */
 export function PaymentFormFields({ control, errors, minPaymentDate, onFullPay, onHalfPay, maxAmount }: Props) {
+  const styles = useStyles();
   return (
     <>
       {/* Amount Received */}
@@ -115,6 +116,9 @@ export function PaymentFormFields({ control, errors, minPaymentDate, onFullPay, 
 
 /** Icon-grid method picker — same real `PAYMENT_METHOD_OPTIONS`/`METHOD_STYLE` used everywhere else, just a grid instead of text chips to match Stitch. */
 function MethodField({ control }: { control: PaymentFormControl }) {
+  const METHOD_STYLE = usePaymentMethodStyles();
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { field } = useController({ control, name: 'method' });
   const value = field.value as PaymentMethod;
   return (
@@ -157,6 +161,7 @@ function PriceField({
   errors: Record<string, { message?: string } | undefined>;
   maxAmount?: number | null;
 }) {
+  const styles = useStyles();
   const currencySymbol = useCurrencySymbol();
   return (
     <Controller
@@ -233,7 +238,7 @@ function Field({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: {
     backgroundColor: colors.surface,
     borderRadius: 16,
@@ -271,4 +276,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   methodLabel: { fontSize: 10, fontWeight: '600', color: colors.textMuted },
-});
+}));

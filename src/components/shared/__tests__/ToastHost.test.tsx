@@ -4,7 +4,7 @@ import { Platform, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { toast, useToastStore } from '@/state/toastStore';
-import { colors } from '@/theme/colors';
+import { lightColors as colors } from '@/theme/colors';
 
 import { TOAST_SLIDE_MS, TOAST_VISIBLE_MS, ToastHost } from '../ToastHost';
 

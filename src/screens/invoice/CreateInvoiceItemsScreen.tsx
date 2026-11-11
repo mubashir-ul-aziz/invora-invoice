@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, Text, View } from 'react-native';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { DropdownPicker } from '@/components/business/DropdownPicker';
@@ -24,7 +24,7 @@ import { useInvoiceDraftStore } from '@/state/invoiceDraftStore';
 import { useInvoiceSettingsStore } from '@/state/invoiceSettingsStore';
 import { useInvoiceTypeStore } from '@/state/invoiceTypeStore';
 import { toast } from '@/state/toastStore';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CreateInvoiceItems'>;
 
@@ -49,6 +49,8 @@ type Props = NativeStackScreenProps<RootStackParamList, 'CreateInvoiceItems'>;
  * row below already sums for real.
  */
 export function CreateInvoiceItemsScreen({ navigation }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const draft = useInvoiceDraftStore();
   const { selection, load: loadInvoiceType } = useInvoiceTypeStore();
   const { settings: invoiceSettings, load: loadInvoiceSettings } = useInvoiceSettingsStore();
@@ -312,7 +314,7 @@ export function CreateInvoiceItemsScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16, gap: 14, paddingBottom: 24 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 },
@@ -403,4 +405,4 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   addManualButtonText: { fontSize: 12, fontWeight: '600', color: colors.textMuted },
-});
+}));

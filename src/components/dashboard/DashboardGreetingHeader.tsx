@@ -1,8 +1,8 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import type { BusinessProfile } from '@/domain/business/types';
-import { colors } from '@/theme/colors';
+import { makeStyles } from '@/theme/theme';
 
 interface Props {
   profile: BusinessProfile | null;
@@ -26,6 +26,7 @@ function greetingForHour(hour: number): string {
  * the greeting omits a fabricated name.
  */
 export function DashboardGreetingHeader({ profile, testID }: Props) {
+  const styles = useStyles();
   const greeting = greetingForHour(new Date().getHours());
 
   return (
@@ -50,11 +51,11 @@ export function DashboardGreetingHeader({ profile, testID }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   container: { gap: 4 },
   greeting: { fontSize: 22, fontWeight: '700', color: colors.text, letterSpacing: -0.3, marginTop: 2 },
   subtitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
   subtitleText: { fontSize: 13, color: colors.textMuted, flexShrink: 1 },
   vatText: { fontSize: 12, color: colors.textMuted },
   dot: { width: 3, height: 3, borderRadius: 1.5, backgroundColor: colors.placeholder },
-});
+}));

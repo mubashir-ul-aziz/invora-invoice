@@ -1,12 +1,12 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { STATUS_BACKGROUND, STATUS_TEXT } from '@/components/invoice/InvoiceStatusBadge';
+import { useStatusColors } from '@/components/invoice/InvoiceStatusBadge';
 import type { DashboardRecentInvoice } from '@/domain/dashboard/types';
 import { todayLocalIso } from '@/domain/shared/localDate';
 import { useInvoiceFormatMoney } from '@/state/currencyContext';
-import { colors } from '@/theme/colors';
+import { makeStyles } from '@/theme/theme';
 
 interface Props {
   entry: DashboardRecentInvoice;
@@ -34,6 +34,8 @@ const STATUS_ICON: Record<DashboardRecentInvoice['status'], keyof typeof Feather
  * paid-on date.
  */
 export function RecentInvoiceRow({ entry, onPress, testID }: Props) {
+  const { STATUS_BACKGROUND, STATUS_TEXT } = useStatusColors();
+  const styles = useStyles();
   const dateLabel = describeDate(entry);
   const showProgress = entry.status === 'partial' && entry.grandTotal > 0;
   const progressPercent = showProgress ? Math.min(100, (entry.amountPaid / entry.grandTotal) * 100) : 0;
@@ -105,7 +107,7 @@ function formatShortDate(isoDate: string): string {
   return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -132,4 +134,4 @@ const styles = StyleSheet.create({
   total: { fontSize: 14, fontWeight: '700', color: colors.text },
   badge: { borderRadius: 999, paddingVertical: 3, paddingHorizontal: 8, maxWidth: 110 },
   badgeText: { fontSize: 10, fontWeight: '700' },
-});
+}));

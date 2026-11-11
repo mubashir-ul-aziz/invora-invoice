@@ -1,11 +1,11 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { InvoiceStatusBadge, STATUS_BACKGROUND, STATUS_TEXT } from '@/components/invoice/InvoiceStatusBadge';
+import { InvoiceStatusBadge, useStatusColors } from '@/components/invoice/InvoiceStatusBadge';
 import { useInvoiceFormatMoney } from '@/state/currencyContext';
 import type { InvoiceWithStatus } from '@/state/invoiceStore';
-import { colors } from '@/theme/colors';
+import { makeStyles } from '@/theme/theme';
 import { todayLocalIso } from '@/domain/shared/localDate';
 
 interface Props {
@@ -36,6 +36,8 @@ const STATUS_ICON: Record<InvoiceWithStatus['status'], keyof typeof Feather.glyp
  * shows its real issue date instead, labeled "Issued".
  */
 export function InvoiceListRow({ entry, onPress, testID }: Props) {
+  const { STATUS_BACKGROUND, STATUS_TEXT } = useStatusColors();
+  const styles = useStyles();
   const { invoice, status, totals, amountPaid } = entry;
   const iconStyle = { backgroundColor: STATUS_BACKGROUND[status], color: STATUS_TEXT[status] };
   const remaining = Math.max(0, totals.grandTotal - amountPaid);
@@ -119,7 +121,7 @@ function formatShortDate(isoDate: string): string {
   return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: {
     backgroundColor: colors.surface,
     borderRadius: 14,
@@ -148,4 +150,4 @@ const styles = StyleSheet.create({
   statusBadge: { alignSelf: 'flex-end' },
   total: { fontSize: 16, fontWeight: '700', color: colors.text },
   remainsCaption: { fontSize: 10, color: colors.textMuted },
-});
+}));

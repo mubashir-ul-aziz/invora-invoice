@@ -1,6 +1,6 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { InvoiceTypeCard } from '@/components/invoiceType/InvoiceTypeCard';
@@ -9,7 +9,7 @@ import { INVOICE_TYPE_REGISTRY } from '@/domain/invoiceType/invoiceTypeRegistry'
 import type { RootStackParamList } from '@/navigation/types';
 import { useInvoiceTypeStore } from '@/state/invoiceTypeStore';
 import { toast } from '@/state/toastStore';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'InvoiceTypeSelection'>;
 
@@ -32,6 +32,8 @@ type Props = NativeStackScreenProps<RootStackParamList, 'InvoiceTypeSelection'>;
  * apply here. Its "View calculation guide" link is dropped too.
  */
 export function InvoiceTypeSelectionScreen({ navigation }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { status, selection, error, load, save } = useInvoiceTypeStore();
 
   useEffect(() => {
@@ -115,7 +117,7 @@ export function InvoiceTypeSelectionScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16, gap: 10, paddingBottom: 40 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 },
@@ -136,4 +138,4 @@ const styles = StyleSheet.create({
   statusDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.primary },
   statusPillText: { fontSize: 11, fontWeight: '600', color: colors.textMuted },
   hint: { fontSize: 13, color: colors.textMuted, lineHeight: 18 },
-});
+}));

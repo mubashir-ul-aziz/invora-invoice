@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { DashboardGreetingHeader } from '@/components/dashboard/DashboardGreetingHeader';
@@ -22,7 +22,7 @@ import { useInvoiceDraftStore } from '@/state/invoiceDraftStore';
 import { useInvoiceSettingsStore } from '@/state/invoiceSettingsStore';
 import { useInvoiceTypeStore } from '@/state/invoiceTypeStore';
 import { useSubscription } from '@/state/useSubscription';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Dashboard'>;
 
@@ -53,6 +53,8 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Dashboard'>;
  * totals after e.g. recording a payment and returning here.
  */
 export function DashboardScreen({ navigation }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { status, summary, error, load } = useDashboardStore();
   const { selection: invoiceTypeSelection, load: loadInvoiceType } = useInvoiceTypeStore();
   const { settings: invoiceSettings, load: loadInvoiceSettings } = useInvoiceSettingsStore();
@@ -188,7 +190,7 @@ export function DashboardScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   scroll: { flex: 1 },
   content: { padding: 16, paddingBottom: 32, gap: 16 },
@@ -213,4 +215,4 @@ const styles = StyleSheet.create({
   seeAllText: { fontSize: 13, fontWeight: '600', color: colors.primary },
   recentList: { gap: 8 },
   emptyText: { color: colors.textMuted },
-});
+}));

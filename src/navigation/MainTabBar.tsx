@@ -2,9 +2,9 @@ import { Feather } from '@expo/vector-icons';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { CommonActions } from '@react-navigation/native';
 import React, { useEffect, useState } from 'react';
-import { Keyboard, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, Platform, Pressable, Text, View } from 'react-native';
 
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 import { hasBottomActionBar, isTabBarHiddenFor, MAIN_TABS } from './tabs';
 
@@ -37,6 +37,8 @@ function useAndroidKeyboardVisible(): boolean {
  * indicator, coloured to match the action bar so the two read as one.
  */
 export function MainTabBar({ state, navigation, insets }: BottomTabBarProps) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const keyboardVisible = useAndroidKeyboardVisible();
   const focusedTab = state.routes[state.index];
   const stack = focusedTab.state;
@@ -93,7 +95,7 @@ export function MainTabBar({ state, navigation, insets }: BottomTabBarProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   bar: {
     flexDirection: 'row',
     backgroundColor: colors.surface,
@@ -106,4 +108,4 @@ const styles = StyleSheet.create({
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
   label: { fontSize: 10, color: colors.textMuted, fontWeight: '600' },
   labelActive: { color: colors.primary },
-});
+}));

@@ -1,9 +1,9 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 interface Props {
   icon: keyof typeof Feather.glyphMap;
@@ -35,6 +35,8 @@ export function EmptyStateCard({
   testID,
   actionTestID,
 }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   return (
     <View style={styles.centered} testID={testID}>
       <View style={styles.card}>
@@ -59,7 +61,7 @@ export function EmptyStateCard({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16 },
   card: {
     width: '100%',
@@ -81,4 +83,4 @@ const styles = StyleSheet.create({
   title: { fontSize: 16, fontWeight: '700', color: colors.text, textAlign: 'center' },
   message: { fontSize: 13, color: colors.textMuted, textAlign: 'center', maxWidth: 270 },
   action: { alignSelf: 'stretch', marginTop: 10 },
-});
+}));

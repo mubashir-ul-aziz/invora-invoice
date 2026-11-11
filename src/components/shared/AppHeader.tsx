@@ -1,10 +1,10 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackHeaderProps } from '@react-navigation/native-stack';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 /**
  * Single header used across every screen in the stack (wired in via
@@ -14,6 +14,8 @@ import { colors } from '@/theme/colors';
  * react-navigation's built-in header.
  */
 export function AppHeader({ navigation, route, options, back }: NativeStackHeaderProps) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const title = options.title ?? route.name;
 
@@ -59,6 +61,8 @@ export function HeaderIconButton({
   label: string;
   testID?: string;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   return (
     <Pressable
       onPress={onPress}
@@ -73,7 +77,7 @@ export function HeaderIconButton({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   wrapper: { backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border },
   bar: {
     padding: 16,
@@ -99,4 +103,4 @@ const styles = StyleSheet.create({
   // inside the 40px button) lines up with the 16px screen content gutter.
   backButton: { marginLeft: -16 },
   iconButtonPressed:{ backgroundColor: colors.background },
-});
+}));

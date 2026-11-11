@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { FieldToggleRow } from '@/components/invoiceType/FieldToggleRow';
@@ -9,12 +9,10 @@ import { EMPTY_SECURITY_SETTINGS_INPUT } from '@/domain/security/types';
 import type { RootStackParamList } from '@/navigation/types';
 import { useSecurityStore } from '@/state/securityStore';
 import { toast } from '@/state/toastStore';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Security'>;
 
-const SUCCESS_BG = '#DBFCEC';
-const SUCCESS_FG = '#006243';
 
 /**
  * Security (Phase 10) — App Lock and Biometric Unlock. Each toggle saves
@@ -37,6 +35,8 @@ const SUCCESS_FG = '#006243';
  * encryption claim is dropped entirely for the same reason.
  */
 export function SecurityScreen(_props: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { status, settings, biometricSupported, error, load, save } = useSecurityStore();
 
   useEffect(() => {
@@ -78,7 +78,7 @@ export function SecurityScreen(_props: Props) {
       {/* Real status banner — computed from actual App Lock / Biometric state */}
       <View style={styles.banner} testID="security-status-banner">
         <View style={[styles.bannerIcon, !protectedState && styles.bannerIconOff]}>
-          <Feather name="shield" size={20} color={protectedState ? SUCCESS_FG : colors.textMuted} />
+          <Feather name="shield" size={20} color={protectedState ? colors.onTintGreen : colors.textMuted} />
         </View>
         <View style={styles.flexShrink}>
           <View style={styles.bannerBadgeRow}>
@@ -127,6 +127,7 @@ export function SecurityScreen(_props: Props) {
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  const styles = useStyles();
   return (
     <View style={styles.section}>
       <Text style={styles.sectionHeader}>{title}</Text>
@@ -135,7 +136,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16, gap: 14, paddingBottom: 40 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 },
@@ -160,7 +161,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 10,
-    backgroundColor: SUCCESS_BG,
+    backgroundColor: colors.tintGreen,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -170,10 +171,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 999,
-    backgroundColor: SUCCESS_BG,
+    backgroundColor: colors.tintGreen,
   },
   bannerBadgeOff: { backgroundColor: colors.background },
-  bannerBadgeText: { fontSize: 11, fontWeight: '700', color: SUCCESS_FG },
+  bannerBadgeText: { fontSize: 11, fontWeight: '700', color: colors.onTintGreen },
   bannerBadgeTextOff: { color: colors.textMuted },
   bannerCaption: { fontSize: 12, color: colors.textMuted, marginTop: 5 },
 
@@ -197,4 +198,4 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     elevation: 1,
   },
-});
+}));

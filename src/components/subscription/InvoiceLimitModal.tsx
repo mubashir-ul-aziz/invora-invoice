@@ -5,7 +5,8 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { UsageMeter } from '@/components/subscription/UsageMeter';
 import type { InvoiceUsage } from '@/domain/subscription/invoiceAccess';
 import { describeInvoiceLimitReached } from '@/domain/subscription/upgradeReason';
-import { colors, radius, spacing, typography } from '@/theme/colors';
+import { radius, spacing, typography } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 interface Props {
   visible: boolean;
@@ -29,6 +30,8 @@ interface Props {
  * duplicates no plan/limit rule.
  */
 export function InvoiceLimitModal({ visible, usage, planLabel, onUpgrade, onDismiss, testID }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const copy = describeInvoiceLimitReached(usage?.limit);
 
   return (
@@ -82,7 +85,7 @@ export function InvoiceLimitModal({ visible, usage, planLabel, onUpgrade, onDism
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(15, 23, 42, 0.45)',
@@ -133,4 +136,4 @@ const styles = StyleSheet.create({
   dismissButton: { width: '100%', height: 40, alignItems: 'center', justifyContent: 'center' },
   dismissText: { fontSize: typography.body.fontSize, fontWeight: '600', color: colors.textMuted },
   pressed: { opacity: 0.8 },
-});
+}));

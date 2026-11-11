@@ -1,12 +1,12 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React from 'react';
-import { Image, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, Share, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 import type { RootStackParamList } from '@/navigation/types';
 import { useBusinessCardStore } from '@/state/businessCardStore';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'QRCode'>;
 
@@ -25,6 +25,8 @@ type Props = NativeStackScreenProps<RootStackParamList, 'QRCode'>;
  * verification concept exists for a business card).
  */
 export function QRCodeScreen({}: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { card, getShareLink } = useBusinessCardStore();
   const shareLink = getShareLink();
 
@@ -93,6 +95,8 @@ function ActionRow({
   testID?: string;
   primary?: boolean;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -111,7 +115,7 @@ function ActionRow({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background, alignItems: 'center', padding: 24, gap: 12 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   emptyText: { color: colors.textMuted, textAlign: 'center' },
@@ -151,4 +155,4 @@ const styles = StyleSheet.create({
   actionButtonPrimary: { backgroundColor: colors.primary },
   actionButtonText: { fontSize: 13, fontWeight: '600', color: colors.text },
   actionButtonTextPrimary: { color: colors.primaryText },
-});
+}));

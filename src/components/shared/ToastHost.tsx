@@ -4,7 +4,8 @@ import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, Text, View }
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useToastStore, type ToastType } from '@/state/toastStore';
-import { colors, radius, spacing, typography } from '@/theme/colors';
+import { radius, spacing, typography } from '@/theme/colors';
+import { makeStyles, makeThemed } from '@/theme/theme';
 
 export const TOAST_SLIDE_MS = 400;
 export const TOAST_VISIBLE_MS = 3000;
@@ -13,11 +14,13 @@ const EASE_IN_OUT = Easing.bezier(0.42, 0, 0.58, 1);
 /** Used to park the toast above the screen until its real height is measured. */
 const FALLBACK_HEIGHT = 120;
 
-const TYPE_STYLES: Record<ToastType, { icon: keyof typeof Feather.glyphMap; iconColor: string; iconBg: string; text: string }> = {
-  success: { icon: 'check-circle', iconColor: colors.success, iconBg: colors.successBg, text: colors.text },
-  error: { icon: 'alert-circle', iconColor: colors.danger, iconBg: colors.dangerBg, text: colors.danger },
-  info: { icon: 'info', iconColor: colors.primary, iconBg: colors.primarySurface, text: colors.text },
-};
+const useTypeStyles = makeThemed(
+  (colors): Record<ToastType, { icon: keyof typeof Feather.glyphMap; iconColor: string; iconBg: string; text: string }> => ({
+    success: { icon: 'check-circle', iconColor: colors.success, iconBg: colors.successBg, text: colors.text },
+    error: { icon: 'alert-circle', iconColor: colors.danger, iconBg: colors.dangerBg, text: colors.danger },
+    info: { icon: 'info', iconColor: colors.primary, iconBg: colors.primarySurface, text: colors.text },
+  }),
+);
 
 /**
  * Renders `useToastStore`'s current toast: slides down from the top over
@@ -29,6 +32,8 @@ const TYPE_STYLES: Record<ToastType, { icon: keyof typeof Feather.glyphMap; icon
  * 3s hold.
  */
 export function ToastHost() {
+  const styles = useStyles();
+  const TYPE_STYLES = useTypeStyles();
   const current = useToastStore((state) => state.current);
   const dismiss = useToastStore((state) => state.dismiss);
   const insets = useSafeAreaInsets();
@@ -112,7 +117,7 @@ export function ToastHost() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   container: {
     position: 'absolute',
     top: 0,
@@ -159,4 +164,4 @@ const styles = StyleSheet.create({
     lineHeight: typography.body.lineHeight,
     fontWeight: typography.body.weight,
   },
-});
+}));

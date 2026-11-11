@@ -1,9 +1,9 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import type { InvoiceTemplate } from '@/domain/business/types';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 interface Props {
   template: InvoiceTemplate;
@@ -30,6 +30,8 @@ const CATEGORY_TAG: Record<InvoiceTemplate, string> = {
  * and the template's real description.
  */
 export function TemplateCard({ template, label, description, selected, onPress, testID }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="radio"
@@ -66,13 +68,12 @@ export function TemplateCard({ template, label, description, selected, onPress, 
   );
 }
 
-const COMPACT_ACCENT = '#3F465C';
 
 /** A skeleton "line/bar" placeholder — the wireframe building block every template swatch below is made of. */
 function Bar({
   width,
   height = 3,
-  color = colors.placeholder,
+  color,
   opacity = 1,
   style,
 }: {
@@ -82,10 +83,14 @@ function Bar({
   opacity?: number;
   style?: StyleProp<ViewStyle>;
 }) {
-  return <View style={[{ width, height, borderRadius: height / 2, backgroundColor: color, opacity }, style]} />;
+  const { colors } = useTheme();
+  return (
+    <View style={[{ width, height, borderRadius: height / 2, backgroundColor: color ?? colors.placeholder, opacity }, style]} />
+  );
 }
 
 function Divider({ opacity = 0.7 }: { opacity?: number }) {
+  const styles = useStyles();
   return <View style={[styles.previewDivider, { opacity }]} />;
 }
 
@@ -99,6 +104,8 @@ function Divider({ opacity = 0.7 }: { opacity?: number }) {
  * of redrawing it.
  */
 export function TemplatePreview({ template }: { template: InvoiceTemplate }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   if (template === 'classic') {
     return (
       <View style={styles.previewFrame}>
@@ -153,8 +160,8 @@ export function TemplatePreview({ template }: { template: InvoiceTemplate }) {
   return (
     <View style={styles.previewFrame}>
       <View style={styles.previewRow}>
-        <Bar width="33%" height={3} color={COMPACT_ACCENT} />
-        <Bar width="25%" height={3} color={COMPACT_ACCENT} />
+        <Bar width="33%" height={3} color={colors.onTintSlate} />
+        <Bar width="25%" height={3} color={colors.onTintSlate} />
       </View>
       <View style={styles.previewGroup}>
         <Divider />
@@ -164,14 +171,14 @@ export function TemplatePreview({ template }: { template: InvoiceTemplate }) {
         <Divider />
       </View>
       <View style={styles.previewRow}>
-        <Bar width="25%" height={3} color={COMPACT_ACCENT} />
-        <Bar width="30%" height={5} color={COMPACT_ACCENT} />
+        <Bar width="25%" height={3} color={colors.onTintSlate} />
+        <Bar width="30%" height={5} color={colors.onTintSlate} />
       </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: {
     backgroundColor: colors.surface,
     borderRadius: 16,
@@ -223,10 +230,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#DCE9FF',
+    backgroundColor: colors.tintNavy,
     borderRadius: 4,
     paddingHorizontal: 4,
     paddingVertical: 3,
     marginTop: 4,
   },
-});
+}));

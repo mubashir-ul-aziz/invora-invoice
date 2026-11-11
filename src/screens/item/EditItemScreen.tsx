@@ -3,7 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, Text, View } from 'react-native';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { ItemFormFields } from '@/components/item/ItemFormFields';
@@ -15,7 +15,7 @@ import { itemFormSchema, type ItemFormOutput, type ItemFormValues } from '@/doma
 import type { RootStackParamList } from '@/navigation/types';
 import { useItemStore } from '@/state/itemStore';
 import { toast } from '@/state/toastStore';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'EditItem'>;
 
@@ -36,6 +36,8 @@ type LoadStatus = 'loading' | 'ready' | 'error' | 'not-found';
  *   confirmation-modal pattern as Edit Customer's Danger Zone.
  */
 export function EditItemScreen({ navigation, route }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { itemId } = route.params;
   const { getById, update, remove } = useItemStore();
   const [status, setStatus] = useState<LoadStatus>('loading');
@@ -235,7 +237,7 @@ export function EditItemScreen({ navigation, route }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16, gap: 14, paddingBottom: 40 },
   pressed: { opacity: 0.75 },
@@ -249,13 +251,13 @@ const styles = StyleSheet.create({
   savePill: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 12, backgroundColor: colors.surface },
   savePillText: { fontSize: 14, fontWeight: '700', color: colors.primary },
 
-  dangerCard: { backgroundColor: '#FBE4E2', borderRadius: 16, padding: 16, gap: 12 },
+  dangerCard: { backgroundColor: colors.dangerBg, borderRadius: 16, padding: 16, gap: 12 },
   dangerHeaderRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   dangerIcon: {
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: '#F5C6C1',
+    backgroundColor: colors.dangerBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -265,7 +267,7 @@ const styles = StyleSheet.create({
   deleteButton: {
     height: 48,
     borderRadius: 12,
-    backgroundColor: '#F5C6C1',
+    backgroundColor: colors.dangerBorder,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -286,7 +288,7 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 26,
-    backgroundColor: '#FBE4E2',
+    backgroundColor: colors.dangerBg,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -312,4 +314,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   modalCancelButtonText: { fontSize: 14, fontWeight: '700', color: colors.text },
-});
+}));

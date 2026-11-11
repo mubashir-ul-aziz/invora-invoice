@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { SettingsRow } from '@/components/business/SettingsRow';
 import { ActionButton } from '@/components/businessCard/ActionButton';
@@ -12,7 +12,7 @@ import type { RootStackParamList } from '@/navigation/types';
 import { useBusinessCardStore } from '@/state/businessCardStore';
 import { useBusinessProfileStore } from '@/state/businessProfileStore';
 import { Glyph, type GlyphName } from '@/components/shared/CurrencyIcon';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Business'>;
 
@@ -39,6 +39,8 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Business'>;
  * matching the Stitch design's own row for it.
  */
 export function BusinessScreen({ navigation }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { status, profile, error, load } = useBusinessProfileStore();
   // Also preloaded here (not just from the Digital Card screen) so the
   // merged "Business profile" form — reachable from this screen without ever
@@ -246,6 +248,8 @@ function ContactRow({
   actionIcon?: keyof typeof Feather.glyphMap;
   testID?: string;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   return (
     <View style={styles.contactRow}>
       <View style={styles.contactIcon}>
@@ -284,6 +288,8 @@ function QuickTile({
   onPress: () => void;
   testID?: string;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -303,6 +309,7 @@ function QuickTile({
 }
 
 function SummaryRow({ label, value }: { label: string; value: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.summaryRow}>
       <Text style={styles.summaryLabel}>{label}</Text>
@@ -313,7 +320,7 @@ function SummaryRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16, gap: 16 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 },
@@ -404,4 +411,4 @@ const styles = StyleSheet.create({
   },
   quickTileIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' },
   quickTileLabel: { fontSize: 11, fontWeight: '600', color: colors.text },
-});
+}));

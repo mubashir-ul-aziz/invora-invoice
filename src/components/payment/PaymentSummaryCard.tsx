@@ -1,9 +1,9 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import type { InvoicePaymentSummary } from '@/domain/payment/calculations';
 import { useFormatMoney } from '@/state/currencyContext';
-import { colors } from '@/theme/colors';
+import { makeStyles } from '@/theme/theme';
 
 interface Props {
   summary: InvoicePaymentSummary;
@@ -18,6 +18,7 @@ interface Props {
  * itself, mirroring how `InvoiceTotalsSummary` never sums invoice lines.
  */
 export function PaymentSummaryCard({ summary, testID }: Props) {
+  const styles = useStyles();
   const formatMoney = useFormatMoney();
   return (
     <View style={styles.card} testID={testID}>
@@ -45,6 +46,7 @@ function Row({
   emphasis?: boolean;
   testID?: string;
 }) {
+  const styles = useStyles();
   return (
     <View style={styles.row} testID={testID}>
       <Text style={[styles.label, emphasis && styles.emphasisLabel]}>{label}</Text>
@@ -53,7 +55,7 @@ function Row({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: {
     backgroundColor: colors.surface,
     borderRadius: 16,
@@ -67,4 +69,4 @@ const styles = StyleSheet.create({
   value: { fontSize: 13, color: colors.text },
   emphasisLabel: { fontSize: 16, fontWeight: '700', color: colors.text },
   emphasisValue: { fontSize: 16, fontWeight: '700', color: colors.primary },
-});
+}));

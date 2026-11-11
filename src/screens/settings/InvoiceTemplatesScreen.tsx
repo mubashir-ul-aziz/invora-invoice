@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { TemplateCard } from '@/components/settings/TemplateCard';
@@ -10,7 +10,7 @@ import { INVOICE_TEMPLATE_OPTIONS, type InvoiceTemplate } from '@/domain/busines
 import type { RootStackParamList } from '@/navigation/types';
 import { useInvoiceSettingsStore } from '@/state/invoiceSettingsStore';
 import { toast } from '@/state/toastStore';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'InvoiceTemplates'>;
 
@@ -31,6 +31,8 @@ type Props = NativeStackScreenProps<RootStackParamList, 'InvoiceTemplates'>;
  * a second save step that doesn't exist.
  */
 export function InvoiceTemplatesScreen({ navigation }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { status, settings, error, load, save } = useInvoiceSettingsStore();
 
   useEffect(() => {
@@ -102,7 +104,7 @@ export function InvoiceTemplatesScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16, gap: 14, paddingBottom: 40 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 },
@@ -125,4 +127,4 @@ const styles = StyleSheet.create({
   activePillTextBold: { color: colors.primary, fontWeight: '700' },
 
   footnote: { fontSize: 11, color: colors.textMuted, textAlign: 'center' },
-});
+}));

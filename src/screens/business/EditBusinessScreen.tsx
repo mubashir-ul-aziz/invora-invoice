@@ -3,7 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { FormField } from '@/components/businessCard/FormField';
 import { LogoPicker } from '@/components/businessCard/LogoPicker';
@@ -22,7 +22,7 @@ import type { RootStackParamList } from '@/navigation/types';
 import { useBusinessCardStore } from '@/state/businessCardStore';
 import { useBusinessProfileStore } from '@/state/businessProfileStore';
 import { toast } from '@/state/toastStore';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 // Reached from both routes `RootNavigator` points at this component — see
 // its doc comment on why there are two.
@@ -43,6 +43,8 @@ type Props = NativeStackScreenProps<RootStackParamList, 'EditBusiness' | 'EditBu
  * Maps — with every existing field/testID unchanged.
  */
 export function EditBusinessScreen({ navigation }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   // Neither store is loaded here — same convention the two screens this
   // form replaces followed: `BusinessScreen` and `DigitalCardScreen` (the
   // only two entry points into this screen) each load *both* stores on
@@ -265,7 +267,7 @@ function Field({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16, gap: 14, paddingBottom: 40 },
 
@@ -288,4 +290,4 @@ const styles = StyleSheet.create({
   readOnlyRow: { gap: 2 },
   readOnlyLabel: { fontSize: 13, fontWeight: '600', color: colors.text },
   readOnlyValue: { fontSize: 15, color: colors.textMuted },
-});
+}));

@@ -1,10 +1,10 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import type { PriceMode } from '@/domain/invoice/types';
 import { useFormatMoney } from '@/state/currencyContext';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 interface Props {
   itemName: string;
@@ -56,6 +56,8 @@ export function InvoiceLineRow({
   onDelete,
   testID,
 }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const formatMoney = useFormatMoney();
   const quantityLabel = measurementLabel ?? (quantity != null ? `${formatNumber(quantity)}${unit ? ` ${unit}` : ''}` : null);
   const subtitle =
@@ -125,7 +127,7 @@ function formatNumber(value: number): string {
   return Number.isInteger(value) ? String(value) : value.toFixed(2);
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: {
     backgroundColor: colors.surface,
     borderRadius: 14,
@@ -146,4 +148,4 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: 12, color: colors.textMuted },
   actions: { flexDirection: 'row', gap: 2, flexShrink: 0 },
   actionButton: { width: 30, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
-});
+}));

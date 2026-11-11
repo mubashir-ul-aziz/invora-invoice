@@ -1,10 +1,10 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { METHOD_STYLE } from '@/components/item/ItemListRow';
+import { useMethodStyles } from '@/components/item/ItemListRow';
 import type { InvoiceTypeId } from '@/domain/invoiceType/invoiceTypeRegistry';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 interface Props {
   id: InvoiceTypeId;
@@ -28,6 +28,9 @@ interface Props {
  * `InvoiceTypeSelectionScreen.test.tsx`.
  */
 export function InvoiceTypeCard({ id, label, description, fieldsPreview, selected, onPress, testID }: Props) {
+  const METHOD_STYLE = useMethodStyles();
+  const { colors } = useTheme();
+  const styles = useStyles();
   const style = METHOD_STYLE[id];
   return (
     <Pressable
@@ -80,7 +83,7 @@ export function InvoiceTypeCard({ id, label, description, fieldsPreview, selecte
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: {
     backgroundColor: colors.surface,
     borderRadius: 14,
@@ -115,4 +118,4 @@ const styles = StyleSheet.create({
   fields: { fontSize: 12, color: colors.text },
   configureRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 2 },
   configureText: { fontSize: 12, fontWeight: '600', color: colors.primary },
-});
+}));

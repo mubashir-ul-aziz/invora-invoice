@@ -1,13 +1,13 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { CustomerActivityRow } from '@/components/customer/CustomerActivityRow';
 import { avatarStyleFor, initialsFor } from '@/components/customer/CustomerListRow';
 import { useInvoiceLimitGuard } from '@/components/subscription/useInvoiceLimitGuard';
-import { InvoiceStatusBadge, STATUS_BACKGROUND, STATUS_TEXT } from '@/components/invoice/InvoiceStatusBadge';
+import { InvoiceStatusBadge, useStatusColors } from '@/components/invoice/InvoiceStatusBadge';
 import { PAYMENT_TERMS_OPTIONS } from '@/domain/business/types';
 import type { Customer } from '@/domain/customer/types';
 import { addDaysIso, todayIsoDate } from '@/domain/invoice/formMapping';
@@ -21,7 +21,7 @@ import { useInvoiceDraftStore } from '@/state/invoiceDraftStore';
 import { useInvoiceSettingsStore } from '@/state/invoiceSettingsStore';
 import { useInvoiceStore, type InvoiceWithStatus } from '@/state/invoiceStore';
 import { useInvoiceTypeStore } from '@/state/invoiceTypeStore';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CustomerDetail'>;
 
@@ -47,6 +47,8 @@ const STATUS_ICON: Record<InvoiceStatus, keyof typeof Feather.glyphMap> = {
  * fabricated.
  */
 export function CustomerDetailScreen({ navigation, route }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { customerId } = route.params;
   const { getById } = useCustomerStore();
   const { summary, history, load: loadActivity } = useCustomerActivityStore();
@@ -126,7 +128,7 @@ export function CustomerDetailScreen({ navigation, route }: Props) {
     );
   }
 
-  const avatarStyle = avatarStyleFor(customer.id);
+  const avatarStyle = avatarStyleFor(customer.id, colors);
   const overdueCount = invoices.filter((entry) => entry.status === 'overdue').length;
   const paidCount = invoices.filter((entry) => entry.status === 'paid').length;
   const paymentEntries = history.filter((entry) => entry.type === 'payment');
@@ -269,7 +271,7 @@ export function CustomerDetailScreen({ navigation, route }: Props) {
         <View style={[styles.card, styles.statTile]}>
           <View style={styles.statTileHeader}>
             <Text style={styles.statLabel}>Paid to Date</Text>
-            <Feather name="check-circle" size={16} color="#1E7B41" />
+            <Feather name="check-circle" size={16} color={colors.success} />
           </View>
           <Text style={[styles.statTileValue, styles.statTileValueGreen]} testID="summary-paid">
             {formatMoney(summary.totalPaid)}
@@ -299,7 +301,7 @@ export function CustomerDetailScreen({ navigation, route }: Props) {
           onPress={handleRecordPayment}
           style={({ pressed }) => [styles.ctaSecondary, pressed && styles.pressed]}
         >
-          <Feather name="credit-card" size={18} color="#1E7B41" />
+          <Feather name="credit-card" size={18} color={colors.success} />
           <Text style={styles.ctaSecondaryText}>Record Payment</Text>
         </Pressable>
       </View>
@@ -441,6 +443,8 @@ function InvoiceLedgerRow({
   onPress: () => void;
   testID?: string;
 }) {
+  const { STATUS_BACKGROUND, STATUS_TEXT } = useStatusColors();
+  const styles = useStyles();
   const { invoice, status, totals } = entry;
   const formatMoney = useInvoiceFormatMoney(invoice.currency);
 
@@ -510,7 +514,7 @@ function formatIsoDate(isoDate: string | null): string {
   return Number.isNaN(date.getTime()) ? isoDate : date.toLocaleDateString();
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16, gap: 12 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 },
@@ -576,7 +580,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 5,
     borderRadius: 999,
-    backgroundColor: '#FBE4E2',
+    backgroundColor: colors.dangerBg,
   },
   overdueBadgeText: { fontSize: 11, fontWeight: '700', color: colors.danger },
   progressTrack: {
@@ -589,16 +593,16 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   progressUnpaid: { backgroundColor: colors.danger, height: '100%' },
-  progressCollected: { backgroundColor: '#1E7B41', height: '100%' },
+  progressCollected: { backgroundColor: colors.success, height: '100%' },
   progressCaptionRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 },
   progressCaption: { fontSize: 11, color: colors.textMuted },
-  progressCaptionCollected: { fontSize: 11, color: '#1E7B41', fontWeight: '600' },
+  progressCaptionCollected: { fontSize: 11, color: colors.success, fontWeight: '600' },
 
   statGridRow: { flexDirection: 'row', gap: 12 },
   statTile: { flex: 1, gap: 4 },
   statTileHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   statTileValue: { fontSize: 17, fontWeight: '700', color: colors.text, marginTop: 4 },
-  statTileValueGreen: { color: '#1E7B41' },
+  statTileValueGreen: { color: colors.success },
   statTileCaption: { fontSize: 11, color: colors.textMuted, marginTop: 2 },
 
   ctaRow: { flexDirection: 'row', gap: 10 },
@@ -690,4 +694,4 @@ const styles = StyleSheet.create({
 
   historyLink: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 10 },
   historyLinkText: { fontSize: 13, fontWeight: '700', color: colors.primary },
-});
+}));

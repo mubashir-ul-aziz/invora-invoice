@@ -1,13 +1,13 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { OnboardingTour } from '@/components/onboarding/OnboardingTour';
 import { FIRST_INVOICE_STEPS } from '@/domain/onboarding/content';
 import type { RootStackParamList } from '@/navigation/types';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'HowToUse'>;
 
@@ -17,6 +17,8 @@ type Props = NativeStackScreenProps<RootStackParamList, 'HowToUse'>;
  * the welcome tour. Read-only: it never starts or changes an invoice.
  */
 export function HowToUseScreen({ navigation }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const [showTour, setShowTour] = useState(false);
 
   if (showTour) {
@@ -62,7 +64,7 @@ export function HowToUseScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16, gap: 14, paddingBottom: 40 },
   intro: { fontSize: 20, lineHeight: 28, fontWeight: '600', color: colors.text },
@@ -87,4 +89,4 @@ const styles = StyleSheet.create({
   stepTitle: { flex: 1, fontSize: 20, lineHeight: 26, fontWeight: '700', color: colors.text },
   stepBody: { fontSize: 18, lineHeight: 27, color: colors.textMuted },
   actions: { gap: 12, marginTop: 8 },
-});
+}));

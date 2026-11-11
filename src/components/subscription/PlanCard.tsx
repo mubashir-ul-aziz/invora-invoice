@@ -1,6 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import type { StorePackage } from '@/data/subscription/RevenueCatAdapter';
 import { describeYearlyMonthlyEquivalent } from '@/domain/subscription/formatting';
@@ -11,7 +11,7 @@ import {
   type BillingPeriod,
   type PlanConfig,
 } from '@/domain/subscription/plans';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 interface Props {
   config: PlanConfig;
@@ -38,6 +38,8 @@ interface Props {
  * their price. Display only — a purchase always needs the store package.
  */
 export function PlanCard({ config, period, pkg, savingsLabel, isCurrent, cta, ctaNote, style, testID }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const isFree = config.id === 'free';
   const suffix = period === 'monthly' ? '/ month' : '/ year';
 
@@ -134,7 +136,7 @@ export function PlanCard({ config, period, pkg, savingsLabel, isCurrent, cta, ct
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: {
     backgroundColor: colors.surface,
     borderRadius: 16,
@@ -177,4 +179,4 @@ const styles = StyleSheet.create({
   ctaText: { fontSize: 14, fontWeight: '700', color: colors.primary },
   ctaCurrentText: { fontSize: 14, fontWeight: '600', color: colors.textMuted },
   ctaNote: { fontSize: 11, color: colors.textMuted, textAlign: 'center' },
-});
+}));

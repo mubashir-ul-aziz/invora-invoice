@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React from 'react';
-import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Share, Text, View } from 'react-native';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { CardPreview } from '@/components/businessCard/CardPreview';
@@ -9,7 +9,7 @@ import { buildShareMessage } from '@/domain/businessCard/shareText';
 import { openEmail, openSms, shareViaWhatsApp } from '@/lib/linking';
 import type { RootStackParamList } from '@/navigation/types';
 import { useBusinessCardStore } from '@/state/businessCardStore';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ShareCard'>;
 
@@ -32,6 +32,8 @@ type Props = NativeStackScreenProps<RootStackParamList, 'ShareCard'>;
  * badge is dropped (no verification concept exists for a business card).
  */
 export function ShareCardScreen({ navigation }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { card, getShareLink } = useBusinessCardStore();
   const shareLink = getShareLink();
 
@@ -113,6 +115,8 @@ function QuickShareButton({
   onPress: () => void;
   testID?: string;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -129,7 +133,7 @@ function QuickShareButton({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16, gap: 14, paddingBottom: 40 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
@@ -178,4 +182,4 @@ const styles = StyleSheet.create({
   linkText: { fontSize: 12, color: colors.text, fontWeight: '600', flexShrink: 1 },
 
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-});
+}));

@@ -1,11 +1,11 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { formatAmount } from '@/domain/business/currency';
 import type { DashboardSummary } from '@/domain/dashboard/types';
 import { useCurrencySymbol } from '@/state/currencyContext';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 interface Props {
   summary: DashboardSummary;
@@ -20,6 +20,8 @@ interface Props {
  * chip, a large value, and a real, derived secondary line where one exists.
  */
 export function DashboardSummaryCard({ summary, testID }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const collectedPercent = summary.totalSales > 0 ? (summary.totalPaid / summary.totalSales) * 100 : 0;
   const currencySymbol = useCurrencySymbol();
 
@@ -31,7 +33,7 @@ export function DashboardSummaryCard({ summary, testID }: Props) {
           value={formatAmount(summary.totalSales)}
           currencySymbol={currencySymbol}
           icon="trending-up"
-          iconBg="#E5EEFF"
+          iconBg={colors.tintBlue}
           iconColor={colors.primary}
           testID="summary-total-sales"
         />
@@ -40,8 +42,8 @@ export function DashboardSummaryCard({ summary, testID }: Props) {
           value={formatAmount(summary.totalPaid)}
           currencySymbol={currencySymbol}
           icon="check-circle"
-          iconBg="#DFF7EC"
-          iconColor="#0F9D58"
+          iconBg={colors.successBg}
+          iconColor={colors.success}
           testID="summary-total-paid"
         >
           <Text style={styles.secondaryText}>{collectedPercent.toFixed(1)}% collected</Text>
@@ -53,8 +55,8 @@ export function DashboardSummaryCard({ summary, testID }: Props) {
           value={formatAmount(summary.totalOutstanding)}
           currencySymbol={currencySymbol}
           icon="clock"
-          iconBg="#E9ECFB"
-          iconColor="#565E74"
+          iconBg={colors.lockedBg}
+          iconColor={colors.textMuted}
           emphasis={summary.totalOutstanding > 0}
           testID="summary-total-outstanding"
         >
@@ -65,7 +67,7 @@ export function DashboardSummaryCard({ summary, testID }: Props) {
           value={formatAmount(summary.totalOverdue)}
           currencySymbol={currencySymbol}
           icon="alert-circle"
-          iconBg="#FBE4E2"
+          iconBg={colors.dangerBg}
           iconColor={colors.danger}
           danger={summary.totalOverdue > 0}
           testID="summary-total-overdue"
@@ -102,6 +104,7 @@ function MetricTile({
   testID?: string;
   children?: React.ReactNode;
 }) {
+  const styles = useStyles();
   return (
     <View style={styles.tile} testID={testID}>
       <View style={styles.tileHeader}>
@@ -125,7 +128,7 @@ function MetricTile({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   grid: { gap: 10 },
   row: { flexDirection: 'row', gap: 10 },
   tile: {
@@ -146,4 +149,4 @@ const styles = StyleSheet.create({
   tileValueDanger: { color: colors.danger },
   secondaryText: { fontSize: 11, color: colors.textMuted, fontWeight: '500' },
   dangerText: { color: colors.danger },
-});
+}));

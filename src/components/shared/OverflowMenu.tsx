@@ -1,8 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, Text, View } from 'react-native';
 
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 export interface OverflowMenuItem {
   label: string;
@@ -18,6 +18,8 @@ export interface OverflowMenuItem {
  * See `InvoiceDetailScreen` for the reference usage.
  */
 export function OverflowMenu({ items, testID }: { items: OverflowMenuItem[]; testID?: string }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const [open, setOpen] = useState(false);
 
   const select = (item: OverflowMenuItem) => {
@@ -68,7 +70,7 @@ export function OverflowMenu({ items, testID }: { items: OverflowMenuItem[]; tes
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   trigger: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   triggerPressed: { backgroundColor: colors.background },
   backdrop: { flex: 1, alignItems: 'flex-end' },
@@ -92,4 +94,4 @@ const styles = StyleSheet.create({
   menuItemPressed: { backgroundColor: colors.background },
   menuItemLabel: { fontSize: 15, fontWeight: '500', color: colors.text },
   menuItemDestructive: { color: colors.danger },
-});
+}));

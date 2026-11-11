@@ -1,13 +1,13 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { formatBackupSize, formatStorageUsage, storageUsageRatio } from '@/domain/cloudBackup/formatting';
 import type { CloudStoragePlanId } from '@/domain/cloudBackup/types';
 import { useCloudBackupStore } from '@/state/cloudBackupStore';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 import type { RootStackParamList } from '@/navigation/types';
 import { toast } from '@/state/toastStore';
 
@@ -42,6 +42,8 @@ type Props = NativeStackScreenProps<RootStackParamList, 'UpgradeStorage'>;
  * verify them against) are dropped.
  */
 export function UpgradeStorageScreen(_props: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { storageUsage, load, getUpgradePlans, requestUpgrade } = useCloudBackupStore();
   const [pendingPlanId, setPendingPlanId] = useState<CloudStoragePlanId | null>(null);
   const plans = getUpgradePlans();
@@ -129,7 +131,7 @@ export function UpgradeStorageScreen(_props: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16, gap: 14, paddingBottom: 40 },
   flexShrink: { flexShrink: 1, minWidth: 0 },
@@ -181,4 +183,4 @@ const styles = StyleSheet.create({
   trustTitle: { fontSize: 13, fontWeight: '700', color: colors.text },
   trustRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   trustText: { fontSize: 12, color: colors.textMuted, flexShrink: 1 },
-});
+}));

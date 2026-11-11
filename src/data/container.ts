@@ -26,6 +26,8 @@ import type { PaymentTotalsRepository } from './paymentTotals/PaymentTotalsRepos
 import type { OnboardingRepository } from './onboarding/OnboardingRepository';
 import { SqliteOnboardingRepository } from './onboarding/SqliteOnboardingRepository';
 import { ExpoPdfService } from './pdf/ExpoPdfService';
+import { SqliteThemeRepository } from './theme/SqliteThemeRepository';
+import type { ThemeRepository } from './theme/ThemeRepository';
 import { ReviewService } from './review/ReviewService';
 import { SqliteReviewRepository } from './review/SqliteReviewRepository';
 import { expoStoreReviewClient } from './review/StoreReviewClient';
@@ -108,6 +110,7 @@ let pdfService: PdfService | null = null;
 let securityRepository: SecurityRepository | null = null;
 let onboardingRepository: OnboardingRepository | null = null;
 let reviewService: ReviewService | null = null;
+let themeRepository: ThemeRepository | null = null;
 let biometricService: BiometricService | null = null;
 let backupRepository: BackupRepository | null = null;
 let backupLogRepository: BackupLogRepository | null = null;
@@ -243,6 +246,13 @@ export function getOnboardingRepository(): OnboardingRepository {
     onboardingRepository = new SqliteOnboardingRepository();
   }
   return onboardingRepository;
+}
+
+export function getThemeRepository(): ThemeRepository {
+  if (!themeRepository) {
+    themeRepository = new SqliteThemeRepository();
+  }
+  return themeRepository;
 }
 
 export function getReviewService(): ReviewService {

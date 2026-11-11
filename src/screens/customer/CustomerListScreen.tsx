@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Pressable, Text, TextInput, View } from 'react-native';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { CustomerListRow } from '@/components/customer/CustomerListRow';
@@ -15,7 +15,7 @@ import { useCustomerBalancesStore } from '@/state/customerBalancesStore';
 import { useCustomerStore } from '@/state/customerStore';
 import { useFormatMoney } from '@/state/currencyContext';
 import { toast } from '@/state/toastStore';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CustomerList'>;
 
@@ -56,6 +56,8 @@ type SortMode = 'name' | 'balance';
  * with no real preview concept behind it, so it isn't reproduced.
  */
 export function CustomerListScreen({ navigation, route }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const onSelectCustomer = route.params?.onSelectCustomer;
   const { status, customers, filter, error, load, setFilter, remove } = useCustomerStore();
   const { balances, loadMany: loadBalances } = useCustomerBalancesStore();
@@ -331,7 +333,7 @@ export function CustomerListScreen({ navigation, route }: Props) {
             <View style={[styles.summaryColumn, styles.summaryColumnEnd]}>
               <Text style={styles.summaryLabel}>Settled Ratio</Text>
               <View style={styles.summaryRatioRow}>
-                <Feather name="trending-up" size={14} color="#006243" />
+                <Feather name="trending-up" size={14} color={colors.onTintGreen} />
                 <Text style={styles.summaryValue}>{settledRatio.toFixed(1)}%</Text>
               </View>
             </View>
@@ -486,7 +488,7 @@ export function CustomerListScreen({ navigation, route }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   controlBar: { padding: 16, paddingBottom: 10, gap: 10, backgroundColor: colors.background },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -604,4 +606,4 @@ const styles = StyleSheet.create({
   noMatchesSubtitle: { fontSize: 13, color: colors.textMuted, textAlign: 'center', maxWidth: 260, marginBottom: 8 },
   noMatchesButton: { paddingHorizontal: 18, paddingVertical: 11, borderRadius: 12, backgroundColor: colors.primary },
   noMatchesButtonText: { color: colors.primaryText, fontWeight: '700', fontSize: 13 },
-});
+}));

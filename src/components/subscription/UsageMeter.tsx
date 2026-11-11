@@ -1,8 +1,8 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import type { InvoiceUsage } from '@/domain/subscription/invoiceAccess';
-import { colors } from '@/theme/colors';
+import { makeStyles } from '@/theme/theme';
 
 interface Props {
   usage: InvoiceUsage | null;
@@ -15,6 +15,7 @@ function formatReset(resetsAt: number): string {
 
 /** "3 of 8 invoices used this month" with a progress bar. Renders "Unlimited" for uncapped plans and nothing until usage has loaded. */
 export function UsageMeter({ usage, testID }: Props) {
+  const styles = useStyles();
   if (!usage) {
     return null;
   }
@@ -43,7 +44,7 @@ export function UsageMeter({ usage, testID }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   wrap: { flex: 1, gap: 6 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   label: { fontSize: 13, fontWeight: '600', color: colors.text, flexShrink: 1 },
@@ -52,4 +53,4 @@ const styles = StyleSheet.create({
   track: { height: 6, borderRadius: 3, backgroundColor: colors.border, overflow: 'hidden' },
   fill: { height: 6, borderRadius: 3, backgroundColor: colors.primary },
   fillFull: { backgroundColor: colors.danger },
-});
+}));

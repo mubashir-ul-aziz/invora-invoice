@@ -3,7 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { InvoiceStatusBadge } from '@/components/invoice/InvoiceStatusBadge';
@@ -20,7 +20,7 @@ import { InvoiceCurrencyProvider, useFormatMoney } from '@/state/currencyContext
 import { useInvoiceStore, type InvoiceWithStatus } from '@/state/invoiceStore';
 import { usePaymentStore } from '@/state/paymentStore';
 import { toast } from '@/state/toastStore';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'RecordPayment'>;
 
@@ -51,6 +51,8 @@ type LoadStatus = 'loading' | 'ready' | 'error' | 'not-found';
  * a `useForm` already in flight.
  */
 export function RecordPaymentScreen({ navigation, route }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { invoiceId } = route.params;
   const { getDetail } = useInvoiceStore();
   const { listByInvoice, create } = usePaymentStore();
@@ -143,6 +145,8 @@ function RecordPaymentForm({
   summary: InvoicePaymentSummary;
   create: (input: PaymentInput) => Promise<unknown>;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const formatMoney = useFormatMoney();
   const {
     control,
@@ -254,7 +258,7 @@ function RecordPaymentForm({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16, gap: 14, paddingBottom: 24 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 },
@@ -288,4 +292,4 @@ const styles = StyleSheet.create({
   balanceLabelDue: { color: colors.danger },
   balanceValue: { fontSize: 14, fontWeight: '600', color: colors.text, marginTop: 2 },
   balanceValueDue: { color: colors.danger, fontWeight: '700' },
-});
+}));

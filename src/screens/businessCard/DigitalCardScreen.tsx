@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { CardPreview } from '@/components/businessCard/CardPreview';
@@ -11,7 +11,7 @@ import { openFacebook, openGoogleMaps, openInstagram, openWhatsApp } from '@/lib
 import type { RootStackParamList } from '@/navigation/types';
 import { useBusinessCardStore } from '@/state/businessCardStore';
 import { useBusinessProfileStore } from '@/state/businessProfileStore';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'DigitalCard'>;
 
@@ -39,6 +39,8 @@ type Props = NativeStackScreenProps<RootStackParamList, 'DigitalCard'>;
  * the same contact fields.
  */
 export function DigitalCardScreen({ navigation }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { status, card, error, load } = useBusinessCardStore();
   // Also preloaded here (not just from the Business screen) so the merged
   // "Business profile" form — reachable from this screen without ever
@@ -167,7 +169,7 @@ export function DigitalCardScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16, gap: 12 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 },
@@ -180,4 +182,4 @@ const styles = StyleSheet.create({
   metaText: { fontSize: 11, color: colors.textMuted },
   sectionHeader: { fontSize: 11, fontWeight: '700', color: colors.textMuted, textTransform: 'uppercase', marginTop: 2 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-});
+}));

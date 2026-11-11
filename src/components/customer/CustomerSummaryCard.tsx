@@ -1,9 +1,9 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import type { CustomerBalanceSummary } from '@/domain/customer/types';
 import { useFormatMoney } from '@/state/currencyContext';
-import { colors } from '@/theme/colors';
+import { makeStyles } from '@/theme/theme';
 
 interface Props {
   summary: CustomerBalanceSummary;
@@ -16,6 +16,7 @@ interface Props {
  * (see `data/customerActivity/`), never from a stored field on `Customer`.
  */
 export function CustomerSummaryCard({ summary, testID }: Props) {
+  const styles = useStyles();
   const formatMoney = useFormatMoney();
   return (
     <View style={styles.card} testID={testID}>
@@ -55,6 +56,7 @@ function SummaryTile({
   danger?: boolean;
   testID?: string;
 }) {
+  const styles = useStyles();
   return (
     <View style={styles.tile} testID={testID}>
       <Text style={styles.tileLabel}>{label}</Text>
@@ -65,7 +67,7 @@ function SummaryTile({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: {
     backgroundColor: colors.surface,
     borderRadius: 16,
@@ -80,4 +82,4 @@ const styles = StyleSheet.create({
   tileValue: { fontSize: 18, fontWeight: '700', color: colors.text },
   tileValueEmphasis: { color: colors.primary },
   tileValueDanger: { color: colors.danger },
-});
+}));

@@ -1,12 +1,12 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import type { Payment, PaymentMethod } from '@/domain/payment/types';
 import { PAYMENT_METHOD_LABELS } from '@/domain/payment/types';
 import { Glyph, type GlyphName } from '@/components/shared/CurrencyIcon';
 import { useFormatMoney } from '@/state/currencyContext';
-import { colors } from '@/theme/colors';
+import { makeStyles, makeThemed, useTheme } from '@/theme/theme';
 
 interface Props {
   payment: Payment;
@@ -17,13 +17,15 @@ interface Props {
 }
 
 /** Per-method icon + tint — same "one deterministic mapping per enum value" convention as `ItemListRow`'s `METHOD_STYLE`. Exported so other payment-method displays (e.g. `PaymentFormFields`'s method picker) reuse the same mapping. */
-export const METHOD_STYLE: Record<PaymentMethod, { icon: GlyphName; bg: string; fg: string }> = {
-  cash: { icon: 'currency', bg: '#DBFCEC', fg: '#006243' },
-  bank_transfer: { icon: 'repeat', bg: '#DAE2FD', fg: '#3F465C' },
-  card: { icon: 'credit-card', bg: '#E5EEFF', fg: colors.primary },
-  paypal: { icon: 'globe', bg: '#DCE9FF', fg: '#003EA8' },
-  other: { icon: 'more-horizontal', bg: '#EEF0F5', fg: colors.textMuted },
-};
+export const usePaymentMethodStyles = makeThemed(
+  (colors): Record<PaymentMethod, { icon: GlyphName; bg: string; fg: string }> => ({
+    cash: { icon: 'currency', bg: colors.tintGreen, fg: colors.onTintGreen },
+    bank_transfer: { icon: 'repeat', bg: colors.tintSlate, fg: colors.onTintSlate },
+    card: { icon: 'credit-card', bg: colors.tintBlue, fg: colors.primary },
+    paypal: { icon: 'globe', bg: colors.tintNavy, fg: colors.onTintNavy },
+    other: { icon: 'more-horizontal', bg: colors.lockedBg, fg: colors.textMuted },
+  }),
+);
 
 /**
  * One payment row — used on Payment History, Customer History, and Invoice
@@ -42,7 +44,9 @@ export const METHOD_STYLE: Record<PaymentMethod, { icon: GlyphName; bg: string; 
  * real, payment-level category.
  */
 export function PaymentListRow({ payment, onPress, showInvoiceAndCustomer = true, testID }: Props) {
-  const methodStyle = METHOD_STYLE[payment.method];
+  const { colors } = useTheme();
+  const styles = useStyles();
+  const methodStyle = usePaymentMethodStyles()[payment.method];
   const formatMoney = useFormatMoney();
   return (
     <Pressable
@@ -98,7 +102,7 @@ function formatDate(isoDate: string): string {
   return Number.isNaN(date.getTime()) ? isoDate : date.toLocaleDateString();
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -126,4 +130,4 @@ const styles = StyleSheet.create({
   amount: { fontSize: 15, fontWeight: '700', color: colors.text },
   editRow: { flexDirection: 'row', alignItems: 'center', gap: 1 },
   editLabel: { fontSize: 11, fontWeight: '600', color: colors.primary },
-});
+}));

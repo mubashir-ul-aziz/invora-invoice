@@ -1,7 +1,7 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { colors } from '@/theme/colors';
+import { makeStyles } from '@/theme/theme';
 
 interface Option<T> {
   value: T;
@@ -28,6 +28,7 @@ export function OptionPicker<T extends string | number | null>({
   onChange,
   testID,
 }: Props<T>) {
+  const styles = useStyles();
   return (
     <View style={styles.container} testID={testID}>
       <Text style={styles.label}>{label}</Text>
@@ -59,7 +60,7 @@ export function OptionPicker<T extends string | number | null>({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   container: { gap: 8 },
   label: { fontSize: 13, fontWeight: '600', color: colors.text },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
@@ -75,4 +76,4 @@ const styles = StyleSheet.create({
   chipSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipLabel: { fontSize: 13, fontWeight: '600', color: colors.text },
   chipLabelSelected: { color: colors.primaryText },
-});
+}));

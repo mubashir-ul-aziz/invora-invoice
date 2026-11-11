@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, Text, View } from 'react-native';
 
 import { DropdownPicker } from '@/components/business/DropdownPicker';
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { FormField } from '@/components/businessCard/FormField';
 import { baseUnitOptionsFor, mergeUnitOptions, type UnitFieldKind } from '@/domain/invoiceType/customUnits';
 import { useCustomUnitsStore } from '@/state/customUnitsStore';
-import { colors } from '@/theme/colors';
+import { makeStyles } from '@/theme/theme';
 
 /** Sentinel chip value that opens the "Add custom unit" prompt instead of selecting a real unit. */
 const ADD_CUSTOM_UNIT = '__add_custom_unit__';
@@ -30,6 +30,7 @@ interface Props {
  * and immediately selects it.
  */
 export function UnitOptionPicker({ label, kind, value, onChange, testID }: Props) {
+  const styles = useStyles();
   const { units, load, addUnit } = useCustomUnitsStore();
   const [modalOpen, setModalOpen] = useState(false);
   const [draft, setDraft] = useState('');
@@ -112,7 +113,7 @@ export function UnitOptionPicker({ label, kind, value, onChange, testID }: Props
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.4)',
@@ -127,4 +128,4 @@ const styles = StyleSheet.create({
   },
   sheetTitle: { fontSize: 15, fontWeight: '700', color: colors.text },
   sheetActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10 },
-});
+}));

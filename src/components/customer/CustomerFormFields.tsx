@@ -1,9 +1,9 @@
 import React from 'react';
 import { Controller, type Control } from 'react-hook-form';
-import { StyleSheet, Text } from 'react-native';
+import { Text } from 'react-native';
 
 import { FormField } from '@/components/businessCard/FormField';
-import { colors } from '@/theme/colors';
+import { makeStyles } from '@/theme/theme';
 import {
   NOTES_MAX_LENGTH,
   type CustomerFormOutput,
@@ -24,6 +24,7 @@ interface Props {
  * `components/item/ItemFormFields.tsx`.
  */
 export function CustomerFormFields({ control, errors }: Props) {
+  const styles = useStyles();
   return (
     <>
       <Field name="name" label="Name *" control={control} errors={errors} />
@@ -68,10 +69,10 @@ export function CustomerFormFields({ control, errors }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   notesInput: { minHeight: 96, textAlignVertical: 'top' },
   notesCount: { fontSize: 11, color: colors.textMuted, textAlign: 'right', marginTop: -4 },
-});
+}));
 
 /** Local helper to cut down on per-field Controller boilerplate above. */
 function Field({

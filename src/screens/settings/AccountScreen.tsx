@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { confirmRestore } from '@/components/subscription/confirmRestore';
@@ -13,7 +13,7 @@ import { useSubscription } from '@/state/useSubscription';
 import { formatBackupTimestamp } from '@/domain/backup/formatting';
 import { restoreOutcomeMessage, verifyOutcomeMessage } from '@/screens/subscription/outcomeMessages';
 import { toast } from '@/state/toastStore';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Account'>;
 
@@ -34,6 +34,8 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Account'>;
  * user.
  */
 export function AccountScreen({ navigation }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { profile, load: loadProfile } = useBusinessProfileStore();
   const { settings: cloudSettings, load: loadCloudBackup } = useCloudBackupStore();
   const subscription = useSubscription();
@@ -187,7 +189,7 @@ export function AccountScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16, gap: 14, paddingBottom: 40 },
   pressed: { opacity: 0.75 },
@@ -263,4 +265,4 @@ const styles = StyleSheet.create({
   restoreIcon: { width: 32, height: 32, borderRadius: 9, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' },
   restoreLabel: { fontSize: 13, fontWeight: '600', color: colors.text },
   restoreCaption: { fontSize: 11, color: colors.textMuted, marginTop: 1 },
-});
+}));

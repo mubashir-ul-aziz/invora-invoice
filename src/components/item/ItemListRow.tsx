@@ -1,12 +1,12 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { getInvoiceTypeDefinition } from '@/domain/invoiceType/invoiceTypeRegistry';
 import type { InvoiceTypeId } from '@/domain/invoiceType/invoiceTypeRegistry';
 import type { Item } from '@/domain/item/types';
 import { useFormatMoney } from '@/state/currencyContext';
-import { colors } from '@/theme/colors';
+import { makeStyles, makeThemed, useTheme } from '@/theme/theme';
 
 interface Props {
   item: Item;
@@ -17,17 +17,19 @@ interface Props {
 }
 
 /** Per-Pricing-Method icon + tint, matching the Stitch mock's varied per-category card icons — picked deterministically from `invoiceTypeId` so a method always renders the same way. Exported so other Pricing-Method displays (e.g. `InvoiceTypeCard`) reuse the same mapping instead of redefining it. */
-export const METHOD_STYLE: Record<InvoiceTypeId, { icon: keyof typeof Feather.glyphMap; bg: string; fg: string }> = {
-  general: { icon: 'box', bg: '#E5EEFF', fg: colors.primary },
-  quantity: { icon: 'hash', bg: '#E5EEFF', fg: colors.primary },
-  weight: { icon: 'anchor', bg: '#DAE2FD', fg: '#3F465C' },
-  length: { icon: 'move', bg: '#DAE2FD', fg: '#3F465C' },
-  area: { icon: 'square', bg: '#DAE2FD', fg: '#3F465C' },
-  volume: { icon: 'archive', bg: '#DAE2FD', fg: '#3F465C' },
-  time: { icon: 'clock', bg: '#DBFCEC', fg: '#006243' },
-  service: { icon: 'tool', bg: '#DBFCEC', fg: '#006243' },
-  custom: { icon: 'sliders', bg: '#DCE9FF', fg: '#003EA8' },
-};
+export const useMethodStyles = makeThemed(
+  (colors): Record<InvoiceTypeId, { icon: keyof typeof Feather.glyphMap; bg: string; fg: string }> => ({
+    general: { icon: 'box', bg: colors.tintBlue, fg: colors.primary },
+    quantity: { icon: 'hash', bg: colors.tintBlue, fg: colors.primary },
+    weight: { icon: 'anchor', bg: colors.tintSlate, fg: colors.onTintSlate },
+    length: { icon: 'move', bg: colors.tintSlate, fg: colors.onTintSlate },
+    area: { icon: 'square', bg: colors.tintSlate, fg: colors.onTintSlate },
+    volume: { icon: 'archive', bg: colors.tintSlate, fg: colors.onTintSlate },
+    time: { icon: 'clock', bg: colors.tintGreen, fg: colors.onTintGreen },
+    service: { icon: 'tool', bg: colors.tintGreen, fg: colors.onTintGreen },
+    custom: { icon: 'sliders', bg: colors.tintNavy, fg: colors.onTintNavy },
+  }),
+);
 
 /**
  * One card on the Items List screen — Stitch's "Items Catalog" row: a
@@ -35,8 +37,10 @@ export const METHOD_STYLE: Record<InvoiceTypeId, { icon: keyof typeof Feather.gl
  * the price, and edit/delete actions.
  */
 export function ItemListRow({ item, onPress, onEdit, onDelete, testID }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const methodDef = getInvoiceTypeDefinition(item.invoiceTypeId);
-  const methodStyle = METHOD_STYLE[item.invoiceTypeId];
+  const methodStyle = useMethodStyles()[item.invoiceTypeId];
   const formatMoney = useFormatMoney();
 
   const detailParts = [item.sku ? `SKU ${item.sku}` : null, methodDef.label].filter(Boolean);
@@ -106,7 +110,7 @@ export function ItemListRow({ item, onPress, onEdit, onDelete, testID }: Props) 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -133,4 +137,4 @@ const styles = StyleSheet.create({
   price: { fontSize: 16, fontWeight: '700', color: colors.text },
   actions: { flexDirection: 'column', gap: 2, flexShrink: 0 },
   actionButton: { padding: 6, borderRadius: 8 },
-});
+}));

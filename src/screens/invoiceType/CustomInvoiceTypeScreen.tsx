@@ -3,7 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { FieldToggleRow } from '@/components/invoiceType/FieldToggleRow';
@@ -20,7 +20,7 @@ import {
 import type { RootStackParamList } from '@/navigation/types';
 import { useInvoiceTypeStore } from '@/state/invoiceTypeStore';
 import { toast } from '@/state/toastStore';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CustomInvoiceType'>;
 
@@ -64,6 +64,8 @@ const SECTIONS: { title: string; keys: FieldKey[] }[] = [
  * counter. Item Name and Unit Price stay locked-on exactly as before.
  */
 export function CustomInvoiceTypeScreen({ navigation }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { status, selection, error, load, save } = useInvoiceTypeStore();
 
   useEffect(() => {
@@ -228,6 +230,7 @@ export function CustomInvoiceTypeScreen({ navigation }: Props) {
 }
 
 function PreviewChip({ label, tone = 'default' }: { label: string; tone?: 'default' | 'tertiary' }) {
+  const styles = useStyles();
   return (
     <View style={styles.chip}>
       <Text style={[styles.chipText, tone === 'tertiary' && styles.chipTextTertiary]}>{label}</Text>
@@ -235,7 +238,7 @@ function PreviewChip({ label, tone = 'default' }: { label: string; tone?: 'defau
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16, gap: 14, paddingBottom: 40 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 },
@@ -271,7 +274,7 @@ const styles = StyleSheet.create({
   previewChipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { backgroundColor: colors.surface, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 },
   chipText: { fontSize: 11, color: colors.text },
-  chipTextTertiary: { color: '#1E7B41', fontWeight: '600' },
+  chipTextTertiary: { color: colors.success, fontWeight: '600' },
 
   section: { gap: 6 },
   sectionHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 2 },
@@ -290,4 +293,4 @@ const styles = StyleSheet.create({
   divider: { height: 1, backgroundColor: colors.background, marginHorizontal: 12 },
 
   counterText: { fontSize: 11, color: colors.textMuted, textAlign: 'center' },
-});
+}));

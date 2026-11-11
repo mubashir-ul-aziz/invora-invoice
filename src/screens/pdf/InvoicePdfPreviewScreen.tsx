@@ -1,11 +1,11 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { InvoiceTotalsSummary } from '@/components/invoice/InvoiceTotalsSummary';
-import { STATUS_BACKGROUND, STATUS_TEXT } from '@/components/invoice/InvoiceStatusBadge';
+import { useStatusColors } from '@/components/invoice/InvoiceStatusBadge';
 import {
   PdfLineItemRow,
   PDF_ITEM_CELL_WIDTH,
@@ -22,7 +22,7 @@ import { getPdfItemColumns } from '@/domain/pdf/itemColumns';
 import type { RootStackParamList } from '@/navigation/types';
 import { usePdfStore } from '@/state/pdfStore';
 import { toast } from '@/state/toastStore';
-import { colors } from '@/theme/colors';
+import { makeStyles, makeThemed, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'InvoicePdfPreview'>;
 
@@ -48,6 +48,9 @@ type Props = NativeStackScreenProps<RootStackParamList, 'InvoicePdfPreview'>;
  * same OS share sheet as Share PDF, because a WhatsApp URL can only carry text.
  */
 export function InvoicePdfPreviewScreen({ navigation, route }: Props) {
+  const { STATUS_BACKGROUND, STATUS_TEXT } = useStatusColors();
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { invoiceId } = route.params;
   const {
     status,
@@ -360,7 +363,8 @@ function DispatchTile({
   onPress: () => void;
   testID?: string;
 }) {
-  const toneStyle = TONE_STYLES[tone];
+  const styles = useStyles();
+  const toneStyle = useToneStyles()[tone];
   return (
     <Pressable
       accessibilityRole="button"
@@ -385,12 +389,15 @@ function DispatchTile({
   );
 }
 
-const TONE_STYLES: Record<'tertiary' | 'primary', { bg: string; fg: string }> = {
-  tertiary: { bg: '#DBFCEC', fg: '#006243' },
-  primary: { bg: '#DCE9FF', fg: colors.primary },
-};
+const useToneStyles = makeThemed(
+  (colors): Record<'tertiary' | 'primary', { bg: string; fg: string }> => ({
+    tertiary: { bg: colors.tintGreen, fg: colors.onTintGreen },
+    primary: { bg: colors.tintNavy, fg: colors.primary },
+  }),
+);
 
 function SummaryRow({ label, value }: { label: string; value: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.summaryRow}>
       <Text style={styles.summaryLabel}>{label}</Text>
@@ -406,7 +413,7 @@ function formatDate(isoDate: string): string {
   return Number.isNaN(date.getTime()) ? isoDate : date.toLocaleDateString();
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16, gap: 16, paddingBottom: 24 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 },
@@ -542,4 +549,4 @@ const styles = StyleSheet.create({
   },
   footerShareWrap: { flex: 1 },
   footerPrimaryWrap: { flex: 1.4 },
-});
+}));

@@ -1,9 +1,9 @@
 import { Feather } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import React, { useState } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Platform, Pressable, Text, View } from 'react-native';
 
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 import { parseLocalIsoDate, toLocalIsoDate } from '@/domain/shared/localDate';
 
 interface Props {
@@ -58,6 +58,8 @@ export function DateField({
   maximumDate = new Date(),
   minimumDate = null,
 }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const [open, setOpen] = useState(false);
 
   const close = () => {
@@ -134,7 +136,7 @@ export function DateField({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   container: { gap: 6 },
   label: { fontSize: 13, fontWeight: '600', color: colors.text },
   input: {
@@ -165,4 +167,4 @@ const styles = StyleSheet.create({
   },
   doneButton: { alignItems: 'center', paddingVertical: 14 },
   doneButtonText: { fontSize: 15, fontWeight: '700', color: colors.primary },
-});
+}));

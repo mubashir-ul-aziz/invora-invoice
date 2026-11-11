@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
 import { Controller, useController, useWatch, type Control } from 'react-hook-form';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { DropdownPicker } from '@/components/business/DropdownPicker';
 import { FormField } from '@/components/businessCard/FormField';
@@ -16,7 +16,7 @@ import { PRICING_METHOD_OPTIONS, getInvoiceTypeDefinition, type InvoiceTypeId } 
 import { getFieldLabel, type InvoiceFieldConfig } from '@/domain/invoiceType/types';
 import { useCurrencySymbol, useFormatMoney } from '@/state/currencyContext';
 import { CurrencyIcon } from '@/components/shared/CurrencyIcon';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 /** Matches the exact `useForm<InvoiceLineFormValues, unknown, InvoiceLineFormOutput>()` shape the screen uses. */
 type InvoiceLineFormControl = Control<InvoiceLineFormValues, unknown, InvoiceLineFormOutput>;
@@ -76,6 +76,8 @@ export function InvoiceLineFormFields({
   pricingMethodEditable,
   onPricingMethodChange,
 }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const has = (key: string) => fieldConfig.fields.some((field) => field.key === key);
   const label = (key: Parameters<typeof getFieldLabel>[1]) => getFieldLabel(fieldConfig.invoiceTypeId, key);
   const hasDimensions = has('weight') || has('length') || has('width') || has('height');
@@ -189,6 +191,8 @@ export function InvoiceLineFormFields({
 
 /** Live "Line Total Preview" — real math via the same `calculateLineTotal` the rest of the app freezes at save time. Previously this screen showed no running total at all. */
 function LineTotalPreview({ control, fieldConfig }: { control: InvoiceLineFormControl; fieldConfig: InvoiceFieldConfig }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const values = useWatch({ control });
   const formatMoney = useFormatMoney();
   const toNum = (v: unknown): number | null => {
@@ -272,6 +276,7 @@ function PriceModeField({ control }: { control: InvoiceLineFormControl }) {
 
 /** One Discount preset chip — writes its value straight into the real `discountPercent` field on press. */
 function DiscountPresetChip({ value, control }: { value: string; control: InvoiceLineFormControl }) {
+  const styles = useStyles();
   const { field } = useController({ control, name: 'discountPercent' });
   const currentValue = typeof field.value === 'string' ? field.value : '';
   const selected = currentValue === value;
@@ -332,6 +337,8 @@ function QuantityField({
   control: InvoiceLineFormControl;
   errors: Record<string, { message?: string } | undefined>;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   return (
     <Controller
       control={control}
@@ -394,6 +401,7 @@ function PriceField({
   control: InvoiceLineFormControl;
   errors: Record<string, { message?: string } | undefined>;
 }) {
+  const styles = useStyles();
   const currencySymbol = useCurrencySymbol();
   return (
     <Controller
@@ -454,7 +462,7 @@ function SelectField({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: {
     backgroundColor: colors.surface,
     borderRadius: 16,
@@ -535,4 +543,4 @@ const styles = StyleSheet.create({
   },
   previewGrossLabel: { fontSize: 13, fontWeight: '600', color: colors.text },
   previewGrossValue: { fontSize: 22, fontWeight: '700', color: colors.primary },
-});
+}));

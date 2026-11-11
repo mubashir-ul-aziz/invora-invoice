@@ -1,10 +1,10 @@
 import { Feather } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import React from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 
 import { toast } from '@/state/toastStore';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 interface Props {
   logoUri: string | null;
@@ -13,6 +13,8 @@ interface Props {
 
 /** Picks an image from the device library — works fully offline. Restyled to match the Stitch "camera badge" logo tile, same real `expo-image-picker` flow underneath. */
 export function LogoPicker({ logoUri, onChange }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const pickLogo = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
@@ -66,7 +68,7 @@ export function LogoPicker({ logoUri, onChange }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   container: { alignItems: 'center', gap: 4 },
   tap: { alignItems: 'center' },
   logo: { width: 88, height: 88, borderRadius: 16 },
@@ -94,4 +96,4 @@ const styles = StyleSheet.create({
   uploadLink: { color: colors.primary, fontSize: 14, fontWeight: '700', marginTop: 8 },
   caption: { fontSize: 11, color: colors.textMuted },
   remove: { color: colors.danger, fontSize: 13, marginTop: 4 },
-});
+}));

@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Pressable, Text, View } from 'react-native';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { FilterChip, FilterChipRow } from '@/components/shared/FilterChips';
@@ -10,12 +10,10 @@ import type { BackupLogEntry, BackupTrigger } from '@/domain/backup/types';
 import type { RootStackParamList } from '@/navigation/types';
 import { useCloudBackupStore } from '@/state/cloudBackupStore';
 import { toast } from '@/state/toastStore';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CloudBackupHistory'>;
 
-const SUCCESS_BG = '#DBFCEC';
-const SUCCESS_FG = '#006243';
 
 type Filter = 'all' | BackupTrigger;
 
@@ -45,6 +43,8 @@ type Filter = 'all' | BackupTrigger;
  * comment for how that was confirmed).
  */
 export function CloudBackupHistoryScreen({}: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const {
     status,
     settings,
@@ -254,6 +254,8 @@ export function CloudBackupHistoryScreen({}: Props) {
 }
 
 function HistoryRow({ entry, onRetry }: { entry: BackupLogEntry; onRetry?: () => void }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const directionLabel = entry.direction === 'backup' ? 'Backup' : 'Restore';
   const triggerLabel = entry.trigger === 'manual' ? 'Manual' : 'Automatic';
   const totalRecords = entry.counts ? Object.values(entry.counts).reduce((sum, n) => sum + n, 0) : null;
@@ -262,7 +264,7 @@ function HistoryRow({ entry, onRetry }: { entry: BackupLogEntry; onRetry?: () =>
   return (
     <View style={styles.historyRow} testID={`cloud-history-row-${entry.id}`}>
       <View style={[styles.historyIcon, failed && styles.historyIconFailed]}>
-        <Feather name={failed ? 'alert-triangle' : 'check'} size={16} color={failed ? colors.danger : SUCCESS_FG} />
+        <Feather name={failed ? 'alert-triangle' : 'check'} size={16} color={failed ? colors.danger : colors.onTintGreen} />
       </View>
       <View style={styles.flexShrink}>
         <View style={styles.historyRowTop}>
@@ -295,7 +297,7 @@ function HistoryRow({ entry, onRetry }: { entry: BackupLogEntry; onRetry?: () =>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16, paddingBottom: 40, gap: 10 },
   pressed: { opacity: 0.75 },
@@ -364,10 +366,10 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 1 },
     elevation: 1,
   },
-  historyIcon: { width: 28, height: 28, borderRadius: 14, backgroundColor: SUCCESS_BG, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
-  historyIconFailed: { backgroundColor: '#FBE4E2' },
+  historyIcon: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.tintGreen, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
+  historyIconFailed: { backgroundColor: colors.dangerBg },
   historyRowTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  successBadge: { fontSize: 11, fontWeight: '700', color: SUCCESS_FG },
+  successBadge: { fontSize: 11, fontWeight: '700', color: colors.onTintGreen },
   failureBadge: { fontSize: 11, fontWeight: '700', color: colors.danger },
   retryButton: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4, alignSelf: 'flex-start' },
   retryText: { fontSize: 12, fontWeight: '700', color: colors.primary },
@@ -375,4 +377,4 @@ const styles = StyleSheet.create({
   footer: { gap: 8, marginTop: 8 },
   footerNote: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
   footerNoteText: { fontSize: 11, color: colors.textMuted },
-});
+}));

@@ -1,8 +1,9 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { colors, radius, spacing } from '@/theme/colors';
+import { radius, spacing } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 export interface BottomAction {
   label: string;
@@ -38,6 +39,8 @@ interface Props {
  * spacer, which matches this bar's surface colour.
  */
 export function BottomActionBar({ primary, secondary, children, testID }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   return (
     <View style={styles.bar} testID={testID}>
       {children}
@@ -62,6 +65,7 @@ export function BottomActionBar({ primary, secondary, children, testID }: Props)
 }
 
 function BarButton({ action, style, color }: { action: BottomAction; style: object; color: string }) {
+  const styles = useStyles();
   const { label, onPress, disabled, icon, testID, accessibilityLabel = label } = action;
   return (
     <Pressable
@@ -81,7 +85,7 @@ function BarButton({ action, style, color }: { action: BottomAction; style: obje
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   bar: {
     gap: spacing.md,
     paddingHorizontal: spacing.lg,
@@ -107,4 +111,4 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.6 },
   pressed: { opacity: 0.75 },
   label: { fontSize: 14, fontWeight: '700', flexShrink: 1 },
-});
+}));

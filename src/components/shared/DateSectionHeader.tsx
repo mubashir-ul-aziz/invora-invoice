@@ -1,7 +1,7 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
-import { colors } from '@/theme/colors';
+import { makeStyles } from '@/theme/theme';
 
 interface Props {
   label: string;
@@ -16,6 +16,7 @@ interface Props {
  * computed.
  */
 export function DateSectionHeader({ label, testID }: Props) {
+  const styles = useStyles();
   return (
     <View style={styles.wrapper} testID={testID}>
       <View style={styles.pill}>
@@ -25,7 +26,7 @@ export function DateSectionHeader({ label, testID }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   // Opaque, screen-matching background: once `stickySectionHeadersEnabled`
   // pins this header to the top while scrolling, rows scrolling underneath
   // would otherwise show through the transparent gaps beside the pill.
@@ -39,4 +40,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
   },
   label: { fontSize: 12, fontWeight: '600', color: colors.textMuted },
-});
+}));

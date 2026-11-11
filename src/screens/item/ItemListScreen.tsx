@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Pressable, Text, TextInput, View } from 'react-native';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { ItemListRow } from '@/components/item/ItemListRow';
@@ -15,7 +15,7 @@ import type { Item } from '@/domain/item/types';
 import type { RootStackParamList } from '@/navigation/types';
 import { useItemStore } from '@/state/itemStore';
 import { toast } from '@/state/toastStore';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ItemList'>;
 
@@ -45,6 +45,8 @@ type SortMode = 'name' | 'price';
  * clear explanation instead of silently adding a mismatched line.
  */
 export function ItemListScreen({ navigation, route }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const onSelectItem = route.params?.onSelectItem;
   const requiredPricingMethodId = route.params?.requiredPricingMethodId;
   const { status, items, filter, error, load, setFilter, remove } = useItemStore();
@@ -280,7 +282,7 @@ export function ItemListScreen({ navigation, route }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   controlBar: { padding: 16, paddingBottom: 10, gap: 10, backgroundColor: colors.background },
   subtitle: { fontSize: 12, color: colors.textMuted, marginTop: -4 },
@@ -354,4 +356,4 @@ const styles = StyleSheet.create({
   },
   fabPressed: { opacity: 0.85 },
   fabText: { color: colors.primaryText, fontWeight: '700', fontSize: 14 },
-});
+}));

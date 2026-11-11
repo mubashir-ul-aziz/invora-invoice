@@ -1,9 +1,9 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, Text } from 'react-native';
 
 import { Glyph, type GlyphName } from '@/components/shared/CurrencyIcon';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 interface Props {
   label: string;
@@ -23,6 +23,8 @@ interface Props {
 }
 
 export function ActionButton({ label, onPress, disabled, testID, variant = 'secondary', icon, size = 'default' }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const iconColor = variant === 'primary' ? colors.primaryText : variant === 'text' ? colors.primary : colors.text;
 
   return (
@@ -56,7 +58,7 @@ export function ActionButton({ label, onPress, disabled, testID, variant = 'seco
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   button: {
     flexDirection: 'row',
     paddingVertical: 9,
@@ -78,4 +80,4 @@ const styles = StyleSheet.create({
   primaryLabel: { color: colors.primaryText, fontWeight: '600', fontSize: 14 },
   secondaryLabel: { color: colors.text, fontWeight: '600', fontSize: 14 },
   textLabel: { color: colors.primary, fontWeight: '600', fontSize: 14 },
-});
+}));

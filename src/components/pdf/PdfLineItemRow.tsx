@@ -1,9 +1,9 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import type { InvoiceItemSnapshot } from '@/domain/invoice/types';
 import type { PdfItemColumn } from '@/domain/pdf/itemColumns';
-import { colors } from '@/theme/colors';
+import { makeStyles } from '@/theme/theme';
 
 interface Props {
   item: InvoiceItemSnapshot;
@@ -33,6 +33,7 @@ export const PDF_ROW_NUMBER_CELL_WIDTH = 32;
  * on a narrow screen instead of wrapping onto a second row.
  */
 export function PdfLineItemRow({ item, columns, currency, testID }: Props) {
+  const styles = useStyles();
   return (
     <View style={styles.row} testID={testID}>
       {columns.map((column) => (
@@ -53,7 +54,7 @@ export function PdfLineItemRow({ item, columns, currency, testID }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   row: {
     flexDirection: 'row',
     paddingVertical: 10,
@@ -64,4 +65,4 @@ const styles = StyleSheet.create({
   cellWide: { width: PDF_ITEM_NAME_CELL_WIDTH },
   cellValue: { fontSize: 13, color: colors.text },
   cellValueRight: { textAlign: 'right' },
-});
+}));

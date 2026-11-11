@@ -3,7 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, Text, View } from 'react-native';
 
 import { FormField } from '@/components/businessCard/FormField';
 import { BottomActionBar } from '@/components/shared/BottomActionBar';
@@ -22,7 +22,7 @@ import { useCustomerActivityStore } from '@/state/customerActivityStore';
 import { useCustomerStore } from '@/state/customerStore';
 import { useFormatMoney } from '@/state/currencyContext';
 import { toast } from '@/state/toastStore';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'EditCustomer'>;
 
@@ -61,6 +61,8 @@ type LoadStatus = 'loading' | 'ready' | 'error' | 'not-found';
  *   history actually fails; the copy below reflects that instead.
  */
 export function EditCustomerScreen({ navigation, route }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { customerId } = route.params;
   const { getById, update, remove } = useCustomerStore();
   const { summary, load: loadActivity } = useCustomerActivityStore();
@@ -488,7 +490,7 @@ function formatLastUpdated(updatedAt: string): string {
   return `Last updated ${diffYears} year${diffYears === 1 ? '' : 's'} ago`;
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16, gap: 14, paddingBottom: 40 },
   pressed: { opacity: 0.75 },
@@ -556,13 +558,13 @@ const styles = StyleSheet.create({
   notesFooterRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   notesCount: { fontSize: 11, color: colors.textMuted, fontVariant: ['tabular-nums'] },
 
-  dangerCard: { backgroundColor: '#FBE4E2', borderRadius: 16, padding: 16, gap: 12 },
+  dangerCard: { backgroundColor: colors.dangerBg, borderRadius: 16, padding: 16, gap: 12 },
   dangerHeaderRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   dangerIcon: {
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: '#F5C6C1',
+    backgroundColor: colors.dangerBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -572,7 +574,7 @@ const styles = StyleSheet.create({
   deleteButton: {
     height: 48,
     borderRadius: 12,
-    backgroundColor: '#F5C6C1',
+    backgroundColor: colors.dangerBorder,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -593,7 +595,7 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 26,
-    backgroundColor: '#FBE4E2',
+    backgroundColor: colors.dangerBg,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -619,4 +621,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   modalCancelButtonText: { fontSize: 14, fontWeight: '700', color: colors.text },
-});
+}));

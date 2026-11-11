@@ -2,16 +2,17 @@ import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Constants from 'expo-constants';
 import React, { useEffect } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { SettingsRow } from '@/components/business/SettingsRow';
+import { ThemePreferencePicker } from '@/components/settings/ThemePreferencePicker';
 import { getReviewService } from '@/data/container';
 import { INVOICE_TEMPLATE_OPTIONS } from '@/domain/business/types';
 import type { RootStackParamList } from '@/navigation/types';
 import { useBusinessProfileStore } from '@/state/businessProfileStore';
 import { useInvoiceSettingsStore } from '@/state/invoiceSettingsStore';
 import { toast } from '@/state/toastStore';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Settings'>;
 
@@ -53,6 +54,8 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Settings'>;
  * copy.
  */
 export function SettingsScreen({ navigation }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { profile, load: loadProfile } = useBusinessProfileStore();
   const { settings, load: loadInvoiceSettings } = useInvoiceSettingsStore();
 
@@ -191,6 +194,10 @@ export function SettingsScreen({ navigation }: Props) {
         />
       </Section>
 
+      <Section title="Appearance">
+        <ThemePreferencePicker />
+      </Section>
+
       <Section title="Account">
         <SettingsRow
           icon="star"
@@ -247,6 +254,7 @@ export function SettingsScreen({ navigation }: Props) {
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  const styles = useStyles();
   return (
     <View style={styles.section}>
       <Text style={styles.sectionHeader}>{title}</Text>
@@ -255,7 +263,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16, gap: 14, paddingBottom: 40 },
   pressed: { opacity: 0.75 },
@@ -299,4 +307,4 @@ const styles = StyleSheet.create({
   sectionCard: { gap: 8 },
 
   versionText: { fontSize: 12, color: colors.textMuted, textAlign: 'center', marginTop: 8 },
-});
+}));

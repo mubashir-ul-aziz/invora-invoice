@@ -1,10 +1,10 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import type { CustomerActivityEntry } from '@/domain/customer/types';
 import { parseDateOrTimestamp } from '@/domain/shared/localDate';
 import { useFormatMoney } from '@/state/currencyContext';
-import { colors } from '@/theme/colors';
+import { makeStyles } from '@/theme/theme';
 
 interface Props {
   entry: CustomerActivityEntry;
@@ -13,6 +13,7 @@ interface Props {
 
 /** One row on the Customer History screen — an invoice or a payment, newest-first. */
 export function CustomerActivityRow({ entry, testID }: Props) {
+  const styles = useStyles();
   const isInvoice = entry.type === 'invoice';
   const formatMoney = useFormatMoney();
   return (
@@ -42,7 +43,7 @@ function formatDate(iso: string): string {
   return Number.isNaN(date.getTime()) ? iso : date.toLocaleDateString();
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -55,8 +56,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
   },
   badge: { borderRadius: 8, paddingVertical: 4, paddingHorizontal: 8 },
-  badgeInvoice: { backgroundColor: '#E4EAFB' },
-  badgePayment: { backgroundColor: '#E3F3E8' },
+  badgeInvoice: { backgroundColor: colors.tintBlue },
+  badgePayment: { backgroundColor: colors.successBg },
   badgeLabel: { fontSize: 11, fontWeight: '700', color: colors.text },
   info: { flex: 1, gap: 2 },
   title: { fontSize: 14, fontWeight: '600', color: colors.text },
@@ -64,4 +65,4 @@ const styles = StyleSheet.create({
   amountColumn: { alignItems: 'flex-end', gap: 2 },
   amount: { fontSize: 14, fontWeight: '700', color: colors.text },
   status: { fontSize: 11, color: colors.textMuted },
-});
+}));

@@ -2,7 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Constants from 'expo-constants';
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { FormField } from '@/components/businessCard/FormField';
 import { BottomActionBar } from '@/components/shared/BottomActionBar';
@@ -18,7 +18,7 @@ import {
 } from '@/domain/feedback/feedback';
 import type { RootStackParamList } from '@/navigation/types';
 import { toast } from '@/state/toastStore';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'HelpFeedback'> & {
   /** Test seams — default to `EXPO_PUBLIC_SUPPORT_EMAIL` and the device's email app. */
@@ -34,6 +34,8 @@ const NO_EMAIL_APP_MESSAGE = 'No email app was found. Please set up an email app
  * send. Only the typed message and the app version are included.
  */
 export function HelpFeedbackScreen({ supportEmail: supportEmailOverride, emailClient = expoFeedbackEmailClient }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const supportEmail = supportEmailOverride ?? getSupportEmail();
   const [category, setCategory] = useState<FeedbackCategory>('problem');
   const [message, setMessage] = useState('');
@@ -144,7 +146,7 @@ export function HelpFeedbackScreen({ supportEmail: supportEmailOverride, emailCl
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16, gap: 16, paddingBottom: 24 },
   heading: { fontSize: 20, lineHeight: 28, fontWeight: '700', color: colors.text },
@@ -179,4 +181,4 @@ const styles = StyleSheet.create({
   noticeText: { flex: 1, fontSize: 15, lineHeight: 22, color: colors.textMuted },
   warning: { backgroundColor: colors.warningBg, borderColor: colors.warningBg },
   warningText: { color: colors.warning },
-});
+}));

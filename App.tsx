@@ -1,7 +1,7 @@
-import { NavigationContainer } from '@react-navigation/native';
+import { DarkTheme, DefaultTheme, NavigationContainer, type Theme as NavigationTheme } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
-import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Easing, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AutoBackupRunner } from '@/components/backup/AutoBackupRunner';
@@ -12,14 +12,34 @@ import { ToastHost } from '@/components/shared/ToastHost';
 import { getDatabase } from '@/data/db/client';
 import { RootNavigator } from '@/navigation/RootNavigator';
 import { CurrencyProvider } from '@/state/currencyContext';
-import { colors } from '@/theme/colors';
+import { useThemeStore } from '@/state/themeStore';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 export default function App() {
+  const styles = useStyles();
+  const { scheme, colors } = useTheme();
   const [dbState, setDbState] = useState<'loading' | 'ready' | 'error'>('loading');
   const opacity = useRef(new Animated.Value(0)).current;
+  const navigationTheme = useMemo<NavigationTheme>(() => {
+    const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
+    return {
+      ...base,
+      colors: {
+        ...base.colors,
+        primary: colors.primary,
+        background: colors.background,
+        card: colors.surface,
+        text: colors.text,
+        border: colors.border,
+        notification: colors.danger,
+      },
+    };
+  }, [scheme, colors]);
 
   useEffect(() => {
     getDatabase()
+      // Load the saved Light/Dark/System choice before the first screen draws, so it never flashes the wrong theme.
+      .then(() => useThemeStore.getState().load())
       .then(() => setDbState('ready'))
       .catch(() => setDbState('error'));
   }, []);
@@ -52,7 +72,7 @@ export default function App() {
     <View style={styles.root}>
       <Animated.View style={[styles.root, { opacity }]}>
         <SafeAreaProvider>
-          <NavigationContainer>
+          <NavigationContainer theme={navigationTheme}>
             <AppLockGate>
               <AutoBackupRunner>
                 <SubscriptionRunner>
@@ -67,14 +87,15 @@ export default function App() {
               <ToastHost />
             </AppLockGate>
           </NavigationContainer>
-          <StatusBar style="auto" />
+          {/* Follows the in-app choice, not just the device setting. */}
+          <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
         </SafeAreaProvider>
       </Animated.View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.background },
   centered: {
     flex: 1,
@@ -83,4 +104,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   errorText: { color: colors.danger, textAlign: 'center', paddingHorizontal: 24 },
-});
+}));

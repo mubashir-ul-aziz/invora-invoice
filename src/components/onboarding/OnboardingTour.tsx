@@ -1,10 +1,10 @@
 import { Feather } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { ONBOARDING_SLIDES } from '@/domain/onboarding/content';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 interface Props {
   /** Called on "Skip" and on "Get Started". */
@@ -17,6 +17,8 @@ interface Props {
  * Used for the first launch (`OnboardingGate`) and from "How to Use Metriqo".
  */
 export function OnboardingTour({ onDone }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const [index, setIndex] = useState(0);
   const slide = ONBOARDING_SLIDES[index];
   const isLast = index === ONBOARDING_SLIDES.length - 1;
@@ -69,7 +71,7 @@ export function OnboardingTour({ onDone }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   topBar: {
     flexDirection: 'row',
@@ -99,4 +101,4 @@ const styles = StyleSheet.create({
   dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.border },
   dotActive: { backgroundColor: colors.primary },
   footer: { paddingHorizontal: 24, paddingBottom: 24, paddingTop: 8 },
-});
+}));

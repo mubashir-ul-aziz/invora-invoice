@@ -1,9 +1,9 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { Glyph, type GlyphName } from '@/components/shared/CurrencyIcon';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 interface Props {
   label: string;
@@ -38,6 +38,8 @@ export function FieldToggleRow({
   onToggle,
   testID,
 }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="checkbox"
@@ -73,7 +75,7 @@ const SWITCH_WIDTH = 42;
 const SWITCH_HEIGHT = 24;
 const THUMB_SIZE = 18;
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -112,4 +114,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   switchThumbOn: { transform: [{ translateX: SWITCH_WIDTH - THUMB_SIZE - 4 }] },
-});
+}));

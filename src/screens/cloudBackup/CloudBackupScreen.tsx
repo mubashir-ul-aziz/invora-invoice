@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { FieldToggleRow } from '@/components/invoiceType/FieldToggleRow';
@@ -10,14 +10,10 @@ import { getCloudStoragePlan } from '@/domain/cloudBackup/types';
 import type { RootStackParamList } from '@/navigation/types';
 import { useCloudBackupStore } from '@/state/cloudBackupStore';
 import { toast } from '@/state/toastStore';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CloudBackup'>;
 
-const SUCCESS_BG = '#DBFCEC';
-const SUCCESS_FG = '#006243';
-const WARNING_BG = '#FDF0DA';
-const WARNING_FG = '#8A5A00';
 
 /**
  * Optional Cloud Backup (Phase 12) — a **second, independent** backup
@@ -49,6 +45,8 @@ const WARNING_FG = '#8A5A00';
  * Stitch's fabricated "50 GB or 200 GB" tiers.
  */
 export function CloudBackupScreen({ navigation }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { status, settings, storageUsage, history, error, load, setCloudBackupEnabled, backupNow } =
     useCloudBackupStore();
 
@@ -146,7 +144,7 @@ export function CloudBackupScreen({ navigation }: Props) {
 
       {nearLimit && (
         <View style={styles.warningCard} testID="cloud-backup-storage-warning">
-          <Feather name="alert-triangle" size={18} color={WARNING_FG} />
+          <Feather name="alert-triangle" size={18} color={colors.warning} />
           <View style={styles.flexShrink}>
             <Text style={styles.warningTitle}>Storage limit approaching</Text>
             <Text style={styles.warningBody}>
@@ -225,6 +223,7 @@ export function CloudBackupScreen({ navigation }: Props) {
 }
 
 function SummaryRow({ label, value }: { label: string; value: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.summaryRow}>
       <Text style={styles.summaryLabel}>{label}</Text>
@@ -233,7 +232,7 @@ function SummaryRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16, gap: 14, paddingBottom: 40 },
   pressed: { opacity: 0.75 },
@@ -257,10 +256,10 @@ const styles = StyleSheet.create({
   hint: { fontSize: 11, color: colors.textMuted },
 
   statusPill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
-  statusPillOn: { backgroundColor: SUCCESS_BG },
+  statusPillOn: { backgroundColor: colors.tintGreen },
   statusPillOff: { backgroundColor: colors.background },
   statusPillText: { fontSize: 11, fontWeight: '700' },
-  statusPillTextOn: { color: SUCCESS_FG },
+  statusPillTextOn: { color: colors.onTintGreen },
   statusPillTextOff: { color: colors.textMuted },
 
   usageTrack: {
@@ -272,19 +271,19 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   usageFill: { height: '100%', backgroundColor: colors.primary },
-  usageFillWarning: { backgroundColor: WARNING_FG },
+  usageFillWarning: { backgroundColor: colors.warning },
   badgeRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },
   badgeText: { fontSize: 11, color: colors.textMuted, flexShrink: 1 },
 
   warningCard: {
     flexDirection: 'row',
     gap: 10,
-    backgroundColor: WARNING_BG,
+    backgroundColor: colors.warningBg,
     borderRadius: 14,
     padding: 14,
   },
-  warningTitle: { fontSize: 13, fontWeight: '700', color: WARNING_FG },
-  warningBody: { fontSize: 12, color: WARNING_FG, marginTop: 2 },
+  warningTitle: { fontSize: 13, fontWeight: '700', color: colors.warning },
+  warningBody: { fontSize: 12, color: colors.warning, marginTop: 2 },
   warningButton: {
     marginTop: 10,
     height: 40,
@@ -319,4 +318,4 @@ const styles = StyleSheet.create({
   navIcon: { width: 36, height: 36, borderRadius: 10, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' },
   navLabel: { fontSize: 14, fontWeight: '700', color: colors.text },
   navCaption: { fontSize: 12, color: colors.textMuted, marginTop: 1 },
-});
+}));

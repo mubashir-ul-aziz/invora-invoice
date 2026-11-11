@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { InvoiceLineRow } from '@/components/invoice/InvoiceLineRow';
@@ -28,7 +28,7 @@ import { useInvoiceStore, type InvoiceWithStatus } from '@/state/invoiceStore';
 import { usePaymentStore } from '@/state/paymentStore';
 import { useInvoiceLimitGuard } from '@/components/subscription/useInvoiceLimitGuard';
 import { toast } from '@/state/toastStore';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'InvoiceDetail'>;
 
@@ -70,6 +70,8 @@ function customerFromInvoiceSnapshot(invoice: Invoice): Customer {
  * pick it up too.
  */
 export function InvoiceDetailScreen({ navigation, route }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { invoiceId } = route.params;
   const { getDetail, remove } = useInvoiceStore();
   const { getById: getCustomerById } = useCustomerStore();
@@ -537,7 +539,7 @@ function describeAging(dueDate: string | null, status: InvoiceWithStatus['status
   return `Due in ${-diffDays} day${-diffDays === 1 ? '' : 's'}`;
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   scroll: { flex: 1 },
   content: { padding: 16, gap: 14, paddingBottom: 24 },
@@ -587,11 +589,11 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: '#DAE2FD',
+    backgroundColor: colors.tintSlate,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { fontSize: 13, fontWeight: '700', color: '#3F465C' },
+  avatarText: { fontSize: 13, fontWeight: '700', color: colors.onTintSlate },
   customerTextCol: { minWidth: 0 },
   customerLabel: { fontSize: 11, color: colors.textMuted },
   customerName: { fontSize: 14, fontWeight: '600', color: colors.text },
@@ -618,14 +620,14 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: 15, fontWeight: '700', color: colors.text },
   currencyTag: { fontSize: 11, color: colors.textMuted, backgroundColor: colors.background, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 },
   balanceCallout: { borderRadius: 12, padding: 14, gap: 4 },
-  balanceCalloutDue: { backgroundColor: '#FBE4E2' },
-  balanceCalloutSettled: { backgroundColor: '#E3F3E8' },
+  balanceCalloutDue: { backgroundColor: colors.dangerBg },
+  balanceCalloutSettled: { backgroundColor: colors.successBg },
   balanceCalloutLabel: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.4 },
   balanceCalloutLabelDue: { color: colors.danger },
-  balanceCalloutLabelSettled: { color: '#1E7B41' },
+  balanceCalloutLabelSettled: { color: colors.success },
   balanceCalloutValue: { fontSize: 28, fontWeight: '700', letterSpacing: -0.5 },
   balanceCalloutValueDue: { color: colors.danger },
-  balanceCalloutValueSettled: { color: '#1E7B41' },
+  balanceCalloutValueSettled: { color: colors.success },
   balancesGrid: { flexDirection: 'row', gap: 10 },
   balancesGridCell: { flex: 1, backgroundColor: colors.background, borderRadius: 10, padding: 10, gap: 2 },
   balancesGridValue: { fontSize: 16, fontWeight: '700', color: colors.text },
@@ -708,4 +710,4 @@ const styles = StyleSheet.create({
   },
   sharePdfWrap: { flex: 1 },
   recordPaymentWrap: { flex: 1.4 },
-});
+}));

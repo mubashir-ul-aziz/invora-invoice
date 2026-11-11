@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, SectionList, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, SectionList, Text, TextInput, View } from 'react-native';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { InvoiceListRow } from '@/components/invoice/InvoiceListRow';
@@ -21,7 +21,7 @@ import { useInvoiceSettingsStore } from '@/state/invoiceSettingsStore';
 import { useInvoiceStore, type InvoiceWithStatus } from '@/state/invoiceStore';
 import { useInvoiceTypeStore } from '@/state/invoiceTypeStore';
 import { useInvoiceLimitGuard } from '@/components/subscription/useInvoiceLimitGuard';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'InvoiceList'>;
 
@@ -70,6 +70,8 @@ const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
  * and bottom nav are only shown in plain mode, not while picking.
  */
 export function InvoiceListScreen({ navigation, route }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const onSelectInvoice = route.params?.onSelectInvoice;
   const scopedCustomerId = route.params?.customerId;
   const { status, entries, filter, error, load, setFilter } = useInvoiceStore();
@@ -315,7 +317,7 @@ export function InvoiceListScreen({ navigation, route }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   controlBar: { padding: 16, paddingBottom: 10, gap: 10, backgroundColor: colors.background },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -369,4 +371,4 @@ const styles = StyleSheet.create({
   // Extra bottom padding keeps the last card scrollable out from under the floating button.
   listContent: { paddingHorizontal: 16, paddingBottom: FAB_LIST_BOTTOM_PADDING },
   separator: { height: 8 },
-});
+}));

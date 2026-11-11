@@ -3,7 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { InvoiceDetailsFormFields } from '@/components/invoice/InvoiceDetailsFormFields';
@@ -31,7 +31,7 @@ import { InvoiceCurrencyProvider, useInvoiceFormatMoney } from '@/state/currency
 import { useInvoiceDraftStore } from '@/state/invoiceDraftStore';
 import { useInvoiceStore } from '@/state/invoiceStore';
 import { toast } from '@/state/toastStore';
-import { colors } from '@/theme/colors';
+import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'InvoiceReview'>;
 
@@ -48,6 +48,8 @@ type Props = NativeStackScreenProps<RootStackParamList, 'InvoiceReview'>;
  * sticky Save footer.
  */
 export function InvoiceReviewScreen({ navigation }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const draft = useInvoiceDraftStore();
   const { create, update, getById } = useInvoiceStore();
   const { profile, load: loadProfile } = useBusinessProfileStore();
@@ -272,7 +274,7 @@ export function InvoiceReviewScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16, gap: 14, paddingBottom: 40 },
   flexShrink: { flexShrink: 1, minWidth: 0 },
@@ -347,4 +349,4 @@ const styles = StyleSheet.create({
   accordionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   accordionBody: { gap: 12, marginTop: 2 },
 
-});
+}));
