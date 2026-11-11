@@ -20,6 +20,7 @@ import {
   type InvoiceStatus,
   type InvoiceUpdateInput,
 } from '@/domain/invoice/types';
+import { toBusinessSnapshot } from '@/domain/invoice/partySnapshot';
 
 export type InvoiceListStatus = 'idle' | 'loading' | 'ready' | 'error';
 
@@ -145,9 +146,17 @@ export function createInvoiceStore(
       const run = async () => {
         await creationGate?.assertCanCreate();
         const invoiceNumber = await businessRepository.reserveNextInvoiceNumber();
-        // Freeze the business's current currency onto the invoice (see `Invoice.currency`).
-        const currency = input.currency ?? (await businessRepository.getProfile())?.currency ?? null;
-        const created = await invoiceRepository.create(invoiceNumber, { ...input, currency });
+        const [profile, typeSelection] = await Promise.all([
+          businessRepository.getProfile(),
+          businessRepository.getInvoiceTypeSelection(),
+        ]);
+        // Freeze what the invoice shows, so later edits to the business can't change it (see `partySnapshot.ts`).
+        const created = await invoiceRepository.create(invoiceNumber, {
+          ...input,
+          currency: input.currency ?? profile?.currency ?? null,
+          businessSnapshot: profile ? toBusinessSnapshot(profile) : null,
+          customFieldKeys: input.invoiceTypeId === 'custom' ? (typeSelection?.customFieldKeys ?? []) : null,
+        });
         try {
           await creationGate?.recordCreated();
         } catch {

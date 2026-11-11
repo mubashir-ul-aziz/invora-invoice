@@ -63,9 +63,9 @@ export interface SubscriptionCacheRecord extends NormalizedSubscription {
   usage: UsageLedger | null;
   /** The Invora `local_user_id` this entitlement was last verified under — see `SubscriptionService.identifyUser()`. Null until the first successful identify. */
   revenueCatUserId: string | null;
-  /** RevenueCat's timestamp of the last *fresh* CustomerInfo — the 24-hour verification anchor (`verificationPolicy.ts`). Never set from a cached answer or a failure. */
+  /** RevenueCat's timestamp of the last *fresh* CustomerInfo, shown as "Last verified". Never set from a cached answer or a failure. */
   lastVerifiedAt: number | null;
-  /** When the 24-hour policy first ran on this install — the window's start until a verification succeeds. */
+  /** Legacy and no longer written. Kept because existing signed cache rows include it in their signature (see `cacheCodec.ts`). */
   firstLaunchAt: number | null;
 }
 
@@ -93,7 +93,7 @@ export type PlanTrust =
 
 export interface SubscriptionSnapshot {
   /**
-   * The plan every access decision uses (invoice limits, history access,
+   * The plan every access decision uses (invoice limits,
    * plan badges, the paywall): the plan RevenueCat's `metriqo_premium`
    * entitlement grants, under the offline policy. Nothing else can set it.
    */
@@ -114,12 +114,9 @@ export interface SubscriptionSnapshot {
   managementUrl: string | null;
   /** Which store RevenueCat says the active entitlement came from (`PLAY_STORE`, `TEST_STORE`, …); null when unknown/none. */
   activeStore: string | null;
-  /** Inputs to the 24-hour verification requirement (`evaluateVerification`), re-evaluated against the clock by the UI. */
+  /** Display-only. Access is decided by `plan`, under the 3-day offline policy (`offlinePolicy.ts`). */
   verification: {
-    /** True only for an active paid subscription in a build where RevenueCat is usable — never for Free. */
-    enforced: boolean;
     lastVerifiedAt: number | null;
-    firstLaunchAt: number | null;
   };
 }
 
@@ -133,5 +130,5 @@ export const INITIAL_SNAPSHOT: SubscriptionSnapshot = {
   clockHighWaterMs: 0,
   managementUrl: null,
   activeStore: null,
-  verification: { enforced: false, lastVerifiedAt: null, firstLaunchAt: null },
+  verification: { lastVerifiedAt: null },
 };

@@ -222,6 +222,12 @@ export const invoice = sqliteTable(
      * NULL migration.
      */
     currency: text('currency'),
+    /** JSON seller details frozen at creation, see `domain/invoice/partySnapshot.ts`. Nullable so older rows stay valid until backfilled. */
+    businessSnapshot: text('business_snapshot'),
+    /** JSON buyer details frozen at creation. Nullable, same reason. */
+    customerSnapshot: text('customer_snapshot'),
+    /** JSON custom-field selection frozen at creation. Only set on `custom` invoices. */
+    customFieldKeys: text('custom_field_keys'),
     createdAt: integer('created_at').notNull(),
     updatedAt: integer('updated_at').notNull(),
   },
@@ -431,7 +437,7 @@ export const backupLog = sqliteTable(
  *
  * `clock_high_water_ms` and `usage_*` are anti-tamper counters that live next
  * to the cache: the highest device time ever seen (so rolling the clock back
- * doesn't reopen locked invoices) and the per-month invoice counter (so
+ * can't extend the offline grace) and the per-month invoice counter (so
  * deleting an invoice doesn't hand back a monthly slot).
  */
 export const subscriptionState = sqliteTable('subscription_state', {
@@ -460,12 +466,11 @@ export const subscriptionState = sqliteTable('subscription_state', {
   /**
    * RevenueCat's own timestamp (`requestDateMillis`) of the last *fresh*
    * CustomerInfo — an answer the SDK fetched from RevenueCat just now, not
-   * its offline cache. Drives the 24-hour verification requirement (see
-   * `domain/subscription/verificationPolicy.ts`). A cached answer or a
-   * failed request never moves it. Never part of a backup.
+   * its offline cache. Shown as "Last verified" on the Account screen. A
+   * cached answer or a failed request never moves it. Never part of a backup.
    */
   lastVerifiedAt: integer('last_verified_at'),
-  /** When this install first ran with the verification requirement — the start of its first 24-hour window, before any verification has succeeded. */
+  /** Legacy and no longer written. Kept so rows signed while it was in use still verify (see `cacheCodec.ts`). */
   firstLaunchAt: integer('first_launch_at'),
   signature: text('signature'),
   updatedAt: integer('updated_at').notNull(),
@@ -594,6 +599,9 @@ export const CREATE_TABLES_SQL = `
     notes TEXT,
     terms TEXT,
     currency TEXT,
+    business_snapshot TEXT,
+    customer_snapshot TEXT,
+    custom_field_keys TEXT,
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL
   );
@@ -759,6 +767,9 @@ export const ITEM_COLUMN_UPGRADES: { column: string; definition: string }[] = [
  */
 export const INVOICE_COLUMN_UPGRADES: { column: string; definition: string }[] = [
   { column: 'currency', definition: 'TEXT' },
+  { column: 'business_snapshot', definition: 'TEXT' },
+  { column: 'customer_snapshot', definition: 'TEXT' },
+  { column: 'custom_field_keys', definition: 'TEXT' },
 ];
 
 /**

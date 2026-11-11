@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { serializeSnapshot, toBusinessSnapshot, toCustomerSnapshot } from '@/domain/invoice/partySnapshot';
 
 import { computeChecksum } from './checksum';
 import { utf8ByteLength } from './size';
@@ -122,6 +123,9 @@ const invoiceRow = z.object({
   notes: optText,
   terms: optText,
   currency: currency.nullable().optional().transform((v) => v ?? null),
+  businessSnapshot: optText,
+  customerSnapshot: optText,
+  customFieldKeys: optText,
   createdAt: timestamp,
   updatedAt: timestamp,
 });
@@ -343,6 +347,41 @@ function normalizeV1(tables: BackupTables): BackupTables {
 }
 
 /**
+ * Invoices from a backup made before snapshots existed get frozen from the
+ * business and customer in that same backup, like the startup backfill. The
+ * logo is left unknown because a backup holds no device paths.
+ */
+function freezeInvoiceParties(tables: BackupTables): BackupTables {
+  const business = tables.business[0];
+  const customers = new Map(tables.customers.map((row) => [row.id, row]));
+  const businessJson = business
+    ? serializeSnapshot(
+        toBusinessSnapshot({
+          businessName: business.name,
+          address: business.address,
+          phone: business.phone,
+          email: business.email,
+          website: business.website,
+          taxId: business.taxId,
+        }),
+      )
+    : null;
+  return {
+    ...tables,
+    invoices: tables.invoices.map((inv) => {
+      const customer = customers.get(inv.customerId);
+      return {
+        ...inv,
+        businessSnapshot: inv.businessSnapshot ?? businessJson,
+        customerSnapshot:
+          inv.customerSnapshot ?? (customer ? serializeSnapshot(toCustomerSnapshot({ ...customer, name: inv.customerName })) : null),
+        customFieldKeys: inv.customFieldKeys ?? (inv.invoiceType === 'custom' ? (business?.customInvoiceFields ?? '[]') : null),
+      };
+    }),
+  };
+}
+
+/**
  * The one gate every restore must pass through before the database ever sees
  * the data — checks size, structure, format-version compatibility, checksum
  * integrity, every field's type/range, and the relationships between rows,
@@ -405,6 +444,7 @@ export function validateBackupPayload(raw: string): BackupPayload {
   if (version === 1) {
     tables = normalizeV1(tables);
   }
+  tables = freezeInvoiceParties(tables);
 
   return {
     formatVersion: version,

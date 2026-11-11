@@ -320,8 +320,9 @@ describe('SubscriptionService — purchase', () => {
     expect(h.service.getSnapshot().plan).toBe('starter');
   });
 
-  it('upgrades by replacing the owned product with CHARGE_PRORATED_PRICE, confirmed by CustomerInfo', async () => {
+  it('upgrades on Google Play by replacing the owned product immediately, confirmed by CustomerInfo', async () => {
     const h = makeHarness();
+    h.adapter.storeKind = 'google_play';
     h.adapter.setCustomerInfo(activeInfo('starter', h.clock.now));
     await h.service.refresh();
     h.adapter.onPurchase = () => activeInfo('business', h.clock.now);
@@ -330,50 +331,52 @@ describe('SubscriptionService — purchase', () => {
 
     expect(h.adapter.calls.purchase[0]).toEqual({
       packageId: 'business_monthly',
-      change: { oldProductIdentifier: 'metriqo_starter_monthly', replacementMode: 'CHARGE_PRORATED_PRICE' },
+      change: { oldProductIdentifier: 'metriqo_starter_monthly', timing: 'immediate' },
     });
     expect(outcome.status).toBe('success');
     expect(h.service.getSnapshot().plan).toBe('business');
   });
 
-  it('schedules a downgrade (DEFERRED) and keeps the current plan until its period ends', async () => {
+  it('schedules a Google Play downgrade and keeps the current plan until its period ends', async () => {
     const h = makeHarness();
-    const expiresAt = h.clock.now + 12 * DAY;
-    h.adapter.setCustomerInfo(activeInfo('pro', h.clock.now, { expiresAt }));
+    h.adapter.storeKind = 'google_play';
+    h.adapter.setCustomerInfo(activeInfo('pro', h.clock.now, { expiresAt: h.clock.now + 12 * DAY }));
     await h.service.refresh();
     // Play accepts the deferred change; RevenueCat still reports Pro until renewal.
 
     const outcome = await h.service.purchase('starter', 'monthly');
 
-    expect(h.adapter.calls.purchase[0].change).toEqual({ oldProductIdentifier: 'metriqo_pro_monthly', replacementMode: 'DEFERRED' });
-    expect(outcome).toMatchObject({ status: 'scheduled', effectiveAt: expiresAt });
+    expect(h.adapter.calls.purchase[0].change).toEqual({ oldProductIdentifier: 'metriqo_pro_monthly', timing: 'deferred' });
+    expect(outcome.status).toBe('scheduled');
     expect(h.service.getSnapshot().plan).toBe('pro');
   });
 
-  it('never lets a lower tier take effect early, even when it costs more per day', async () => {
+  it('ranks a change by the real price per day once offerings are loaded', async () => {
     const h = makeHarness();
+    h.adapter.storeKind = 'google_play';
     h.adapter.setCustomerInfo(activeInfo('pro', h.clock.now));
     await h.service.refresh();
     h.adapter.packages = h.adapter.packages.map((pkg) =>
       pkg.plan === 'business' && pkg.period === 'monthly' ? { ...pkg, priceMicros: 20_000_000 } : pkg,
     );
+    await h.service.getOfferings();
+    h.adapter.onPurchase = () => activeInfo('business', h.clock.now);
 
-    const outcome = await h.service.purchase('business', 'monthly');
+    await h.service.purchase('business', 'monthly');
 
-    expect(h.adapter.calls.purchase[0].change?.replacementMode).toBe('DEFERRED');
-    expect(outcome.status).toBe('scheduled');
-    expect(h.service.getSnapshot().plan).toBe('pro');
+    expect(h.adapter.calls.purchase[0].change?.timing).toBe('immediate');
   });
 
-  it('loads the store prices itself before deciding the replacement mode', async () => {
+  it('ranks a change by tier when offerings have not been loaded', async () => {
     const h = makeHarness();
+    h.adapter.storeKind = 'google_play';
     h.adapter.setCustomerInfo(activeInfo('starter', h.clock.now));
     h.adapter.onPurchase = () => activeInfo('pro', h.clock.now);
 
     await h.service.purchase('pro', 'monthly');
 
-    expect(h.adapter.calls.getOfferings).toBe(1);
-    expect(h.adapter.calls.purchase[0].change?.replacementMode).toBe('CHARGE_PRORATED_PRICE');
+    expect(h.adapter.calls.getOfferings).toBe(0);
+    expect(h.adapter.calls.purchase[0].change?.timing).toBe('immediate');
   });
 });
 

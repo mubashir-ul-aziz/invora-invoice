@@ -30,7 +30,11 @@ function defaultUnitFor(fieldConfig: InvoiceFieldConfig, key: 'weightUnit' | 'le
  * item's own saved unit (so a "Flooring" item catalogued in `ft` keeps
  * defaulting to `ft`) and fall back to the method's default unit otherwise.
  */
-export function invoiceLineFromItem(item: Item, fieldConfig: InvoiceFieldConfig): InvoiceItemInput {
+export function invoiceLineFromItem(
+  item: Item,
+  fieldConfig: InvoiceFieldConfig,
+  defaultTaxRate: number | null = null,
+): InvoiceItemInput {
   return {
     itemId: item.id,
     // Stamped from the invoice's own field config, never the catalog item's
@@ -56,12 +60,13 @@ export function invoiceLineFromItem(item: Item, fieldConfig: InvoiceFieldConfig)
     unitPrice: item.priceMode === 'total' ? 0 : item.defaultPrice,
     totalPrice: item.priceMode === 'total' ? item.defaultPrice : null,
     discountPercent: has(fieldConfig, 'discount') ? 0 : null,
-    taxPercent: has(fieldConfig, 'tax') ? item.taxRate : null,
+    // An item's own rate (including an explicit 0) wins over the business default.
+    taxPercent: has(fieldConfig, 'tax') ? (item.taxRate ?? defaultTaxRate) : null,
   };
 }
 
-/** A manually-typed line with no catalog item behind it — `itemId: null`, everything else blank/zeroed per the invoice's field set. */
-export function blankInvoiceLine(fieldConfig: InvoiceFieldConfig): InvoiceItemInput {
+/** A manually-typed line with no catalog item behind it — `itemId: null`, everything else blank/zeroed per the invoice's field set, and tax prefilled from the business default. */
+export function blankInvoiceLine(fieldConfig: InvoiceFieldConfig, defaultTaxRate: number | null = null): InvoiceItemInput {
   return {
     ...EMPTY_INVOICE_ITEM_INPUT,
     pricingMethodId: fieldConfig.invoiceTypeId,
@@ -70,7 +75,7 @@ export function blankInvoiceLine(fieldConfig: InvoiceFieldConfig): InvoiceItemIn
     lengthUnit: defaultUnitFor(fieldConfig, 'lengthUnit'),
     timeUnit: defaultUnitFor(fieldConfig, 'timeUnit'),
     discountPercent: has(fieldConfig, 'discount') ? 0 : null,
-    taxPercent: null,
+    taxPercent: has(fieldConfig, 'tax') ? defaultTaxRate : null,
   };
 }
 

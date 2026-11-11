@@ -1,29 +1,12 @@
 import { serializeCacheRecord } from '@/domain/subscription/cacheCodec';
+import { OFFLINE_GRACE_MS } from '@/domain/subscription/offlinePolicy';
 import { EMPTY_CACHE_RECORD } from '@/domain/subscription/types';
-import { VERIFICATION_MAX_AGE_MS, evaluateVerification } from '@/domain/subscription/verificationPolicy';
-
 import { InvoiceUsageTracker } from '../InvoiceUsageTracker';
 import { DAY, activeInfo, lapsedInfo, makeHarness } from '../testFixtures';
 
 const HOUR = 3_600_000;
 
-function gate(h: ReturnType<typeof makeHarness>) {
-  const { verification, clockHighWaterMs } = h.service.getSnapshot();
-  return evaluateVerification({ ...verification, clockHighWaterMs, now: h.clock.now });
-}
-
-describe('SubscriptionService — 24-hour verification', () => {
-  it('records the first launch once, as the start of the first window', async () => {
-    const h = makeHarness();
-    await h.service.loadCached();
-    const firstLaunch = h.clock.now;
-
-    h.clock.now += HOUR;
-    await h.restart().loadCached();
-
-    expect((await h.cache.read()).firstLaunchAt).toBe(firstLaunch);
-  });
-
+describe('SubscriptionService — verification timestamp', () => {
   it('a fresh RevenueCat answer stamps lastVerifiedAt with RevenueCat’s own time', async () => {
     const h = makeHarness();
     h.adapter.setCustomerInfo(activeInfo('pro', h.clock.now, { requestDate: h.clock.now - 1000 }));
@@ -31,7 +14,7 @@ describe('SubscriptionService — 24-hour verification', () => {
     await h.service.refresh('startup');
 
     expect((await h.cache.read()).lastVerifiedAt).toBe(h.clock.now - 1000);
-    expect(h.service.getSnapshot().verification).toMatchObject({ enforced: true, lastVerifiedAt: h.clock.now - 1000 });
+    expect(h.service.getSnapshot().verification).toEqual({ lastVerifiedAt: h.clock.now - 1000 });
   });
 
   it('the SDK’s cached answer (old request date) does not count as a verification', async () => {
@@ -60,93 +43,107 @@ describe('SubscriptionService — 24-hour verification', () => {
     expect((await h.cache.read()).lastVerifiedAt).toBe(verifiedAt);
   });
 
-  it('requires verification after 24 hours offline, keeps the cached plan (not expired), and lifts on reconnect', async () => {
+  it('no longer writes firstLaunchAt, but preserves a value already stored', async () => {
+    const fresh = makeHarness();
+    await fresh.service.loadCached();
+    expect((await fresh.cache.read()).firstLaunchAt).toBeNull();
+
+    const existing = makeHarness();
+    await existing.cache.update((current) => ({ ...current, firstLaunchAt: 1234 }));
+    existing.adapter.setCustomerInfo(activeInfo('pro', existing.clock.now));
+    await existing.service.refresh();
+    expect((await existing.cache.read()).firstLaunchAt).toBe(1234);
+  });
+});
+
+describe('offline access has no time-based lockout', () => {
+  it('a Free user offline for a year stays on Free with Free limits', async () => {
     const h = makeHarness();
     await h.service.loadCached();
+    await h.service.refresh();
+    h.connectivity.setOnline(false);
+    h.clock.now += 365 * DAY;
+    await h.service.refresh();
+
+    expect(h.service.getSnapshot().plan).toBe('free');
+  });
+
+  it('a Free user who never reached RevenueCat stays on Free', async () => {
+    const h = makeHarness();
+    h.connectivity.setOnline(false);
+    await h.service.loadCached();
+    h.clock.now += 30 * DAY;
+    await h.service.refresh();
+
+    expect(h.service.getSnapshot()).toMatchObject({ plan: 'free' });
+  });
+
+  it('a paid plan keeps working offline well past 24 hours', async () => {
+    const h = makeHarness();
     h.adapter.setCustomerInfo(activeInfo('business', h.clock.now));
     await h.service.refresh();
 
     h.connectivity.setOnline(false);
-    h.clock.now += VERIFICATION_MAX_AGE_MS - HOUR;
+    h.clock.now += 2 * DAY;
     await h.service.refresh();
-    expect(gate(h).required).toBe(false);
+
+    expect(h.service.getSnapshot()).toMatchObject({ plan: 'business', status: 'OFFLINE' });
+  });
+
+  it('a paid plan keeps working until the 3-day boundary, then uses Free limits', async () => {
+    const h = makeHarness();
+    h.adapter.setCustomerInfo(activeInfo('business', h.clock.now));
+    await h.service.refresh();
+    h.connectivity.setOnline(false);
+
+    h.clock.now += OFFLINE_GRACE_MS - HOUR;
+    await h.service.refresh();
+    expect(h.service.getSnapshot()).toMatchObject({ plan: 'business', trust: 'cached' });
 
     h.clock.now += 2 * HOUR;
     await h.service.refresh();
-    expect(gate(h)).toMatchObject({ required: true, reason: 'expired_window' });
-    expect(h.service.getSnapshot()).toMatchObject({ plan: 'business', status: 'OFFLINE' });
+    expect(h.service.getSnapshot()).toMatchObject({ plan: 'free', trust: 'stale' });
+  });
+
+  it('a successful sync restores the paid plan straight after the grace ran out', async () => {
+    const h = makeHarness();
+    h.adapter.setCustomerInfo(activeInfo('business', h.clock.now));
+    await h.service.refresh();
+    h.connectivity.setOnline(false);
+    h.clock.now += 5 * DAY;
+    await h.service.refresh();
+    expect(h.service.getSnapshot().plan).toBe('free');
 
     h.adapter.setCustomerInfo(activeInfo('business', h.clock.now));
     h.connectivity.setOnline(true); // the reconnect listener refreshes
     await new Promise<void>((resolve) => setImmediate(() => resolve()));
     await h.service.refresh();
-    expect(gate(h).required).toBe(false);
+
+    expect(h.service.getSnapshot()).toMatchObject({ plan: 'business', trust: 'verified' });
   });
 
-  it('is not enforced when RevenueCat is not configured in this build', async () => {
+  it('rolling the device clock back cannot extend the grace', async () => {
     const h = makeHarness();
-    h.adapter.available = false;
-    await h.service.loadCached();
-    h.clock.now += 10 * DAY;
-    await h.service.refresh();
-    expect(gate(h).required).toBe(false);
-  });
-});
-
-describe('SubscriptionService — no verification requirement on Free', () => {
-  it('a Free user offline for 30 days is never required to verify', async () => {
-    const h = makeHarness();
-    await h.service.loadCached();
+    h.adapter.setCustomerInfo(activeInfo('business', h.clock.now));
     await h.service.refresh();
     h.connectivity.setOnline(false);
-    h.clock.now += 30 * DAY;
+    h.clock.now += 4 * DAY;
     await h.service.refresh();
 
-    expect(h.service.getSnapshot().verification.enforced).toBe(false);
-    expect(gate(h).required).toBe(false);
+    h.clock.now -= 3 * DAY;
+    const restarted = h.restart();
+    await restarted.loadCached();
+    expect(restarted.getSnapshot().plan).toBe('free');
   });
 
-  it('a Free user who never reached RevenueCat is not locked after 24 hours', async () => {
-    const h = makeHarness();
-    h.connectivity.setOnline(false);
-    await h.service.loadCached();
-    h.clock.now += 2 * DAY;
-    await h.service.refresh();
-    expect(gate(h).required).toBe(false);
-  });
-
-  it('a device clock moved backwards does not lock a Free user', async () => {
-    const h = makeHarness();
-    await h.service.refresh();
-    h.clock.now += 3 * HOUR;
-    await h.service.touchClock();
-    h.clock.now -= 2 * DAY;
-    await h.service.loadCached();
-    expect(gate(h).required).toBe(false);
-  });
-
-  it('a subscription RevenueCat reports as lapsed counts as Free', async () => {
+  it('a fresh answer saying the subscription lapsed takes effect immediately online', async () => {
     const h = makeHarness();
     h.adapter.setCustomerInfo(activeInfo('pro', h.clock.now));
     await h.service.refresh();
     h.adapter.setCustomerInfo(lapsedInfo('pro', h.clock.now));
     await h.service.refresh();
 
-    h.connectivity.setOnline(false);
-    h.clock.now += 10 * DAY;
-    await h.service.refresh();
-    expect(gate(h).required).toBe(false);
-  });
-
-  it('a paid plan past the 3-day offline grace still has to verify', async () => {
-    const h = makeHarness();
-    h.adapter.setCustomerInfo(activeInfo('pro', h.clock.now));
-    await h.service.refresh();
-
-    h.connectivity.setOnline(false);
-    h.clock.now += 4 * DAY;
-    await h.service.refresh();
-    expect(gate(h)).toMatchObject({ required: true, reason: 'expired_window' });
+    expect(h.service.getSnapshot().plan).toBe('free');
   });
 });
 

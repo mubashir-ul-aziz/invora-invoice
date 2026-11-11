@@ -1,6 +1,8 @@
 import type { FieldKey } from '@/domain/invoiceType/fieldCatalog';
 import type { InvoiceTypeId } from '@/domain/invoiceType/invoiceTypeRegistry';
 
+import type { InvoiceBusinessSnapshot, InvoiceCustomerSnapshot } from './partySnapshot';
+
 /**
  * How one line is priced — chosen per line, independent of the invoice's
  * (single) Pricing Method:
@@ -165,6 +167,12 @@ export interface Invoice {
    * predate it); display code falls back to the business currency then.
    */
   currency?: string | null;
+  /** Seller details frozen at creation (see `partySnapshot.ts`). Null until backfilled, or when no business existed yet; the PDF then uses the current profile. */
+  businessSnapshot?: InvoiceBusinessSnapshot | null;
+  /** Buyer details frozen at creation. Null until backfilled; the PDF then uses the current customer record. */
+  customerSnapshot?: InvoiceCustomerSnapshot | null;
+  /** The custom-field selection frozen at creation. Only set on `custom` invoices. */
+  customFieldKeys?: FieldKey[] | null;
   items: InvoiceItemSnapshot[];
   createdAt: string;
   updatedAt: string;
@@ -187,6 +195,11 @@ export interface InvoiceInput {
   terms: string | null;
   /** Omitted by the Create Invoice flow — `invoiceStore.create()` fills it in from the business's current currency. */
   currency?: string | null;
+  /** Filled in by `invoiceStore.create()`. */
+  businessSnapshot?: InvoiceBusinessSnapshot | null;
+  customerSnapshot?: InvoiceCustomerSnapshot | null;
+  /** Filled in by `invoiceStore.create()`. */
+  customFieldKeys?: FieldKey[] | null;
   items: InvoiceItemInput[];
 }
 

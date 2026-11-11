@@ -13,6 +13,12 @@ import {
   type InvoiceUpdateInput,
   normalizePriceMode,
 } from '@/domain/invoice/types';
+import {
+  parseBusinessSnapshot,
+  parseCustomerSnapshot,
+  parseFrozenFieldKeys,
+  serializeSnapshot,
+} from '@/domain/invoice/partySnapshot';
 import { normalizeLegacyInvoiceTypeId, type InvoiceTypeId } from '@/domain/invoiceType/invoiceTypeRegistry';
 import { generateLocalId } from '@/lib/id';
 
@@ -66,6 +72,9 @@ function toInvoice(row: typeof invoice.$inferSelect, lines: InvoiceItemSnapshot[
     notes: row.notes,
     terms: row.terms,
     currency: row.currency,
+    businessSnapshot: parseBusinessSnapshot(row.businessSnapshot),
+    customerSnapshot: parseCustomerSnapshot(row.customerSnapshot),
+    customFieldKeys: parseFrozenFieldKeys(row.customFieldKeys),
     items: lines,
     createdAt: new Date(row.createdAt).toISOString(),
     updatedAt: new Date(row.updatedAt).toISOString(),
@@ -156,6 +165,9 @@ export class SqliteInvoiceRepository implements InvoiceRepository {
           notes: input.notes,
           terms: input.terms,
           currency: input.currency ?? null,
+          businessSnapshot: serializeSnapshot(input.businessSnapshot),
+          customerSnapshot: serializeSnapshot(input.customerSnapshot),
+          customFieldKeys: input.customFieldKeys ? JSON.stringify(input.customFieldKeys) : null,
           createdAt: now,
           updatedAt: now,
         })

@@ -13,6 +13,7 @@ import {
   SUBSCRIPTION_STATE_COLUMN_UPGRADES,
   schema,
 } from './schema';
+import { backfillInvoiceSnapshots } from './invoiceSnapshotBackfill';
 
 const DATABASE_NAME = 'metriqo.db';
 
@@ -50,6 +51,8 @@ export function getDatabase(): Promise<void> {
       await ensureCustomerColumns(sqliteConnection);
       await ensureSubscriptionStateColumns(sqliteConnection);
       await ensureBackupLogColumns(sqliteConnection);
+      // Must never stop the app opening. It only fills empty columns, so a failure just retries next launch.
+      await backfillInvoiceSnapshots(sqliteConnection).catch(() => undefined);
       drizzleDb = drizzle(sqliteConnection, { schema });
     })();
   }

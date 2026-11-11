@@ -6,7 +6,6 @@ import { InMemoryCustomerRepository } from '@/data/customer/InMemoryCustomerRepo
 import { InMemoryInvoiceRepository } from '@/data/invoice/InMemoryInvoiceRepository';
 import { InMemoryPaymentRepository } from '@/data/payment/InMemoryPaymentRepository';
 import { FakePdfService } from '@/data/pdf/FakePdfService';
-import type { InvoiceShareLinkService } from '@/data/shareLink/InvoiceShareLinkService';
 import { EMPTY_INVOICE_ITEM_INPUT, type InvoiceInput } from '@/domain/invoice/types';
 import { createPdfStore } from '@/state/pdfStore';
 
@@ -54,7 +53,6 @@ async function setUp(overrides: Partial<InvoiceInput> = {}) {
     nextInvoiceNumber: 2,
   });
   const pdfService = new FakePdfService();
-  const shareLinkService: InvoiceShareLinkService = { getShareLink: () => 'metriqo://invoice/1' };
   mockPdfStore = createPdfStore({
     invoiceRepository: invoices,
     customerRepository: new InMemoryCustomerRepository([
@@ -63,10 +61,7 @@ async function setUp(overrides: Partial<InvoiceInput> = {}) {
     businessRepository,
     paymentRepository: new InMemoryPaymentRepository(),
     pdfService,
-    invoiceShareLinkService: shareLinkService,
     resolveLogo: async () => null,
-    shareText: jest.fn(async () => {}),
-    openWhatsAppUrl: jest.fn(async () => {}),
   });
   return { invoiceId: created.id, pdfService };
 }
@@ -117,6 +112,17 @@ describe('InvoicePdfPreviewScreen', () => {
 
     fireEvent.press(view.getByTestId('pdf-action-preview'));
     await waitFor(() => expect(pdfService.previewedUris).toHaveLength(1));
+  });
+
+  it('WhatsApp sends the PDF file through the share sheet, and no invoice link is offered', async () => {
+    const { invoiceId, pdfService } = await setUp();
+    const view = await renderScreen(invoiceId);
+    await waitFor(() => expect(view.getByTestId('pdf-preview-screen')).toBeTruthy());
+
+    expect(view.queryByTestId('pdf-action-link')).toBeNull();
+    expect(view.queryByText(/portal/i)).toBeNull();
+    await fireEvent.press(view.getByTestId('pdf-action-whatsapp'));
+    await waitFor(() => expect(pdfService.sharedPdfCalls).toHaveLength(1));
   });
 
   it('"Share PDF" opens the native share sheet for the generated file', async () => {

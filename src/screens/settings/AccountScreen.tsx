@@ -95,8 +95,8 @@ export function AccountScreen({ navigation }: Props) {
           </View>
         </View>
         <Text style={styles.body}>
-          Your plan sets how many invoices you can create each month and whether you can open older invoices and customer
-          history. Your data always stays saved on this device. Cloud backup storage is a separate, optional add-on.
+          Your plan sets how many invoices you can create each month. Your invoices, payments and customer history are
+          always available on this device. Cloud backup storage is a separate, optional add-on.
         </Text>
         <ActionButton
           label="Plans & subscription"

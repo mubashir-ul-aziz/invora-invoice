@@ -1,5 +1,6 @@
 import type { FieldKey } from '@/domain/invoiceType/fieldCatalog';
 import type { InvoiceFieldConfig } from '@/domain/invoiceType/types';
+import { todayLocalIso } from '@/domain/shared/localDate';
 
 import type { InvoiceDetailsFormOutput, InvoiceLineFormOutput } from './validation';
 import { EMPTY_INVOICE_ITEM_INPUT, type Invoice, type InvoiceItemInput } from './types';
@@ -72,7 +73,7 @@ export function formValuesToInvoiceLineInput(
 
 /** Today as a local `YYYY-MM-DD` string — the default issue date for a new invoice. */
 export function todayIsoDate(): string {
-  return new Date().toISOString().slice(0, 10);
+  return todayLocalIso();
 }
 
 /** Adds `days` to an ISO calendar date — used to prefill a new invoice's due date from the business's default payment terms (Phase 2). */

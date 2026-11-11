@@ -1,3 +1,4 @@
+import { todayLocalIso } from '@/domain/shared/localDate';
 import type { InvoiceStatus } from './types';
 
 export interface InvoiceStatusInput {
@@ -19,7 +20,7 @@ export interface InvoiceStatusInput {
  * overdue is the more actionable state to surface.
  */
 export function computeInvoiceStatus(input: InvoiceStatusInput): InvoiceStatus {
-  const today = input.today ?? new Date().toISOString().slice(0, 10);
+  const today = input.today ?? todayLocalIso();
   const amountPaid = Math.max(0, input.amountPaid);
 
   if (input.grandTotal > 0 && amountPaid >= input.grandTotal) {

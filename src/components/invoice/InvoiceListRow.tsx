@@ -6,6 +6,7 @@ import { InvoiceStatusBadge, STATUS_BACKGROUND, STATUS_TEXT } from '@/components
 import { useInvoiceFormatMoney } from '@/state/currencyContext';
 import type { InvoiceWithStatus } from '@/state/invoiceStore';
 import { colors } from '@/theme/colors';
+import { todayLocalIso } from '@/domain/shared/localDate';
 
 interface Props {
   entry: InvoiceWithStatus;
@@ -104,8 +105,7 @@ function formatDetailDate(entry: InvoiceWithStatus): string {
   if (!invoice.dueDate) {
     return 'No due date';
   }
-  const today = new Date().toISOString().slice(0, 10);
-  if (invoice.dueDate === today) {
+  if (invoice.dueDate === todayLocalIso()) {
     return 'Due Today';
   }
   return `Due ${formatShortDate(invoice.dueDate)}`;

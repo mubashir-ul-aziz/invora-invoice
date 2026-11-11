@@ -21,6 +21,7 @@ import { resolveInvoiceFieldConfig } from '@/domain/invoiceType/types';
 import type { RootStackParamList } from '@/navigation/types';
 import { InvoiceCurrencyProvider } from '@/state/currencyContext';
 import { useInvoiceDraftStore } from '@/state/invoiceDraftStore';
+import { useInvoiceSettingsStore } from '@/state/invoiceSettingsStore';
 import { useInvoiceTypeStore } from '@/state/invoiceTypeStore';
 import { toast } from '@/state/toastStore';
 import { colors } from '@/theme/colors';
@@ -50,9 +51,11 @@ type Props = NativeStackScreenProps<RootStackParamList, 'CreateInvoiceItems'>;
 export function CreateInvoiceItemsScreen({ navigation }: Props) {
   const draft = useInvoiceDraftStore();
   const { selection, load: loadInvoiceType } = useInvoiceTypeStore();
+  const { settings: invoiceSettings, load: loadInvoiceSettings } = useInvoiceSettingsStore();
 
   useEffect(() => {
     loadInvoiceType();
+    loadInvoiceSettings();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -127,7 +130,7 @@ export function CreateInvoiceItemsScreen({ navigation }: Props) {
     navigation.navigate('ItemList', {
       requiredPricingMethodId: draft.invoiceTypeId,
       onSelectItem: (item) => {
-        draft.addLine(invoiceLineFromItem(item, fieldConfig));
+        draft.addLine(invoiceLineFromItem(item, fieldConfig, invoiceSettings?.defaultTaxRate ?? null));
         toast.success(`"${item.name}" added to invoice`);
       },
     });

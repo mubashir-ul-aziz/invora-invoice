@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { STATUS_BACKGROUND, STATUS_TEXT } from '@/components/invoice/InvoiceStatusBadge';
 import type { DashboardRecentInvoice } from '@/domain/dashboard/types';
+import { todayLocalIso } from '@/domain/shared/localDate';
 import { useInvoiceFormatMoney } from '@/state/currencyContext';
 import { colors } from '@/theme/colors';
 
@@ -92,14 +93,10 @@ function describeDate(entry: DashboardRecentInvoice): { text: string; danger?: b
     return { text: `Due ${formatShortDate(entry.dueDate)}`, danger: true };
   }
   if ((entry.status === 'unpaid' || entry.status === 'partial') && entry.dueDate) {
-    const isToday = entry.dueDate === todayIso();
+    const isToday = entry.dueDate === todayLocalIso();
     return { text: isToday ? 'Due Today' : `Due ${formatShortDate(entry.dueDate)}` };
   }
   return { text: `Issued ${formatShortDate(entry.issueDate)}` };
-}
-
-function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
 }
 
 function formatShortDate(isoDate: string): string {

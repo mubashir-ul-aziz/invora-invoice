@@ -21,6 +21,7 @@ import { resolveInvoiceFieldConfig } from '@/domain/invoiceType/types';
 import type { RootStackParamList } from '@/navigation/types';
 import { InvoiceCurrencyProvider } from '@/state/currencyContext';
 import { useInvoiceDraftStore } from '@/state/invoiceDraftStore';
+import { useInvoiceSettingsStore } from '@/state/invoiceSettingsStore';
 import { useInvoiceTypeStore } from '@/state/invoiceTypeStore';
 import { toast } from '@/state/toastStore';
 import { colors } from '@/theme/colors';
@@ -48,15 +49,22 @@ export function EditInvoiceLineScreen({ navigation, route }: Props) {
   const { lineIndex } = route.params;
   const draft = useInvoiceDraftStore();
   const { selection, load: loadInvoiceType } = useInvoiceTypeStore();
+  const { settings: invoiceSettings, status: settingsStatus, load: loadInvoiceSettings } = useInvoiceSettingsStore();
 
   useEffect(() => {
     loadInvoiceType();
+    loadInvoiceSettings();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const canEditPricingMethod = lineIndex == null && draft.items.length === 0;
   const [pricingMethodId, setPricingMethodId] = useState<InvoiceTypeId>(draft.invoiceTypeId);
   const effectivePricingMethodId = canEditPricingMethod ? pricingMethodId : draft.invoiceTypeId;
+
+  // The form reads its defaults once on mount, so a new line has to wait for the default tax rate.
+  if (settingsStatus === 'idle' || (settingsStatus === 'loading' && !invoiceSettings)) {
+    return <View style={styles.loading} testID="invoice-line-loading" />;
+  }
 
   return (
     <InvoiceCurrencyProvider currency={draft.currency}>
@@ -68,6 +76,7 @@ export function EditInvoiceLineScreen({ navigation, route }: Props) {
         canEditPricingMethod={canEditPricingMethod}
         onChangePricingMethod={setPricingMethodId}
         customFieldKeys={selection?.customFieldKeys ?? []}
+        defaultTaxRate={invoiceSettings?.defaultTaxRate ?? null}
       />
     </InvoiceCurrencyProvider>
   );
@@ -80,6 +89,7 @@ function InvoiceLineFormInner({
   canEditPricingMethod,
   onChangePricingMethod,
   customFieldKeys,
+  defaultTaxRate,
 }: {
   navigation: Props['navigation'];
   lineIndex: number | null;
@@ -87,6 +97,7 @@ function InvoiceLineFormInner({
   canEditPricingMethod: boolean;
   onChangePricingMethod: (invoiceTypeId: InvoiceTypeId) => void;
   customFieldKeys: FieldKey[];
+  defaultTaxRate: number | null;
 }) {
   const draft = useInvoiceDraftStore();
   const fieldConfig = resolveInvoiceFieldConfig({ invoiceTypeId: pricingMethodId, customFieldKeys });
@@ -100,7 +111,7 @@ function InvoiceLineFormInner({
     formState: { errors, isSubmitting },
   } = useForm<InvoiceLineFormValues, unknown, InvoiceLineFormOutput>({
     resolver: zodResolver(invoiceLineFormSchemaForPricingMethod(pricingMethodId)),
-    defaultValues: invoiceLineToFormDefaults(existingLine ?? blankInvoiceLine(fieldConfig)),
+    defaultValues: invoiceLineToFormDefaults(existingLine ?? blankInvoiceLine(fieldConfig, defaultTaxRate)),
   });
 
   const onSubmit = handleSubmit((values) => {
@@ -191,6 +202,7 @@ function InvoiceLineFormInner({
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
+  loading: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16, gap: 14, paddingBottom: 40 },
 
   sheetHeader: { alignItems: 'center', gap: 10, paddingBottom: 2 },

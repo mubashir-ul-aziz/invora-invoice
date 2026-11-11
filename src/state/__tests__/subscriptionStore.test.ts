@@ -183,7 +183,7 @@ describe('subscriptionStore', () => {
     const decision = await s.store.getState().checkCanCreateInvoice();
 
     expect(decision.allowed).toBe(true);
-    expect(s.store.getState().usage).toMatchObject({ used: 0, limit: 8, remaining: 8 });
+    expect(s.store.getState().usage).toMatchObject({ used: 0, limit: 5, remaining: 5 });
   });
 
   it('refreshes the usage meter whenever an invoice is recorded as created', async () => {

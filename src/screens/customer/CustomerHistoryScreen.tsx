@@ -9,6 +9,7 @@ import { STATUS_BACKGROUND, STATUS_TEXT } from '@/components/invoice/InvoiceStat
 import type { Customer, CustomerActivityEntry, CustomerActivityType, CustomerBalanceSummary } from '@/domain/customer/types';
 import { INVOICE_STATUS_LABELS } from '@/domain/invoice/status';
 import type { InvoiceStatus } from '@/domain/invoice/types';
+import { parseDateOrTimestamp } from '@/domain/shared/localDate';
 import type { RootStackParamList } from '@/navigation/types';
 import { useCustomerActivityStore } from '@/state/customerActivityStore';
 import { useCustomerStore } from '@/state/customerStore';
@@ -48,7 +49,7 @@ interface MonthSection {
 function groupByMonth(entries: CustomerActivityEntry[]): MonthSection[] {
   const sections: MonthSection[] = [];
   for (const entry of entries) {
-    const date = new Date(entry.date);
+    const date = parseDateOrTimestamp(entry.date);
     const valid = !Number.isNaN(date.getTime());
     const key = valid ? `${date.getFullYear()}-${date.getMonth()}` : 'unknown';
     const label = valid
@@ -65,7 +66,7 @@ function groupByMonth(entries: CustomerActivityEntry[]): MonthSection[] {
 }
 
 function formatShortDate(iso: string): string {
-  const date = new Date(iso);
+  const date = parseDateOrTimestamp(iso);
   return Number.isNaN(date.getTime())
     ? iso
     : date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });

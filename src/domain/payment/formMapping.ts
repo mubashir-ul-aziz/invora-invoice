@@ -1,9 +1,10 @@
+import { todayLocalIso } from '@/domain/shared/localDate';
 import type { PaymentFormOutput } from './validation';
 import type { Payment, PaymentUpdateInput } from './types';
 
 /** Today as a local `YYYY-MM-DD` string — the default payment date for a new payment. Mirrors `domain/invoice/formMapping.ts`'s `todayIsoDate`. */
 export function todayIsoDate(): string {
-  return new Date().toISOString().slice(0, 10);
+  return todayLocalIso();
 }
 
 /**

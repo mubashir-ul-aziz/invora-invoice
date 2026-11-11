@@ -18,6 +18,7 @@ import { getInvoiceTypeDefinition } from '@/domain/invoiceType/invoiceTypeRegist
 import { summarizeInvoicePayments, type InvoicePaymentSummary } from '@/domain/payment/calculations';
 import type { Payment } from '@/domain/payment/types';
 import { formatTimestamp } from '@/domain/shared/formatting';
+import { todayLocalIso } from '@/domain/shared/localDate';
 import { openEmail, openGoogleMaps, openPhone, openWebsite } from '@/lib/linking';
 import type { RootStackParamList } from '@/navigation/types';
 import { InvoiceCurrencyProvider, useCurrencyCode } from '@/state/currencyContext';
@@ -524,7 +525,7 @@ function describeAging(dueDate: string | null, status: InvoiceWithStatus['status
   if (!dueDate) {
     return 'No due date';
   }
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayLocalIso();
   const msPerDay = 24 * 60 * 60 * 1000;
   const diffDays = Math.round((new Date(`${today}T00:00:00`).getTime() - new Date(`${dueDate}T00:00:00`).getTime()) / msPerDay);
   if (diffDays > 0) {

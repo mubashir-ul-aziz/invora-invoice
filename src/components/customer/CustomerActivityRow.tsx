@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { CustomerActivityEntry } from '@/domain/customer/types';
+import { parseDateOrTimestamp } from '@/domain/shared/localDate';
 import { useFormatMoney } from '@/state/currencyContext';
 import { colors } from '@/theme/colors';
 
@@ -37,7 +38,7 @@ export function CustomerActivityRow({ entry, testID }: Props) {
 }
 
 function formatDate(iso: string): string {
-  const date = new Date(iso);
+  const date = parseDateOrTimestamp(iso);
   return Number.isNaN(date.getTime()) ? iso : date.toLocaleDateString();
 }
 

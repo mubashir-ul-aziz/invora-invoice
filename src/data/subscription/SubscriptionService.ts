@@ -322,12 +322,7 @@ export class SubscriptionService {
       clockHighWaterMs: record.clockHighWaterMs,
       managementUrl: this.managementUrl,
       activeStore: this.activeStore,
-      verification: {
-        // Only an active paid subscription needs re-verifying; Free stays fully usable offline with no time limit.
-        enforced: this.adapter.isAvailable() && subscription.isActive && isPaidPlan(subscription.plan),
-        lastVerifiedAt: record.lastVerifiedAt,
-        firstLaunchAt: record.firstLaunchAt,
-      },
+      verification: { lastVerifiedAt: record.lastVerifiedAt },
     };
     this.listeners.forEach((listener) => listener(this.snapshot));
     return this.snapshot;
@@ -335,19 +330,11 @@ export class SubscriptionService {
 
   /**
    * Cold start: publishes whatever the cache holds (or Free) immediately,
-   * before any network call. The first time ever, also records
-   * `firstLaunchAt` — the start of the first 24-hour verification window.
+   * before any network call.
    */
   async loadCached(): Promise<SubscriptionSnapshot> {
     this.verified = false;
-    let record = await this.cache.read();
-    if (record.firstLaunchAt === null) {
-      const now = this.now();
-      record = await this.cache.update((current) =>
-        current.firstLaunchAt === null ? { ...current, firstLaunchAt: now } : current,
-      );
-    }
-    return this.publish(record);
+    return this.publish(await this.cache.read());
   }
 
   /**
@@ -444,7 +431,7 @@ export class SubscriptionService {
       clockHighWaterMs: fresh ? serverNow : Math.max(current.clockHighWaterMs, now),
       usage: current.usage,
       revenueCatUserId: identity === undefined ? current.revenueCatUserId : identity,
-      // Only a fresh answer counts as a verification (24-hour policy); the SDK's cached answer never does.
+      // Only a fresh answer counts as a verification; the SDK's cached answer never does.
       lastVerifiedAt: fresh ? serverNow : current.lastVerifiedAt,
       firstLaunchAt: current.firstLaunchAt,
     }));

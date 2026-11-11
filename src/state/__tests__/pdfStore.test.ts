@@ -3,7 +3,6 @@ import { InMemoryCustomerRepository } from '@/data/customer/InMemoryCustomerRepo
 import { InMemoryInvoiceRepository } from '@/data/invoice/InMemoryInvoiceRepository';
 import { InMemoryPaymentRepository } from '@/data/payment/InMemoryPaymentRepository';
 import { FakePdfService } from '@/data/pdf/FakePdfService';
-import type { InvoiceShareLinkService } from '@/data/shareLink/InvoiceShareLinkService';
 import type { Customer } from '@/domain/customer/types';
 import type { Invoice } from '@/domain/invoice/types';
 import type { Payment } from '@/domain/payment/types';
@@ -75,13 +74,8 @@ async function seedBusinessRepository(): Promise<InMemoryBusinessRepository> {
   return repo;
 }
 
-async function buildStore(options: { payments?: Payment[]; shareLink?: string } = {}) {
+async function buildStore(options: { payments?: Payment[] } = {}) {
   const pdfService = new FakePdfService();
-  const shareLinkService: InvoiceShareLinkService = {
-    getShareLink: jest.fn(() => options.shareLink ?? 'metriqo://invoice/inv_1'),
-  };
-  const shareText = jest.fn(async (_message: string) => {});
-  const openWhatsAppUrl = jest.fn(async (_url: string) => {});
 
   const store = createPdfStore({
     invoiceRepository: new InMemoryInvoiceRepository([invoice]),
@@ -89,13 +83,10 @@ async function buildStore(options: { payments?: Payment[]; shareLink?: string } 
     businessRepository: await seedBusinessRepository(),
     paymentRepository: new InMemoryPaymentRepository(options.payments ?? []),
     pdfService,
-    invoiceShareLinkService: shareLinkService,
     resolveLogo: async () => null,
-    shareText,
-    openWhatsAppUrl,
   });
 
-  return { store, pdfService, shareLinkService, shareText, openWhatsAppUrl };
+  return { store, pdfService };
 }
 
 describe('pdfStore', () => {
@@ -157,21 +148,11 @@ describe('pdfStore', () => {
     expect(pdfService.emailCalls[0].options.subject).toContain('INV-1');
   });
 
-  it('shareViaWhatsApp opens a wa.me link addressed to the customer\'s own number with a summary message', async () => {
-    const { store, openWhatsAppUrl } = await buildStore();
-    await store.getState().loadForInvoice('inv_1');
-    await store.getState().shareViaWhatsApp();
-    expect(openWhatsAppUrl).toHaveBeenCalledTimes(1);
-    const [url] = openWhatsAppUrl.mock.calls[0];
-    expect(url).toContain('https://wa.me/15550100');
-    expect(decodeURIComponent(url)).toContain('INV-1');
-  });
-
-  it('shareLink shares the invoice share link as plain text', async () => {
-    const { store, shareText, shareLinkService } = await buildStore();
-    await store.getState().loadForInvoice('inv_1');
-    await store.getState().shareLink();
-    expect(shareLinkService.getShareLink).toHaveBeenCalledWith(invoice);
-    expect(shareText).toHaveBeenCalledWith('metriqo://invoice/inv_1');
+  it('exposes no invoice share-link actions, because a link can never open for a customer', async () => {
+    const { store } = await buildStore();
+    const actions = Object.keys(store.getState());
+    expect(actions).not.toEqual(expect.arrayContaining(['shareLink']));
+    expect(actions).not.toEqual(expect.arrayContaining(['getShareLink']));
+    expect(actions).not.toEqual(expect.arrayContaining(['shareViaWhatsApp']));
   });
 });

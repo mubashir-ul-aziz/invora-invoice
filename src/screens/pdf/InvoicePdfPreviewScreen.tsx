@@ -38,13 +38,13 @@ type Props = NativeStackScreenProps<RootStackParamList, 'InvoicePdfPreview'>;
  * Restyled to match the Stitch "PDF Preview & Sharing" design: a header
  * context strip (status pill, customer, total), a template grid reusing
  * `TemplatePreview`'s real per-template swatch (from the Invoice Templates
- * screen), a "Quick Dispatch" grid for WhatsApp/Email/Link, and a sticky
- * bottom Preview/Share bar. The Email tile only appears when an email app is
+ * screen), a "Quick Dispatch" grid for WhatsApp/Email, and a sticky bottom
+ * Preview/Share bar. The Email tile only appears when an email app is
  * available on the device.
  *
- * "Copy Link" is relabeled "Share Link" and wired to the real `shareLink()`
- * (native `Share.share`, not a clipboard copy — this app doesn't use
- * `expo-clipboard`) rather than faking a "copied to clipboard" toast.
+ * There are no invoice links: invoices live only on this device, so a link
+ * could never open for a customer. WhatsApp sends the PDF file through the
+ * same OS share sheet as Share PDF, because a WhatsApp URL can only carry text.
  */
 export function InvoicePdfPreviewScreen({ navigation, route }: Props) {
   const { invoiceId } = route.params;
@@ -57,8 +57,6 @@ export function InvoicePdfPreviewScreen({ navigation, route }: Props) {
     previewPdf,
     sharePdf,
     shareViaEmail,
-    shareViaWhatsApp,
-    shareLink,
     isEmailAvailable,
   } = usePdfStore();
   const [emailAvailable, setEmailAvailable] = useState(false);
@@ -293,32 +291,23 @@ export function InvoicePdfPreviewScreen({ navigation, route }: Props) {
             <DispatchTile
               icon="message-circle"
               label="WhatsApp"
-              caption={data.customer.phone ?? 'No phone on file'}
+              caption="Send the PDF"
               tone="tertiary"
               disabled={!!busyAction}
-              onPress={() => runAction('whatsapp', shareViaWhatsApp, 'WhatsApp could not be opened.')}
+              onPress={() => runAction('whatsapp', sharePdf, 'The PDF could not be shared.')}
               testID="pdf-action-whatsapp"
             />
             {emailAvailable && (
               <DispatchTile
                 icon="mail"
                 label="Email PDF"
-                caption={data.customer.email ?? 'Attach & send'}
+                caption={data.recipientEmail ?? 'Attach & send'}
                 tone="primary"
                 disabled={!!busyAction}
                 onPress={() => runAction('email', shareViaEmail, 'No email app is available on this device.')}
                 testID="pdf-action-email"
               />
             )}
-            <DispatchTile
-              icon="link"
-              label="Share Link"
-              caption="Client portal URL"
-              tone="secondary"
-              disabled={!!busyAction}
-              onPress={() => runAction('link', shareLink, 'The share link could not be shared.')}
-              testID="pdf-action-link"
-            />
           </View>
         </View>
       </ScrollView>
@@ -361,7 +350,7 @@ function DispatchTile({
   icon: keyof typeof Feather.glyphMap;
   label: string;
   caption: string;
-  tone: 'tertiary' | 'primary' | 'secondary';
+  tone: 'tertiary' | 'primary';
   disabled?: boolean;
   onPress: () => void;
   testID?: string;
@@ -391,10 +380,9 @@ function DispatchTile({
   );
 }
 
-const TONE_STYLES: Record<'tertiary' | 'primary' | 'secondary', { bg: string; fg: string }> = {
+const TONE_STYLES: Record<'tertiary' | 'primary', { bg: string; fg: string }> = {
   tertiary: { bg: '#DBFCEC', fg: '#006243' },
   primary: { bg: '#DCE9FF', fg: colors.primary },
-  secondary: { bg: '#DAE2FD', fg: '#3F465C' },
 };
 
 function SummaryRow({ label, value }: { label: string; value: string }) {

@@ -1,3 +1,4 @@
+import { parseDateOrTimestamp } from '@/domain/shared/localDate';
 /**
  * WhatsApp-style "Today / Yesterday / date" grouping, shared by the Customer
  * List and Invoice List screens (see `components/shared/DateSectionHeader`
@@ -10,7 +11,7 @@
 
 /** Calendar-day label for an ISO date/datetime string, relative to `now`. */
 export function dateSectionLabel(isoDateOrDateTime: string, now: Date = new Date()): string {
-  const date = new Date(isoDateOrDateTime);
+  const date = parseDateOrTimestamp(isoDateOrDateTime);
   if (Number.isNaN(date.getTime())) {
     return isoDateOrDateTime;
   }

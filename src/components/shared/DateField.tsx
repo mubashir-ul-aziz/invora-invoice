@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors } from '@/theme/colors';
+import { parseLocalIsoDate, toLocalIsoDate } from '@/domain/shared/localDate';
 
 interface Props {
   label: string;
@@ -28,23 +29,8 @@ interface Props {
   minimumDate?: Date | null;
 }
 
-/** Parses a `YYYY-MM-DD` string as a local calendar date (never shifts a day due to UTC conversion). Exported so callers can turn a stored ISO date into a `minimumDate`/`maximumDate` prop without duplicating this parsing. */
-export function parseIsoDateLocal(value: string): Date | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (!match) {
-    return null;
-  }
-  const [, year, month, day] = match;
-  return new Date(Number(year), Number(month) - 1, Number(day));
-}
-
-/** Inverse of `parseIsoDateLocal` — reads the date's local calendar fields, not UTC ones. */
-function toIsoDateLocal(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
+/** Exported so callers can turn a stored ISO date into a `minimumDate`/`maximumDate` prop. */
+export const parseIsoDateLocal = parseLocalIsoDate;
 
 function formatDisplayDate(value: string): string {
   const date = parseIsoDateLocal(value);
@@ -112,7 +98,7 @@ export function DateField({
             setOpen(false);
             onBlur?.();
             if (date) {
-              onChange(toIsoDateLocal(date));
+              onChange(toLocalIsoDate(date));
             }
           }}
           onDismiss={close}
@@ -130,7 +116,7 @@ export function DateField({
                 display="inline"
                 maximumDate={maximumDate ?? undefined}
                 minimumDate={minimumDate ?? undefined}
-                onValueChange={(_event, date) => onChange(toIsoDateLocal(date))}
+                onValueChange={(_event, date) => onChange(toLocalIsoDate(date))}
               />
               <Pressable
                 accessibilityRole="button"

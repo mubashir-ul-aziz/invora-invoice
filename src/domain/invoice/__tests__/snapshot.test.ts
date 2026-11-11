@@ -56,6 +56,36 @@ describe('invoiceLineFromItem', () => {
   });
 });
 
+describe('default tax rate', () => {
+  it('prefills a manual line with the business default', () => {
+    expect(blankInvoiceLine(GENERAL_CONFIG, 20).taxPercent).toBe(20);
+  });
+
+  it('leaves a manual line untaxed when no default is configured', () => {
+    expect(blankInvoiceLine(GENERAL_CONFIG).taxPercent).toBeNull();
+    expect(blankInvoiceLine(GENERAL_CONFIG, null).taxPercent).toBeNull();
+  });
+
+  it('honours a default of 0', () => {
+    expect(blankInvoiceLine(GENERAL_CONFIG, 0).taxPercent).toBe(0);
+  });
+
+  it('does not set tax on a field set without a Tax field', () => {
+    const noTax = resolveInvoiceFieldConfig({ invoiceTypeId: 'custom', customFieldKeys: ['itemName', 'unitPrice'] });
+    expect(blankInvoiceLine(noTax, 20).taxPercent).toBeNull();
+    expect(invoiceLineFromItem({ ...ITEM, taxRate: null }, noTax, 20).taxPercent).toBeNull();
+  });
+
+  it('uses the default for a catalog item with no rate of its own', () => {
+    expect(invoiceLineFromItem({ ...ITEM, taxRate: null }, GENERAL_CONFIG, 20).taxPercent).toBe(20);
+  });
+
+  it('keeps a catalog item’s own rate, including an explicit 0', () => {
+    expect(invoiceLineFromItem({ ...ITEM, taxRate: 8 }, GENERAL_CONFIG, 20).taxPercent).toBe(8);
+    expect(invoiceLineFromItem({ ...ITEM, taxRate: 0 }, GENERAL_CONFIG, 20).taxPercent).toBe(0);
+  });
+});
+
 describe('blankInvoiceLine', () => {
   it('starts empty with no catalog item behind it', () => {
     const line = blankInvoiceLine(GENERAL_CONFIG);

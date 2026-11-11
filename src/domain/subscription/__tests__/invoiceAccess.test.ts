@@ -28,7 +28,7 @@ describe('invoice limits per plan', () => {
   const period = getUsagePeriod(new Date(2026, 8, 10).getTime());
 
   it.each([
-    ['free', 8],
+    ['free', 5],
     ['starter', 15],
     ['business', 40],
     ['pro', 100],
@@ -54,10 +54,10 @@ describe('invoice limits per plan', () => {
   });
 
   it('carries the count in a typed error for the upgrade flow', () => {
-    const error = new InvoiceLimitError(computeInvoiceUsage('free', 8, period));
+    const error = new InvoiceLimitError(computeInvoiceUsage('free', 5, period));
     expect(error).toBeInstanceOf(Error);
-    expect(error.usage.used).toBe(8);
-    expect(error.message).toContain('8 of 8');
+    expect(error.usage.used).toBe(5);
+    expect(error.message).toContain('5 of 5');
   });
 });
 

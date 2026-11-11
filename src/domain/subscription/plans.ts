@@ -57,7 +57,7 @@ function envLimit(value: string | undefined, fallback: number): number {
  * in `.env`; these must stay literal `process.env.EXPO_PUBLIC_…` reads so Expo inlines them.
  */
 export const PLAN_LIMITS: Readonly<Record<PlanId, number>> = {
-  free: envLimit(process.env.EXPO_PUBLIC_FREE_MONTHLY_INVOICE_LIMIT, 8),
+  free: envLimit(process.env.EXPO_PUBLIC_FREE_MONTHLY_INVOICE_LIMIT, 5),
   starter: envLimit(process.env.EXPO_PUBLIC_STARTER_MONTHLY_INVOICE_LIMIT, 15),
   business: envLimit(process.env.EXPO_PUBLIC_BUSINESS_MONTHLY_INVOICE_LIMIT, 40),
   pro: envLimit(process.env.EXPO_PUBLIC_PRO_MONTHLY_INVOICE_LIMIT, 100),

@@ -36,33 +36,37 @@ export interface BuildInvoicePdfDataArgs {
  * live `Item` catalog.
  */
 export function buildInvoicePdfData(args: BuildInvoicePdfDataArgs): InvoicePdfData {
-  const { invoice, business, customer } = args;
+  const { invoice, customer } = args;
+  // What the invoice was issued with. The live records only fill in for invoices with no snapshot yet.
+  const seller = invoice.businessSnapshot ?? args.business;
+  const buyer = invoice.customerSnapshot ?? customer;
 
   return {
     template: args.template,
     business: {
-      businessName: business?.businessName || 'Your Business',
-      address: business?.address ?? null,
-      phone: business?.phone ?? null,
-      email: business?.email ?? null,
-      website: business?.website ?? null,
-      taxId: business?.taxId ?? null,
+      businessName: seller?.businessName || 'Your Business',
+      address: seller?.address ?? null,
+      phone: seller?.phone ?? null,
+      email: seller?.email ?? null,
+      website: seller?.website ?? null,
+      taxId: seller?.taxId ?? null,
     },
     logoDataUri: args.logoDataUri,
     customer: {
-      name: customer?.name || invoice.customerName,
-      phone: customer?.phone ?? null,
-      email: customer?.email ?? null,
-      website: customer?.website ?? null,
-      address: customer?.address ?? null,
+      name: buyer?.name || invoice.customerName,
+      phone: buyer?.phone ?? null,
+      email: buyer?.email ?? null,
+      website: buyer?.website ?? null,
+      address: buyer?.address ?? null,
     },
+    recipientEmail: customer?.email ?? buyer?.email ?? null,
     invoiceNumber: invoice.invoiceNumber,
     issueDate: invoice.issueDate,
     dueDate: invoice.dueDate,
     notes: invoice.notes,
     terms: invoice.terms,
     // The invoice's own saved currency; the business's only for invoices saved before `Invoice.currency` existed.
-    currency: invoice.currency || business?.currency || 'USD',
+    currency: invoice.currency || args.business?.currency || 'USD',
     fieldConfig: args.fieldConfig,
     items: invoice.items,
     totals: args.totals,

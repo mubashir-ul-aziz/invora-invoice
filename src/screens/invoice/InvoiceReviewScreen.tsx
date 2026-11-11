@@ -20,6 +20,7 @@ import {
   type InvoiceDetailsFormOutput,
   type InvoiceDetailsFormValues,
 } from '@/domain/invoice/validation';
+import { toCustomerSnapshot } from '@/domain/invoice/partySnapshot';
 import { describeLineMeasurement } from '@/domain/invoiceType/calculators';
 import { InvoiceLimitError } from '@/domain/subscription/invoiceAccess';
 import { PLAN_CONFIG } from '@/domain/subscription/plans';
@@ -94,6 +95,7 @@ export function InvoiceReviewScreen({ navigation }: Props) {
           : await create({
               customerId: draft.customer.id,
               customerName: draft.customer.name,
+              customerSnapshot: toCustomerSnapshot(draft.customer),
               invoiceTypeId: draft.invoiceTypeId,
               ...details,
               // A duplicate keeps its source invoice's currency; a new invoice takes the business's (see `invoiceStore.create`).

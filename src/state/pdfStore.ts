@@ -1,12 +1,10 @@
 import { create } from 'zustand';
-import { Linking, Share } from 'react-native';
 
 import type { BusinessRepository } from '@/data/business/BusinessRepository';
 import {
   getBusinessRepository,
   getCustomerRepository,
   getInvoiceRepository,
-  getInvoiceShareLinkService,
   getPaymentRepository,
   getPdfService,
 } from '@/data/container';
@@ -14,8 +12,6 @@ import type { CustomerRepository } from '@/data/customer/CustomerRepository';
 import type { InvoiceRepository } from '@/data/invoice/InvoiceRepository';
 import type { PaymentRepository } from '@/data/payment/PaymentRepository';
 import type { PdfService } from '@/data/pdf/PdfService';
-import type { InvoiceShareLinkService } from '@/data/shareLink/InvoiceShareLinkService';
-import { normalizePhoneDigits } from '@/domain/businessCard/validation';
 import type { InvoiceTemplate } from '@/domain/business/types';
 import { sumInvoiceTotals } from '@/domain/invoice/calculations';
 import { computeInvoiceStatus } from '@/domain/invoice/status';
@@ -23,7 +19,6 @@ import type { Invoice } from '@/domain/invoice/types';
 import { resolveInvoiceFieldConfig } from '@/domain/invoiceType/types';
 import { sumPayments } from '@/domain/payment/calculations';
 import { buildInvoicePdfData } from '@/domain/pdf/buildInvoicePdfData';
-import { formatMoney } from '@/domain/pdf/money';
 import { renderInvoiceHtml } from '@/domain/pdf/renderInvoiceHtml';
 import type { InvoicePdfData } from '@/domain/pdf/types';
 import { resolveLogoDataUri } from '@/lib/fileToDataUri';
@@ -47,19 +42,6 @@ interface PdfState {
   isEmailAvailable: () => Promise<boolean>;
   /** Opens the native email composer with the PDF attached. */
   shareViaEmail: () => Promise<void>;
-  /**
-   * Opens WhatsApp with a pre-filled text message (invoice number, total,
-   * balance, and the share link) — addressed to the customer's own number
-   * when known, otherwise to WhatsApp's own contact picker. WhatsApp can't be
-   * handed the PDF file itself through a URL scheme (see the doc comment on
-   * `ExpoPdfService` for why file sharing goes through the OS share sheet
-   * instead) — this is a real, distinct action (a text summary + link), not
-   * a relabelled "Share PDF".
-   */
-  shareViaWhatsApp: () => Promise<void>;
-  /** Text-only "Share link" action — mirrors `ShareCardScreen`'s use of the core `Share` API for the Digital Business Card's link. */
-  shareLink: () => Promise<void>;
-  getShareLink: () => string | null;
 }
 
 interface PdfStoreDeps {
@@ -68,12 +50,25 @@ interface PdfStoreDeps {
   businessRepository: BusinessRepository;
   paymentRepository: PaymentRepository;
   pdfService: PdfService;
-  invoiceShareLinkService: InvoiceShareLinkService;
   /** Injectable so tests never touch `expo-file-system`; defaults to the real reader. */
   resolveLogo: (logoUri: string | null) => Promise<string | null>;
-  /** Injectable so tests never touch `react-native`'s `Share`/`Linking`. */
-  shareText: (message: string) => Promise<void>;
-  openWhatsAppUrl: (url: string) => Promise<void>;
+}
+
+/**
+ * The logo the invoice was issued with. Logos are stored as a device file, so
+ * if that file is gone (or it came from a backup, which holds no device
+ * paths) the current logo is used rather than none at all.
+ */
+async function resolveInvoiceLogo(
+  deps: PdfStoreDeps,
+  invoice: Invoice,
+  currentLogoUri: string | null,
+): Promise<string | null> {
+  const frozen = invoice.businessSnapshot?.logoUri;
+  if (frozen === null) {
+    return null;
+  }
+  return (frozen ? await deps.resolveLogo(frozen) : null) ?? deps.resolveLogo(currentLogoUri);
 }
 
 async function buildData(
@@ -91,15 +86,11 @@ async function buildData(
   const totals = sumInvoiceTotals(invoice.items);
   const amountPaid = sumPayments(payments);
   const status = computeInvoiceStatus({ grandTotal: totals.grandTotal, amountPaid, dueDate: invoice.dueDate });
-  // The field config follows the invoice's own fixed type plus the business's
-  // *current* custom-field selection — the same lookup `CreateInvoiceItemsScreen`
-  // (Phase 6) already uses to redraw an existing invoice's line fields; a
-  // custom field selection isn't itself snapshotted per invoice today.
   const fieldConfig = resolveInvoiceFieldConfig({
     invoiceTypeId: invoice.invoiceTypeId,
-    customFieldKeys: invoiceTypeSelection?.customFieldKeys ?? [],
+    customFieldKeys: invoice.customFieldKeys ?? invoiceTypeSelection?.customFieldKeys ?? [],
   });
-  const logoDataUri = await deps.resolveLogo(business?.logoUri ?? null);
+  const logoDataUri = await resolveInvoiceLogo(deps, invoice, business?.logoUri ?? null);
 
   return buildInvoicePdfData({
     template,
@@ -127,14 +118,7 @@ export function createPdfStore(overrides: Partial<PdfStoreDeps> = {}) {
     businessRepository: getBusinessRepository(),
     paymentRepository: getPaymentRepository(),
     pdfService: getPdfService(),
-    invoiceShareLinkService: getInvoiceShareLinkService(),
     resolveLogo: resolveLogoDataUri,
-    shareText: async (message: string) => {
-      await Share.share({ message });
-    },
-    openWhatsAppUrl: async (url: string) => {
-      await Linking.openURL(url);
-    },
     ...overrides,
   };
 
@@ -198,29 +182,8 @@ export function createPdfStore(overrides: Partial<PdfStoreDeps> = {}) {
       await deps.pdfService.shareViaEmail(pdfUri, {
         subject: `Invoice ${invoice.invoiceNumber}`,
         body: `Please find invoice ${invoice.invoiceNumber} attached.`,
-        recipients: data.customer.email ? [data.customer.email] : undefined,
+        recipients: data.recipientEmail ? [data.recipientEmail] : undefined,
       });
-    },
-
-    shareViaWhatsApp: async () => {
-      const { invoice, data } = get();
-      if (!invoice || !data) return;
-      const message = `Invoice ${invoice.invoiceNumber} — Total ${formatMoney(data.totals.grandTotal, data.currency)}, Remaining ${formatMoney(data.payment.remaining, data.currency)}. ${deps.invoiceShareLinkService.getShareLink(invoice)}`;
-      const target = data.customer.phone
-        ? `https://wa.me/${normalizePhoneDigits(data.customer.phone).replace(/^\+/, '')}`
-        : 'https://wa.me/';
-      await deps.openWhatsAppUrl(`${target}?text=${encodeURIComponent(message)}`);
-    },
-
-    shareLink: async () => {
-      const { invoice } = get();
-      if (!invoice) return;
-      await deps.shareText(deps.invoiceShareLinkService.getShareLink(invoice));
-    },
-
-    getShareLink: () => {
-      const { invoice } = get();
-      return invoice ? deps.invoiceShareLinkService.getShareLink(invoice) : null;
     },
   }));
 }

@@ -103,7 +103,7 @@ describe('PricingScreen', () => {
     await boot();
     const view = await renderScreen();
 
-    expect(within(view.getByTestId('plan-free')).getByText('8 invoices / month')).toBeTruthy();
+    expect(within(view.getByTestId('plan-free')).getByText('5 invoices / month')).toBeTruthy();
     expect(within(view.getByTestId('plan-starter')).getByText('15 invoices / month')).toBeTruthy();
     expect(within(view.getByTestId('plan-business')).getByText('40 invoices / month')).toBeTruthy();
     expect(within(view.getByTestId('plan-pro')).getByText('100 invoices / month')).toBeTruthy();
@@ -118,7 +118,7 @@ describe('PricingScreen', () => {
 
     expect(view.getByTestId('pricing-current-plan').props.children).toBe('Free');
     expect(view.getByTestId('plan-free-current')).toBeTruthy();
-    await waitFor(() => expect(view.getByText('0 of 8 invoices used this month')).toBeTruthy());
+    await waitFor(() => expect(view.getByText('0 of 5 invoices used this month')).toBeTruthy());
   });
 
   it('shows monthly prices from the store offering, then yearly with real savings', async () => {
@@ -239,10 +239,9 @@ describe('PricingScreen', () => {
     await fireEvent.press(view.getByTestId('plan-starter-cta'));
 
     await waitFor(() =>
-      expect(toast.show).toHaveBeenCalledWith('info', expect.objectContaining({ title: 'Plan change scheduled', message: expect.stringContaining('You keep Pro until your current billing period ends') })),
+      expect(toast.show).toHaveBeenCalledWith('info', expect.objectContaining({ title: 'Plan change scheduled', message: expect.stringContaining('Starter starts at your next renewal') })),
     );
-    expect(toast.show).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ title: 'Plan change scheduled', message: expect.stringContaining('Starter starts on') }));
-    expect(h.adapter.calls.purchase[0].change).toEqual({ oldProductIdentifier: 'metriqo_pro_monthly', replacementMode: 'DEFERRED' });
+    expect(h.adapter.calls.purchase[0].change).toEqual({ oldProductIdentifier: 'metriqo_pro_monthly', timing: 'deferred' });
     expect(view.getByTestId('pricing-current-plan').props.children).toBe('Pro');
   });
 
@@ -405,17 +404,17 @@ describe('PricingScreen', () => {
     expect(openUrl).not.toHaveBeenCalled();
   });
 
-  it('C. Free at 8/8 buys Starter Monthly: the screen shows Starter and 8 of 15 immediately', async () => {
-    await boot(undefined, {}, 8);
+  it('C. Free at 5/5 buys Starter Monthly: the screen shows Starter and 5 of 15 immediately', async () => {
+    await boot(undefined, {}, 5);
     h.adapter.onPurchase = () => activeInfo('starter', h.clock.now, { store: 'TEST_STORE' });
     const view = await renderScreen();
-    await waitFor(() => expect(view.getByText('8 of 8 invoices used this month')).toBeTruthy());
+    await waitFor(() => expect(view.getByText('5 of 5 invoices used this month')).toBeTruthy());
 
     await fireEvent.press(view.getByTestId('plan-starter-cta'));
 
     await waitFor(() => expect(toast.show).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ title: 'Starter is active', message: expect.any(String) })));
     expect(h.adapter.calls.purchase[0].packageId).toBe('starter_monthly');
-    await waitFor(() => expect(view.getByText('8 of 15 invoices used this month')).toBeTruthy());
+    await waitFor(() => expect(view.getByText('5 of 15 invoices used this month')).toBeTruthy());
     expect(view.getByTestId('pricing-current-plan').props.children).toBe('Starter');
   });
 
@@ -556,9 +555,9 @@ describe('PricingScreen', () => {
     const limitTitle = 'Monthly invoice limit reached';
 
     it('is hidden for a Free user below the limit, and Upgrade now stays available', async () => {
-      await boot(undefined, {}, 7);
+      await boot(undefined, {}, 4);
       const view = await renderScreen();
-      await waitFor(() => expect(view.getByText('7 of 8 invoices used this month')).toBeTruthy());
+      await waitFor(() => expect(view.getByText('4 of 5 invoices used this month')).toBeTruthy());
 
       expect(view.queryByTestId('pricing-reason')).toBeNull();
       expect(view.queryByText(limitTitle)).toBeNull();
@@ -566,15 +565,15 @@ describe('PricingScreen', () => {
     });
 
     it('is shown once the Free limit is actually reached', async () => {
-      await boot(undefined, {}, 8);
+      await boot(undefined, {}, 5);
       const view = await renderScreen();
 
       await waitFor(() => expect(within(view.getByTestId('pricing-reason')).getByText(limitTitle)).toBeTruthy());
-      expect(view.getByText(/includes 8 invoices a month/)).toBeTruthy();
+      expect(view.getByText(/includes 5 invoices a month/)).toBeTruthy();
     });
 
     it('is hidden before usage has loaded', async () => {
-      await boot(undefined, {}, 8);
+      await boot(undefined, {}, 5);
       mockStore.setState({ usage: null, refreshUsage: async () => undefined });
       const view = await renderScreen();
 
@@ -594,7 +593,7 @@ describe('PricingScreen', () => {
     });
 
     it('disappears as soon as an upgrade raises the limit', async () => {
-      await boot(undefined, {}, 8);
+      await boot(undefined, {}, 5);
       h.adapter.onPurchase = () => activeInfo('starter', h.clock.now, { store: 'TEST_STORE' });
       const view = await renderScreen();
       await waitFor(() => expect(view.getByTestId('pricing-reason')).toBeTruthy());

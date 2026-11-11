@@ -14,6 +14,7 @@
  */
 import { computeInvoiceStatus } from '@/domain/invoice/status';
 import { remainingBalance } from '@/domain/payment/calculations';
+import { todayLocalIso } from '@/domain/shared/localDate';
 
 import {
   DEFAULT_RECENT_INVOICES_LIMIT,
@@ -65,7 +66,7 @@ export function summarizeDashboard(
   }
 
   const recentLimit = options.recentLimit ?? DEFAULT_RECENT_INVOICES_LIMIT;
-  const today = options.today ?? new Date().toISOString().slice(0, 10);
+  const today = options.today ?? todayLocalIso();
 
   let totalSales = 0;
   let totalPaid = 0;

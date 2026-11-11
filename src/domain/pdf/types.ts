@@ -47,6 +47,8 @@ export interface InvoicePdfData {
   /** Base64 `data:` URI for the logo, or null when there's no logo or it couldn't be read. Pre-resolved so rendering never depends on a `file://` path being reachable from the print engine. */
   logoDataUri: string | null;
   customer: InvoicePdfCustomer;
+  /** Where Email PDF sends it: the customer's current address, never printed. It can differ from `customer.email`, which is frozen with the invoice. */
+  recipientEmail: string | null;
   invoiceNumber: string;
   /** ISO calendar date, `YYYY-MM-DD`. */
   issueDate: string;

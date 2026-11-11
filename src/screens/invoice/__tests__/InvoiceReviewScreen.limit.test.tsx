@@ -56,7 +56,7 @@ describe('InvoiceReviewScreen save at the monthly invoice limit', () => {
     const businessRepo = new InMemoryBusinessRepository();
     mockBusinessProfileStore = createBusinessProfileStore(businessRepo);
     const invoiceRepo = new InMemoryInvoiceRepository();
-    const usage = computeInvoiceUsage('free', 8, getUsagePeriod(Date.now()));
+    const usage = computeInvoiceUsage('free', 5, getUsagePeriod(Date.now()));
     mockInvoiceStore = createInvoiceStore(invoiceRepo, businessRepo, new ZeroPaymentTotalsRepository(), {
       assertCanCreate: () => Promise.reject(new InvoiceLimitError(usage)),
       recordCreated: jest.fn(),
@@ -77,7 +77,7 @@ describe('InvoiceReviewScreen save at the monthly invoice limit', () => {
     // Nothing saved, draft kept for after the upgrade, and no "couldn't save" alert shown — the
     // limit is presented via the InvoiceLimitModal, not a native Alert.
     await waitFor(() => expect(view.getByTestId('invoice-limit-modal-upgrade')).toBeTruthy());
-    expect(view.getByText('8 / 8')).toBeTruthy();
+    expect(view.getByText('5 / 5')).toBeTruthy();
     expect(Alert.alert).not.toHaveBeenCalled();
     expect(navigation.navigate).not.toHaveBeenCalled();
     expect(await invoiceRepo.list()).toHaveLength(0);

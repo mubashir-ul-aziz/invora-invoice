@@ -23,6 +23,40 @@ function resign(edit: (json: { tables: Record<string, Record<string, unknown>[]>
   return JSON.stringify(json);
 }
 
+/** A version-2 file from before invoices carried snapshots. */
+function preSnapshotTables(): BackupTables {
+  const tables = realisticBackupTables();
+  return {
+    ...tables,
+    invoices: tables.invoices.map(({ businessSnapshot: _b, customerSnapshot: _c, customFieldKeys: _k, ...rest }) => rest) as BackupTables['invoices'],
+  };
+}
+
+describe('invoice snapshots in backups', () => {
+  it('freezes invoices from an older backup using that backup’s own business and customer', () => {
+    const [invoice] = validateBackupPayload(file(preSnapshotTables())).tables.invoices;
+    expect(JSON.parse(invoice.businessSnapshot!)).toMatchObject({ businessName: 'Acme Tiles', taxId: 'VAT-1' });
+    expect(JSON.parse(invoice.customerSnapshot!)).toMatchObject({ name: 'Bob', email: 'bob@x.test' });
+  });
+
+  it('leaves the logo unknown, because a backup holds no device paths', () => {
+    const [invoice] = validateBackupPayload(file(preSnapshotTables())).tables.invoices;
+    expect(JSON.parse(invoice.businessSnapshot!)).not.toHaveProperty('logoUri');
+  });
+
+  it('does not replace snapshots that a backup already carries', () => {
+    const tables = realisticBackupTables();
+    tables.invoices[0].businessSnapshot = '{"businessName":"Frozen"}';
+    const [invoice] = validateBackupPayload(file(tables)).tables.invoices;
+    expect(invoice.businessSnapshot).toBe('{"businessName":"Frozen"}');
+  });
+
+  it('still writes format version 2, so older app versions can read new backups', () => {
+    expect(BACKUP_FORMAT_VERSION).toBe(2);
+    expect(JSON.parse(file()).tables.invoices[0]).toHaveProperty('businessSnapshot');
+  });
+});
+
 /** A version-1 file exactly as older builds wrote it: `app_settings` included, logo only a path, no `app` marker. */
 function v1File(tables: Record<string, unknown[]>): string {
   return JSON.stringify({ formatVersion: 1, createdAt: 500, appVersion: '0.9.0', tables, checksum: computeChecksum(JSON.stringify(tables)) });

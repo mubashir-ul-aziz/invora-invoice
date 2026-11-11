@@ -22,9 +22,7 @@ import { PaymentBackedPaymentTotalsRepository } from './paymentTotals/PaymentBac
 import type { PaymentTotalsRepository } from './paymentTotals/PaymentTotalsRepository';
 import { ExpoPdfService } from './pdf/ExpoPdfService';
 import type { PdfService } from './pdf/PdfService';
-import { LocalInvoiceShareLinkService } from './shareLink/LocalInvoiceShareLinkService';
 import { LocalShareLinkService } from './shareLink/LocalShareLinkService';
-import type { InvoiceShareLinkService } from './shareLink/InvoiceShareLinkService';
 import type { ShareLinkService } from './shareLink/ShareLinkService';
 import { ExpoBiometricService } from './security/ExpoBiometricService';
 import type { BiometricService } from './security/BiometricService';
@@ -92,7 +90,6 @@ let invoiceRepository: InvoiceRepository | null = null;
 let paymentRepository: PaymentRepository | null = null;
 let paymentTotalsRepository: PaymentTotalsRepository | null = null;
 let shareLinkService: ShareLinkService | null = null;
-let invoiceShareLinkService: InvoiceShareLinkService | null = null;
 let pdfService: PdfService | null = null;
 let securityRepository: SecurityRepository | null = null;
 let biometricService: BiometricService | null = null;
@@ -211,14 +208,6 @@ export function getShareLinkService(): ShareLinkService {
     shareLinkService = new LocalShareLinkService();
   }
   return shareLinkService;
-}
-
-/** See the doc comment on `InvoiceShareLinkService` — the invoice-PDF counterpart to `getShareLinkService()`. */
-export function getInvoiceShareLinkService(): InvoiceShareLinkService {
-  if (!invoiceShareLinkService) {
-    invoiceShareLinkService = new LocalInvoiceShareLinkService();
-  }
-  return invoiceShareLinkService;
 }
 
 /** See the doc comment on `PdfService` (Phase 9 — PDF and Sharing). */
