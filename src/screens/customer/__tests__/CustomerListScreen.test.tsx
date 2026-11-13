@@ -5,8 +5,10 @@ import React from 'react';
 import { InMemoryCustomerActivityRepository } from '@/data/customerActivity/InMemoryCustomerActivityRepository';
 import { createCustomerStore } from '@/state/customerStore';
 import { InMemoryCustomerRepository } from '@/data/customer/InMemoryCustomerRepository';
+import { customerHasBillingHistoryMessage } from '@/domain/customer/errors';
 import { EMPTY_CUSTOMER_INPUT, type CustomerActivityEntry } from '@/domain/customer/types';
 import { createCustomerBalancesStore } from '@/state/customerBalancesStore';
+import { toast } from '@/state/toastStore';
 
 let mockStore: ReturnType<typeof createCustomerStore>;
 // Never wired to the real (SQLite-backed) repository in tests — same reason
@@ -171,6 +173,37 @@ describe('CustomerListScreen', () => {
 
     await waitFor(() => expect(view.getByTestId('customer-list-empty')).toBeTruthy());
     alertSpy.mockRestore();
+  });
+
+  it('keeps a customer with billing history and explains why, without suggesting a retry (BUG-07)', async () => {
+    const alertSpy = jest
+      .spyOn(Alert, 'alert')
+      .mockImplementation((_title, _message, buttons) => {
+        const destructive = buttons?.find((button) => button.style === 'destructive');
+        destructive?.onPress?.();
+      });
+    const toastSpy = jest.spyOn(toast, 'error');
+
+    let linkedId = '';
+    const repo = new InMemoryCustomerRepository([], (id) => id === linkedId);
+    const created = await repo.create({ ...EMPTY_CUSTOMER_INPUT, name: 'Acme Co' });
+    linkedId = created.id;
+    mockStore = createCustomerStore(repo);
+    const view = await renderScreen();
+
+    await waitFor(() => expect(view.getByTestId(`customer-row-${created.id}-delete`)).toBeTruthy());
+    fireEvent.press(view.getByTestId(`customer-row-${created.id}-delete`));
+
+    await waitFor(() =>
+      expect(toastSpy).toHaveBeenCalledWith({
+        title: "Can't delete this customer",
+        message: customerHasBillingHistoryMessage('Acme Co'),
+      }),
+    );
+    expect(customerHasBillingHistoryMessage('Acme Co')).not.toMatch(/try again/i);
+    expect(view.getByText('Acme Co')).toBeTruthy();
+    alertSpy.mockRestore();
+    toastSpy.mockRestore();
   });
 
   it('shows a real outstanding balance and lets the Due/Settled pills filter by it', async () => {

@@ -8,6 +8,7 @@ import { ActivityIndicator, Modal, Pressable, Text, View } from 'react-native';
 import { FormField } from '@/components/businessCard/FormField';
 import { BottomActionBar } from '@/components/shared/BottomActionBar';
 import { KeyboardAvoidingScreen } from '@/components/shared/KeyboardAvoidingScreen';
+import { CustomerHasBillingHistoryError, customerHasBillingHistoryMessage } from '@/domain/customer/errors';
 import { customerToFormDefaults, formValuesToCustomerInput } from '@/domain/customer/formMapping';
 import type { Customer } from '@/domain/customer/types';
 import {
@@ -133,8 +134,13 @@ export function EditCustomerScreen({ navigation, route }: Props) {
       await remove(customerId);
       toast.success('Customer deleted');
       navigation.navigate('CustomerList');
-    } catch {
+    } catch (error) {
       setDeleting(false);
+      if (error instanceof CustomerHasBillingHistoryError) {
+        // Can never succeed, so explain why rather than suggesting a retry (BUG-07).
+        toast.error({ title: "Can't delete this customer", message: customerHasBillingHistoryMessage(customer?.name ?? 'This customer') });
+        return;
+      }
       toast.error({ title: "Couldn't delete", message: 'This customer could not be deleted. Please try again.' });
     }
   };

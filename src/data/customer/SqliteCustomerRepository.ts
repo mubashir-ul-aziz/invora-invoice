@@ -1,10 +1,11 @@
 import { and, desc, eq, like, or } from 'drizzle-orm';
 
+import { CustomerHasBillingHistoryError } from '@/domain/customer/errors';
 import { EMPTY_CUSTOMER_FILTER, type Customer, type CustomerFilter, type CustomerInput } from '@/domain/customer/types';
 import { generateLocalId } from '@/lib/id';
 
 import { getDatabase, getDrizzle } from '../db/client';
-import { customer } from '../db/schema';
+import { customer, invoice, payment } from '../db/schema';
 import type { CustomerRepository } from './CustomerRepository';
 
 function toCustomer(row: typeof customer.$inferSelect): Customer {
@@ -110,9 +111,28 @@ export class SqliteCustomerRepository implements CustomerRepository {
     return updated;
   }
 
+  /**
+   * Refuses (with `CustomerHasBillingHistoryError`) when any invoice or
+   * payment still references the customer — checked explicitly so the caller
+   * gets a meaningful error rather than a raw SQLite one. The schema's foreign
+   * keys stay the final guard; a constraint failure from a concurrent write is
+   * reported the same way.
+   */
   async delete(id: string): Promise<void> {
     await getDatabase();
     const db = getDrizzle();
-    await db.delete(customer).where(eq(customer.id, id));
+    const [linkedInvoice] = await db.select({ id: invoice.id }).from(invoice).where(eq(invoice.customerId, id)).limit(1);
+    const [linkedPayment] = await db.select({ id: payment.id }).from(payment).where(eq(payment.customerId, id)).limit(1);
+    if (linkedInvoice || linkedPayment) {
+      throw new CustomerHasBillingHistoryError(id);
+    }
+    try {
+      await db.delete(customer).where(eq(customer.id, id));
+    } catch (error) {
+      if (error instanceof Error && /FOREIGN KEY constraint failed/i.test(error.message)) {
+        throw new CustomerHasBillingHistoryError(id);
+      }
+      throw error;
+    }
   }
 }

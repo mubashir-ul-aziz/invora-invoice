@@ -9,6 +9,7 @@ import { EmptyStateCard } from '@/components/shared/EmptyStateCard';
 import { FilterChip, FilterChipRow } from '@/components/shared/FilterChips';
 import { FAB_LIST_BOTTOM_PADDING, FloatingActionButton } from '@/components/shared/FloatingActionButton';
 import { classifyBalanceStatus } from '@/domain/customer/activity';
+import { CustomerHasBillingHistoryError, customerHasBillingHistoryMessage } from '@/domain/customer/errors';
 import type { Customer, CustomerBalanceSummary } from '@/domain/customer/types';
 import type { RootStackParamList } from '@/navigation/types';
 import { useCustomerBalancesStore } from '@/state/customerBalancesStore';
@@ -144,7 +145,12 @@ export function CustomerListScreen({ navigation, route }: Props) {
           try {
             await remove(customer.id);
             toast.success(`Customer "${customer.name}" deleted`);
-          } catch {
+          } catch (error) {
+            if (error instanceof CustomerHasBillingHistoryError) {
+              // Can never succeed, so explain why rather than suggesting a retry (BUG-07).
+              toast.error({ title: "Can't delete this customer", message: customerHasBillingHistoryMessage(customer.name) });
+              return;
+            }
             toast.error({ title: "Couldn't delete", message: 'This customer could not be deleted. Please try again.' });
           }
         },

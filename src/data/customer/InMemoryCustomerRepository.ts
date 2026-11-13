@@ -1,3 +1,4 @@
+import { CustomerHasBillingHistoryError } from '@/domain/customer/errors';
 import { customerMatchesFilter, sortCustomers } from '@/domain/customer/filtering';
 import {
   EMPTY_CUSTOMER_FILTER,
@@ -17,9 +18,12 @@ import type { CustomerRepository } from './CustomerRepository';
  */
 export class InMemoryCustomerRepository implements CustomerRepository {
   private customers: Customer[];
+  private readonly hasBillingHistory: (id: string) => boolean;
 
-  constructor(seed: Customer[] = []) {
+  /** `hasBillingHistory` stands in for the invoice/payment foreign keys the SQLite repository enforces (none by default). */
+  constructor(seed: Customer[] = [], hasBillingHistory: (id: string) => boolean = () => false) {
     this.customers = [...seed];
+    this.hasBillingHistory = hasBillingHistory;
   }
 
   async list(filter: CustomerFilter = EMPTY_CUSTOMER_FILTER): Promise<Customer[]> {
@@ -57,6 +61,9 @@ export class InMemoryCustomerRepository implements CustomerRepository {
   }
 
   async delete(id: string): Promise<void> {
+    if (this.hasBillingHistory(id)) {
+      throw new CustomerHasBillingHistoryError(id);
+    }
     this.customers = this.customers.filter((customer) => customer.id !== id);
   }
 }
