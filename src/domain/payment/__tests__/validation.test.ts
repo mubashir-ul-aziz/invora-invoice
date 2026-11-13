@@ -1,4 +1,4 @@
-import { paymentFormSchema, paymentFormSchemaWithMinDate } from '../validation';
+import { amountExceedsBalanceMessage, amountTextExceedsBalance, paymentFormSchema, paymentFormSchemaWithMinDate } from '../validation';
 
 function baseValues(overrides: Partial<Record<string, string>> = {}) {
   return {
@@ -102,5 +102,43 @@ describe('paymentFormSchemaWithMinDate', () => {
     const schema = paymentFormSchemaWithMinDate(null);
     const result = schema.safeParse(baseValues({ paymentDate: '2020-01-01' }));
     expect(result.success).toBe(true);
+  });
+});
+
+describe('amount above the available balance (BUG-03)', () => {
+  it('flags well-formed amounts above the cap, including decimals', () => {
+    expect(amountTextExceedsBalance('150', 100)).toBe(true);
+    expect(amountTextExceedsBalance('100.01', 100)).toBe(true);
+    expect(amountTextExceedsBalance(' 150 ', 100)).toBe(true);
+  });
+
+  it('does not flag an exact-balance or smaller amount', () => {
+    expect(amountTextExceedsBalance('100', 100)).toBe(false);
+    expect(amountTextExceedsBalance('100.00', 100)).toBe(false);
+    expect(amountTextExceedsBalance('15', 100)).toBe(false);
+    expect(amountTextExceedsBalance('0.01', 100)).toBe(false);
+  });
+
+  it('leaves empty/malformed text to the base schema and applies no cap when none is known', () => {
+    expect(amountTextExceedsBalance('', 100)).toBe(false);
+    expect(amountTextExceedsBalance('abc', 100)).toBe(false);
+    expect(amountTextExceedsBalance('1.2.3', 100)).toBe(false);
+    expect(amountTextExceedsBalance('999', null)).toBe(false);
+    expect(amountTextExceedsBalance('999', undefined)).toBe(false);
+  });
+
+  it('uses the same message as the submit-time refine', () => {
+    const result = paymentFormSchemaWithMinDate('2026-06-01', 100).safeParse(baseValues({ amount: '150' }));
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      const amountIssue = result.error.issues.find((issue) => issue.path[0] === 'amount');
+      expect(amountIssue?.message).toBe(amountExceedsBalanceMessage(100));
+    }
+    expect(amountExceedsBalanceMessage(100)).toBe("Amount can't exceed the remaining balance (100.00).");
+  });
+
+  it('accepts an exact-balance decimal payment at submit', () => {
+    expect(paymentFormSchemaWithMinDate('2026-06-01', 100.25).safeParse(baseValues({ amount: '100.25' })).success).toBe(true);
+    expect(paymentFormSchemaWithMinDate('2026-06-01', 100.25).safeParse(baseValues({ amount: '100.26' })).success).toBe(false);
   });
 });

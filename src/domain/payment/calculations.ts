@@ -42,6 +42,19 @@ export function overpaidAmount(grandTotal: number, amountPaid: number): number {
   return round2(Math.max(0, amountPaid - grandTotal));
 }
 
+/**
+ * The most an existing payment can be edited to: the invoice's grand total
+ * minus every *other* payment, floored at 0. The edited amount replaces its
+ * own current contribution rather than adding to it, so for a normal invoice
+ * this equals `remaining + currentAmount` — but computed from the totals (and
+ * rounded once) so float drift such as `0.1 + 0.2` can't produce a cap of
+ * `0.30000000000000004`, and an already-overpaid invoice isn't over-credited
+ * by the floored `remaining`.
+ */
+export function editablePaymentCap(summary: InvoicePaymentSummary, currentAmount: number): number {
+  return remainingBalance(summary.grandTotal, round2(summary.amountPaid - currentAmount));
+}
+
 export interface InvoicePaymentSummary {
   grandTotal: number;
   amountPaid: number;

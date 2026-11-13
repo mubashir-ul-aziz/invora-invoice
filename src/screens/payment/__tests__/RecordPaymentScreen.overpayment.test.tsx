@@ -43,16 +43,18 @@ function makeInput(overrides: Partial<InvoiceInput> = {}): InvoiceInput {
     dueDate: '2099-01-01',
     notes: null,
     terms: null,
-    items: [{ ...EMPTY_INVOICE_ITEM_INPUT, itemName: 'Widget', quantity: 1, unitPrice: 500 }],
+    items: [{ ...EMPTY_INVOICE_ITEM_INPUT, itemName: 'Widget', quantity: 1, unitPrice: 100 }],
     ...overrides,
   };
 }
 
-/** One resolver-triggered submission per file — see the note in `RecordPaymentScreen.save.test.tsx`. */
-describe('RecordPaymentScreen overpayment', () => {
-  it('rejects typing a payment amount larger than the remaining balance', async () => {
+const MESSAGE = "Amount can't exceed the remaining balance (100.00).";
+
+/** One rendered flow per file — see the note in `RecordPaymentScreen.save.test.tsx`. */
+describe('RecordPaymentScreen overpayment (BUG-03)', () => {
+  it('keeps every typed digit, flags the excess, blocks saving, then records the corrected exact-balance amount', async () => {
     const invoices = new InMemoryInvoiceRepository();
-    const created = await invoices.create('INV-1', makeInput()); // grand total 500
+    const created = await invoices.create('INV-1', makeInput()); // grand total 100
     const payments = new InMemoryPaymentRepository();
     mockInvoiceStore = createInvoiceStore(invoices, new InMemoryBusinessRepository(), new ZeroPaymentTotalsRepository());
     mockPaymentStore = createPaymentStore(payments);
@@ -60,19 +62,32 @@ describe('RecordPaymentScreen overpayment', () => {
     const view = await render(
       <RecordPaymentScreen navigation={navigation as never} route={{ params: { invoiceId: created.id } } as never} />,
     );
-
     await waitFor(() => expect(view.getByTestId('field-amount')).toBeTruthy());
-    fireEvent.changeText(view.getByTestId('field-amount'), '800');
+    await fireEvent.changeText(view.getByTestId('field-paymentDate'), '2026-06-05');
 
-    expect(view.getByTestId('field-amount').props.value).toBe('');
+    // Typed one keystroke at a time: 1 -> 15 -> 150.
+    await fireEvent.changeText(view.getByTestId('field-amount'), '1');
+    await fireEvent.changeText(view.getByTestId('field-amount'), '15');
+    expect(view.queryByTestId('field-amount-error')).toBeNull();
+    await fireEvent.changeText(view.getByTestId('field-amount'), '150');
 
-    fireEvent.changeText(view.getByTestId('field-amount'), '500');
-    fireEvent.changeText(view.getByTestId('field-paymentDate'), '2026-06-05');
-    fireEvent.press(view.getByTestId('save-payment'));
+    expect(view.getByTestId('field-amount').props.value).toBe('150');
+    expect(view.getByTestId('field-amount-error').props.children).toBe(MESSAGE);
+
+    await fireEvent.press(view.getByTestId('save-payment'));
+    await waitFor(() => expect(view.getByTestId('field-amount-error').props.children).toBe(MESSAGE));
+    expect(view.getByTestId('field-amount').props.value).toBe('150');
+    expect(await payments.listByInvoice(created.id)).toHaveLength(0);
+    expect(navigation.navigate).not.toHaveBeenCalled();
+
+    // Correcting to exactly the balance clears the error and saves.
+    await fireEvent.changeText(view.getByTestId('field-amount'), '100');
+    await waitFor(() => expect(view.queryByTestId('field-amount-error')).toBeNull());
+    await fireEvent.press(view.getByTestId('save-payment'));
 
     await waitFor(async () => expect(await payments.listByInvoice(created.id)).toHaveLength(1));
     const [recorded] = await payments.listByInvoice(created.id);
-    expect(recorded.amount).toBe(500);
+    expect(recorded.amount).toBe(100);
     expect(navigation.navigate).toHaveBeenCalledWith('InvoiceDetail', { invoiceId: created.id });
   });
 });

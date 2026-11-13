@@ -9,7 +9,12 @@ import { DateField, parseIsoDateLocal } from '@/components/shared/DateField';
 import { usePaymentMethodStyles } from '@/components/payment/PaymentListRow';
 import { Glyph } from '@/components/shared/CurrencyIcon';
 import { PAYMENT_METHOD_LABELS, PAYMENT_METHOD_OPTIONS, type PaymentMethod } from '@/domain/payment/types';
-import type { PaymentFormOutput, PaymentFormValues } from '@/domain/payment/validation';
+import {
+  amountExceedsBalanceMessage,
+  amountTextExceedsBalance,
+  type PaymentFormOutput,
+  type PaymentFormValues,
+} from '@/domain/payment/validation';
 import { useCurrencySymbol } from '@/state/currencyContext';
 import { makeStyles, useTheme } from '@/theme/theme';
 
@@ -30,9 +35,10 @@ interface Props {
   /** When provided (alongside `onFullPay`), shows a "50%" preset chip that fills in half the remaining balance. Record Payment only. */
   onHalfPay?: () => void;
   /**
-   * The most this payment's amount can be — keystrokes that would push the
-   * field above it are rejected outright, matching `paymentFormSchemaWithMinDate`'s
-   * `maxAmount` refine. `undefined`/`null` (invoice not loaded yet) applies no cap.
+   * The most this payment's amount can be. An amount above it stays in the
+   * field exactly as entered and shows an inline error; submission is blocked
+   * by `paymentFormSchemaWithMinDate`'s `maxAmount` refine. `undefined`/`null`
+   * (invoice not loaded yet) applies no cap.
    */
   maxAmount?: number | null;
 }
@@ -168,18 +174,14 @@ function PriceField({
       control={control}
       name={name}
       render={({ field: { value, onChange, onBlur } }) => {
-        // Rejects any keystroke that would push the amount above `maxAmount`
-        // (the invoice's remaining balance) — mirrors `paymentFormSchemaWithMinDate`'s
-        // `maxAmount` refine, which still guards submission as a backstop.
-        const handleChangeText = (text: string) => {
-          if (typeof maxAmount === 'number' && text.trim() !== '') {
-            const parsed = Number(text);
-            if (!Number.isNaN(parsed) && parsed > maxAmount) {
-              return;
-            }
-          }
-          onChange(text);
-        };
+        // The field always keeps exactly what was typed or pasted — an amount
+        // above `maxAmount` (the invoice's available balance) is flagged live
+        // with the same message `paymentFormSchemaWithMinDate`'s refine uses,
+        // and that refine blocks submission. Never drop keystrokes here: doing
+        // so silently turned "150" into "15" (BUG-03).
+        const text = typeof value === 'string' ? value : String(value ?? '');
+        const liveError =
+          maxAmount != null && amountTextExceedsBalance(text, maxAmount) ? amountExceedsBalanceMessage(maxAmount) : undefined;
         return (
           <View style={styles.fieldGroup}>
             <Text style={styles.label}>{label}</Text>
@@ -188,12 +190,12 @@ function PriceField({
               <View style={styles.priceInputWrapper}>
                 <FormField
                   label=""
-                  value={typeof value === 'string' ? value : String(value ?? '')}
-                  onChangeText={handleChangeText}
+                  value={text}
+                  onChangeText={onChange}
                   onBlur={onBlur}
                   placeholder="0.00"
                   keyboardType="decimal-pad"
-                  error={errors[name]?.message}
+                  error={errors[name]?.message ?? liveError}
                   testID={`field-${name}`}
                   style={styles.priceInput}
                 />

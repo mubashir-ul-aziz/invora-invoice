@@ -46,13 +46,32 @@ export const paymentFormSchema = z.object({
 export type PaymentFormValues = z.input<typeof paymentFormSchema>;
 export type PaymentFormOutput = z.output<typeof paymentFormSchema>;
 
+/** The one wording for "too much" — used by the schema below and by the amount field's live check, so both say the same thing. */
+export function amountExceedsBalanceMessage(maxAmount: number): string {
+  return `Amount can't exceed the remaining balance (${maxAmount.toFixed(2)}).`;
+}
+
+/**
+ * Whether the raw amount text is a well-formed number above `maxAmount`.
+ * Malformed/empty text returns `false` — that's the base schema's job to
+ * report, not this check's. Never alters the text: the field keeps exactly
+ * what was typed or pasted (BUG-03).
+ */
+export function amountTextExceedsBalance(text: string, maxAmount: number | null | undefined): boolean {
+  if (maxAmount == null) {
+    return false;
+  }
+  const trimmed = text.trim();
+  return /^\d+(\.\d+)?$/.test(trimmed) && Number(trimmed) > maxAmount;
+}
+
 /**
  * `paymentFormSchema` plus "payment date can't be before the invoice's own
  * issue date" — a payment can never predate the invoice it's for (e.g. an
  * invoice issued 2026-09-11 can't record a payment dated 2026-09-10) — and
  * optionally "amount can't exceed `maxAmount`" (the invoice's remaining
  * balance — see `RecordPaymentScreen`, which passes `summary.remaining`, and
- * `EditPaymentScreen`, which passes `summary.remaining + payment.amount`
+ * `EditPaymentScreen`, which passes `editablePaymentCap(summary, payment.amount)`
  * since the edited amount replaces, rather than adds to, its own current
  * contribution to `amountPaid`). Layered on as a separate schema (rather than
  * baked into `paymentFormSchema` itself) since both bounds are only known
@@ -68,7 +87,7 @@ export function paymentFormSchemaWithMinDate(minDate: string | null, maxAmount?:
       path: ['paymentDate'],
     })
     .refine((data) => maxAmount == null || data.amount <= maxAmount, {
-      message: maxAmount == null ? 'Amount exceeds the remaining balance.' : `Amount can't exceed the remaining balance (${maxAmount.toFixed(2)}).`,
+      message: maxAmount == null ? 'Amount exceeds the remaining balance.' : amountExceedsBalanceMessage(maxAmount),
       path: ['amount'],
     });
 }

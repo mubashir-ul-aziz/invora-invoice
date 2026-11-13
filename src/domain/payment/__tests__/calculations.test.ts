@@ -1,4 +1,4 @@
-import { overpaidAmount, remainingBalance, summarizeInvoicePayments, sumPayments } from '../calculations';
+import { editablePaymentCap, overpaidAmount, remainingBalance, summarizeInvoicePayments, sumPayments } from '../calculations';
 
 describe('sumPayments', () => {
   it('sums an empty list to 0', () => {
@@ -58,5 +58,29 @@ describe('summarizeInvoicePayments', () => {
   it('reflects an unpaid invoice with the full amount remaining', () => {
     const summary = summarizeInvoicePayments(500, []);
     expect(summary).toEqual({ grandTotal: 500, amountPaid: 0, remaining: 500, overpaid: 0 });
+  });
+});
+
+describe('editablePaymentCap', () => {
+  it('is the remaining balance plus the edited payment\'s own amount', () => {
+    // $100 invoice, payments $30 + $50 -> editing the $30 one can go up to $50.
+    const summary = summarizeInvoicePayments(100, [{ amount: 30 }, { amount: 50 }]);
+    expect(editablePaymentCap(summary, 30)).toBe(50);
+  });
+
+  it('allows the sole payment to be edited up to the full total', () => {
+    expect(editablePaymentCap(summarizeInvoicePayments(100, [{ amount: 100 }]), 100)).toBe(100);
+  });
+
+  it('rounds to the cent instead of carrying float drift', () => {
+    const summary = summarizeInvoicePayments(0.3, [{ amount: 0.1 }]);
+    expect(editablePaymentCap(summary, 0.1)).toBe(0.3);
+  });
+
+  it('does not over-credit an already-overpaid invoice', () => {
+    // $500 invoice, payments $300 + $300 (legacy overpayment) -> the other payment
+    // already covers $300, so this one can be at most $200.
+    const summary = summarizeInvoicePayments(500, [{ amount: 300 }, { amount: 300 }]);
+    expect(editablePaymentCap(summary, 300)).toBe(200);
   });
 });

@@ -11,7 +11,7 @@ import { PaymentFormFields } from '@/components/payment/PaymentFormFields';
 import { PaymentSummaryCard } from '@/components/payment/PaymentSummaryCard';
 import { BottomActionBar } from '@/components/shared/BottomActionBar';
 import { KeyboardAvoidingScreen } from '@/components/shared/KeyboardAvoidingScreen';
-import { summarizeInvoicePayments, type InvoicePaymentSummary } from '@/domain/payment/calculations';
+import { editablePaymentCap, summarizeInvoicePayments, type InvoicePaymentSummary } from '@/domain/payment/calculations';
 import { formValuesToPaymentUpdateInput, paymentToFormDefaults } from '@/domain/payment/formMapping';
 import type { Payment, PaymentUpdateInput } from '@/domain/payment/types';
 import type { InvoiceStatus } from '@/domain/invoice/types';
@@ -188,9 +188,9 @@ function EditPaymentForm({
   const styles = useStyles();
   const formatMoney = useFormatMoney();
   // The edited amount replaces, not adds to, its own current contribution to
-  // `amountPaid` — so the cap is the remaining balance plus what this payment
-  // already counts for, not the remaining balance alone.
-  const maxAmount = summary ? summary.remaining + payment.amount : null;
+  // `amountPaid` — so the cap is the grand total minus every *other* payment
+  // (see `editablePaymentCap`), not the remaining balance alone.
+  const maxAmount = summary ? editablePaymentCap(summary, payment.amount) : null;
   const {
     control,
     handleSubmit,

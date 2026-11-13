@@ -36,8 +36,9 @@ type LoadStatus = 'loading' | 'ready' | 'error' | 'not-found';
  * blank (see `paymentToFormDefaults`) rather than prefilled with the
  * remaining balance, so the payer has to type the actual amount instead of
  * accidentally submitting the full balance — and it's capped at that balance
- * (`summary.remaining`), both as the field's own input guard and as the
- * form schema's backstop (see `domain/payment/validation.ts`).
+ * (`summary.remaining`): an amount above it stays as typed, shows an inline
+ * error, and is blocked at submit by the form schema (see
+ * `domain/payment/validation.ts`).
  *
  * Restyled to match the Stitch "Record Payment" design: a Linked Invoice
  * card (real status badge + total/outstanding, from the same `detail`/
