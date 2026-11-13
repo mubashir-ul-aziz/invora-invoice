@@ -21,7 +21,7 @@ jest.mock('@/state/customerBalancesStore', () => ({
 
 import { CreateCustomerScreen } from '../CreateCustomerScreen';
 import { CustomerListScreen } from '../CustomerListScreen';
-import { renderFlow, stackRouteNames } from '../quickAddCustomerFlowTestHarness';
+import { renderFlow, stackRouteNames } from '@/navigation/realStackTestHarness';
 
 /** One rendered flow per file. */
 describe('Standalone customer creation (unchanged by BUG-02)', () => {

@@ -49,7 +49,7 @@ jest.mock('@/state/customerBalancesStore', () => ({
 import { DashboardScreen } from '@/screens/dashboard/DashboardScreen';
 import { CreateCustomerScreen } from '../CreateCustomerScreen';
 import { CustomerListScreen } from '../CustomerListScreen';
-import { renderFlow, stackRouteNames } from '../quickAddCustomerFlowTestHarness';
+import { renderFlow, stackRouteNames } from '@/navigation/realStackTestHarness';
 
 /** One rendered flow per file. */
 describe('Quick-add customer from Dashboard → New Invoice (BUG-02)', () => {
