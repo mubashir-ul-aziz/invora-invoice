@@ -94,8 +94,13 @@ export function CreateCustomerScreen({ navigation, route }: Props) {
       reset(customerToFormDefaults(null));
       resetAddressParts();
       if (onCreated) {
-        onCreated(created);
+        // Close this form *before* handing the customer back: the callback
+        // (the invoice flow's customer picker) navigates onward itself, and a
+        // goBack() after that would pop the screen it just pushed, stranding
+        // the user on this blank form (BUG-02). Same ordering as
+        // `CustomerListScreen`'s `handlePressCustomer`.
         navigation.goBack();
+        onCreated(created);
         return;
       }
       // Replace (not navigate/goBack) so this filled-in form is removed from

@@ -109,14 +109,22 @@ describe('CustomerListScreen', () => {
     expect(navigation.navigate).not.toHaveBeenCalledWith('CustomerDetail', expect.anything());
   });
 
-  it('forwards onSelectCustomer as onCreated when creating from picker mode', async () => {
+  it('in picker mode, a newly created customer is selected exactly like a tapped row (picker closes first)', async () => {
     mockStore = createCustomerStore(new InMemoryCustomerRepository());
     const onSelectCustomer = jest.fn();
+    (navigation.goBack as jest.Mock).mockClear();
     const view = await renderScreen({ onSelectCustomer });
 
     await waitFor(() => expect(view.getByTestId('action-create-customer')).toBeTruthy());
     fireEvent.press(view.getByTestId('action-create-customer'));
-    expect(navigation.navigate).toHaveBeenCalledWith('CreateCustomer', { onCreated: onSelectCustomer });
+    expect(navigation.navigate).toHaveBeenCalledWith('CreateCustomer', { onCreated: expect.any(Function) });
+
+    const [, params] = (navigation.navigate as jest.Mock).mock.calls.find(([name]) => name === 'CreateCustomer')!;
+    const created = { id: 'cust_new', name: 'New Co' };
+    params.onCreated(created);
+    expect(onSelectCustomer).toHaveBeenCalledWith(created);
+    expect(navigation.goBack).toHaveBeenCalledTimes(1);
+    expect((navigation.goBack as jest.Mock).mock.invocationCallOrder[0]).toBeLessThan(onSelectCustomer.mock.invocationCallOrder[0]);
   });
 
   it('filters the list by search text', async () => {

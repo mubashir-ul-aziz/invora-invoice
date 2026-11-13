@@ -153,7 +153,11 @@ export function CustomerListScreen({ navigation, route }: Props) {
   };
 
   const handleCreate = () => {
-    navigation.navigate('CreateCustomer', onSelectCustomer ? { onCreated: onSelectCustomer } : undefined);
+    // In picker mode a newly created customer is chosen exactly as if its row
+    // had been tapped (`handlePressCustomer`): the picker closes too, so the
+    // invoice flow lands on the same stack — and Back goes to the same place —
+    // whether the customer was picked or quick-added.
+    navigation.navigate('CreateCustomer', onSelectCustomer ? { onCreated: handlePressCustomer } : undefined);
   };
 
   // Picker mode (`onSelectCustomer`) is Step 1 of the invoice-creation flow —

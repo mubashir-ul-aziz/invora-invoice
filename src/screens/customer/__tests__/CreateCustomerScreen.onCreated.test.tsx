@@ -46,6 +46,8 @@ describe('CreateCustomerScreen onCreated', () => {
     await waitFor(() =>
       expect(onCreated).toHaveBeenCalledWith(expect.objectContaining({ name: 'Acme Co' })),
     );
-    expect(navigation.goBack).toHaveBeenCalled();
+    expect(navigation.goBack).toHaveBeenCalledTimes(1);
+    // The form closes *before* the caller navigates onward (BUG-02).
+    expect((navigation.goBack as jest.Mock).mock.invocationCallOrder[0]).toBeLessThan(onCreated.mock.invocationCallOrder[0]);
   });
 });
