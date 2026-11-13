@@ -5,6 +5,7 @@ import React, { useEffect } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Text, View } from 'react-native';
 
+import { CurrencyField } from '@/components/business/CurrencyField';
 import { FormField } from '@/components/businessCard/FormField';
 import { LogoPicker } from '@/components/businessCard/LogoPicker';
 import { BottomActionBar } from '@/components/shared/BottomActionBar';
@@ -160,13 +161,18 @@ export function EditBusinessScreen({ navigation }: Props) {
           <Feather name="credit-card" size={16} color={colors.primary} />
           <Text style={styles.cardTitle}>Financial &amp; Tax</Text>
         </View>
-        <Field
-          name="currency"
-          label="Base Currency (3-letter code)"
+        <Controller
           control={control}
-          errors={errors}
-          autoCapitalize="characters"
-          maxLength={3}
+          name="currency"
+          render={({ field: { value, onChange } }) => (
+            <CurrencyField
+              label="Base Currency"
+              value={typeof value === 'string' ? value : ''}
+              onChange={onChange}
+              error={errors.currency?.message}
+              testID="field-currency"
+            />
+          )}
         />
         <Field name="taxId" label="Tax / VAT Number" control={control} errors={errors} />
         <Field name="invoicePrefix" label="Invoice Prefix" control={control} errors={errors} />

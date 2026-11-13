@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { currencyCodeField } from '@/domain/business/currencies';
 import { isValidPhone, isValidUrl, normalizeUrl } from '@/domain/businessCard/validation';
 
 /**
@@ -27,11 +28,7 @@ const urlField = (label: string) =>
     })
     .transform((value) => (value === null ? null : normalizeUrl(value)));
 
-const currencyField = z
-  .string()
-  .trim()
-  .regex(/^[A-Za-z]{3}$/, 'Use a 3-letter currency code, e.g. USD.')
-  .transform((value) => value.toUpperCase());
+const currencyField = currencyCodeField();
 
 /**
  * Exported (not just used below) so `domain/business/combinedForm.ts` can

@@ -1,6 +1,6 @@
 import { Feather } from '@expo/vector-icons';
-import React, { useState } from 'react';
-import { FlatList, Modal, Pressable, Text, View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { FlatList, Modal, Pressable, Text, TextInput, View } from 'react-native';
 
 import { makeStyles, useTheme } from '@/theme/theme';
 
@@ -15,6 +15,10 @@ interface Props<T> {
   value: T;
   onChange: (value: T) => void;
   testID?: string;
+  /** When set, the list gets a search box (with this placeholder) that filters options by label — for long lists such as currencies. */
+  searchPlaceholder?: string;
+  /** Validation message shown under the field. */
+  error?: string;
 }
 
 /**
@@ -29,15 +33,27 @@ export function DropdownPicker<T extends string | number | null>({
   value,
   onChange,
   testID,
+  searchPlaceholder,
+  error,
 }: Props<T>) {
   const { colors } = useTheme();
   const styles = useStyles();
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
   const selectedOption = options.find((option) => option.value === value);
+  const visibleOptions = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    return needle ? options.filter((option) => option.label.toLowerCase().includes(needle)) : options;
+  }, [options, query]);
+
+  const close = () => {
+    setOpen(false);
+    setQuery('');
+  };
 
   const handleSelect = (option: Option<T>) => {
     onChange(option.value);
-    setOpen(false);
+    close();
   };
 
   return (
@@ -48,23 +64,42 @@ export function DropdownPicker<T extends string | number | null>({
         accessibilityLabel={label}
         testID={testID ? `${testID}-trigger` : undefined}
         onPress={() => setOpen(true)}
-        style={({ pressed }) => [styles.trigger, pressed && styles.triggerPressed]}
+        style={({ pressed }) => [styles.trigger, !!error && styles.triggerError, pressed && styles.triggerPressed]}
       >
         <Text style={styles.triggerLabel}>{selectedOption?.label ?? ''}</Text>
         <Feather name="chevron-down" size={18} color={colors.textMuted} />
       </Pressable>
+      {!!error && (
+        <Text style={styles.error} testID={testID ? `${testID}-error` : undefined}>
+          {error}
+        </Text>
+      )}
 
-      <Modal transparent animationType="fade" visible={open} onRequestClose={() => setOpen(false)}>
+      <Modal transparent animationType="fade" visible={open} onRequestClose={close}>
         <Pressable
           style={styles.backdrop}
-          onPress={() => setOpen(false)}
+          onPress={close}
           testID={testID ? `${testID}-backdrop` : undefined}
         >
           {/* Swallow taps inside the sheet so they don't fall through to the backdrop's dismiss handler. */}
           <Pressable style={styles.sheet} onPress={() => undefined}>
             <Text style={styles.sheetTitle}>{label}</Text>
+            {searchPlaceholder !== undefined && (
+              <TextInput
+                value={query}
+                onChangeText={setQuery}
+                placeholder={searchPlaceholder}
+                placeholderTextColor={colors.placeholder}
+                autoCorrect={false}
+                accessibilityLabel={searchPlaceholder}
+                style={styles.search}
+                testID={testID ? `${testID}-search` : undefined}
+              />
+            )}
             <FlatList
-              data={options}
+              data={visibleOptions}
+              keyboardShouldPersistTaps="handled"
+              ListEmptyComponent={<Text style={styles.empty}>No matches</Text>}
               keyExtractor={(option) => String(option.value)}
               renderItem={({ item: option }) => {
                 const selected = option.value === value;
@@ -111,6 +146,19 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.surface,
   },
   triggerPressed: { opacity: 0.75 },
+  triggerError: { borderColor: colors.danger },
+  error: { fontSize: 12, color: colors.danger },
+  search: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 15,
+    color: colors.text,
+    marginBottom: 8,
+  },
+  empty: { fontSize: 14, color: colors.textMuted, padding: 10 },
   triggerLabel: { fontSize: 15, color: colors.text },
 
   backdrop: {

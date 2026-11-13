@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { currencyCodeField } from '@/domain/business/currencies';
+
 /** Strips everything but digits and a single leading `+`. */
 export function normalizePhoneDigits(phone: string): string {
   const trimmed = phone.trim();
@@ -72,11 +74,7 @@ export const businessCardFormSchema = z.object({
   ),
   website: urlField('website'),
   address: optionalTrimmed(),
-  currency: z
-    .string()
-    .trim()
-    .regex(/^[A-Za-z]{3}$/, 'Use a 3-letter currency code, e.g. USD.')
-    .transform((value) => value.toUpperCase()),
+  currency: currencyCodeField(),
   taxId: optionalTrimmed(),
   whatsapp: phoneField,
   facebook: urlField('Facebook'),

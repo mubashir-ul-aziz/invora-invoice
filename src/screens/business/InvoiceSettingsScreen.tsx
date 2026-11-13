@@ -5,6 +5,7 @@ import React, { useEffect } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Pressable, Text, View } from 'react-native';
 
+import { CurrencyField } from '@/components/business/CurrencyField';
 import { OptionPicker } from '@/components/business/OptionPicker';
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { FormField } from '@/components/businessCard/FormField';
@@ -154,14 +155,11 @@ export function InvoiceSettingsScreen({ navigation }: Props) {
         <Controller
           control={control}
           name="currency"
-          render={({ field: { value, onChange, onBlur } }) => (
-            <FormField
-              label="Currency (3-letter code)"
+          render={({ field: { value, onChange } }) => (
+            <CurrencyField
+              label="Currency"
               value={value}
-              onChangeText={onChange}
-              onBlur={onBlur}
-              autoCapitalize="characters"
-              maxLength={3}
+              onChange={onChange}
               error={errors.currency?.message}
               testID="field-currency"
             />
