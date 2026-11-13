@@ -202,8 +202,11 @@ function LineTotalPreview({ control, fieldConfig }: { control: InvoiceLineFormCo
   };
 
   const isTotalMode = values.priceMode === 'total';
+  // A shown-but-cleared Quantity previews as 0, not the calculator's "no
+  // quantity field ⇒ 1" fallback — the line can't be saved that way (BUG-05).
+  const hasQuantityField = fieldConfig.fields.some((field) => field.key === 'quantity');
   const measurements = {
-    quantity: toNum(values.quantity),
+    quantity: toNum(values.quantity) ?? (hasQuantityField ? 0 : null),
     weight: toNum(values.weight),
     length: toNum(values.length),
     width: toNum(values.width),

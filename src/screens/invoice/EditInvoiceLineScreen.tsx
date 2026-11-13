@@ -113,7 +113,7 @@ function InvoiceLineFormInner({
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<InvoiceLineFormValues, unknown, InvoiceLineFormOutput>({
-    resolver: zodResolver(invoiceLineFormSchemaForPricingMethod(pricingMethodId)),
+    resolver: zodResolver(invoiceLineFormSchemaForPricingMethod(pricingMethodId, fieldConfig)),
     defaultValues: invoiceLineToFormDefaults(existingLine ?? blankInvoiceLine(fieldConfig, defaultTaxRate)),
   });
 

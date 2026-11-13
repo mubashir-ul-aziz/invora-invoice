@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { getInvoiceTypeDefinition, type InvoiceTypeId } from '@/domain/invoiceType/invoiceTypeRegistry';
+import { resolveInvoiceFieldConfig, type InvoiceFieldConfig } from '@/domain/invoiceType/types';
 
 /**
  * Zod schemas for the two forms in the invoice-creation flow: one invoice
@@ -86,10 +87,18 @@ export const invoiceLineFormSchema = baseInvoiceLineFormSchema.superRefine(price
  * requires height > 0, LENGTH requires length > 0, TIME requires a
  * duration > 0 (carried in the `quantity` field for that method), and the
  * plain quantity-priced methods (General/Quantity/Service/Custom) require
- * quantity > 0 when the field is present at all.
+ * quantity > 0 whenever the resolved field set includes Quantity.
+ *
+ * `fieldConfig` is the line editor's resolved field set — it's what decides
+ * whether a Custom method shows (and so requires) Quantity. A cleared
+ * required Quantity is reported as "Quantity is required." rather than being
+ * saved as 1 (BUG-05). Omitted, it resolves the method's own fixed fields
+ * (Custom with no extra fields then has no Quantity to require).
  */
-export function invoiceLineFormSchemaForPricingMethod(pricingMethodId: InvoiceTypeId) {
+export function invoiceLineFormSchemaForPricingMethod(pricingMethodId: InvoiceTypeId, fieldConfig?: InvoiceFieldConfig) {
   const { calculationKind } = getInvoiceTypeDefinition(pricingMethodId);
+  const fields = (fieldConfig ?? resolveInvoiceFieldConfig({ invoiceTypeId: pricingMethodId, customFieldKeys: [] })).fields;
+  const requiresQuantity = fields.some((field) => field.key === 'quantity');
   return baseInvoiceLineFormSchema.superRefine(priceModeRules).superRefine((values, ctx) => {
     const positive = (value: number | null, field: keyof typeof values, message: string) => {
       if (value === null || value <= 0) {
@@ -117,7 +126,9 @@ export function invoiceLineFormSchemaForPricingMethod(pricingMethodId: InvoiceTy
         break;
       case 'quantityTimesPrice':
       default:
-        if (values.quantity !== null) {
+        if (requiresQuantity && values.quantity === null) {
+          ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['quantity'], message: 'Quantity is required.' });
+        } else if (values.quantity !== null) {
           positive(values.quantity, 'quantity', 'Enter a quantity greater than 0.');
         }
         break;

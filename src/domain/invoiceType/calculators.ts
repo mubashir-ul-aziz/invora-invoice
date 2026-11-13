@@ -103,7 +103,10 @@ export interface PricingMeasurements {
  * itself is method-specific:
  *
  * - GENERAL / QUANTITY / SERVICE / CUSTOM: the quantity field (defaults to 1
- *   — a line with no quantity field at all is still exactly one of that item).
+ *   — a line with no quantity field at all, e.g. a Custom method without
+ *   Quantity, is still exactly one of that item). This is *not* a fallback for
+ *   a cleared Quantity field: the line editor's schema rejects that ("Quantity
+ *   is required.") before it can be saved. Kept for existing saved lines.
  * - WEIGHT: the weight value.
  * - LENGTH: the length value.
  * - AREA: length × width.

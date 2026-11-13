@@ -53,7 +53,9 @@ export function formValuesToInvoiceLineInput(
     itemName: values.itemName,
     description: has(fieldConfig, 'description') ? values.description : null,
     sku: has(fieldConfig, 'sku') ? values.sku : null,
-    quantity: has(fieldConfig, 'quantity') ? (values.quantity ?? 1) : null,
+    // Never default a cleared quantity to 1 — the per-method schema requires it
+    // whenever the field is shown (BUG-05), so whatever was validated is kept.
+    quantity: has(fieldConfig, 'quantity') ? values.quantity : null,
     unit: has(fieldConfig, 'unit') ? values.unit : null,
     weight: has(fieldConfig, 'weight') ? values.weight : null,
     weightUnit: has(fieldConfig, 'weightUnit') ? values.weightUnit : null,
