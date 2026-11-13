@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React from 'react';
+import React, { useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { Text, View } from 'react-native';
 
@@ -46,13 +46,26 @@ export function CreateItemScreen({ navigation, route }: Props) {
     },
   });
 
+  // `disabled: isSubmitting` only applies after a re-render, so two taps in
+  // the same frame would both submit — creating the item (and, from an
+  // invoice, its line) twice. This guard is synchronous (BUG-11).
+  const savingRef = useRef(false);
+
   const onSubmit = handleSubmit(async (values) => {
+    if (savingRef.current) {
+      return;
+    }
+    savingRef.current = true;
     try {
       const created = await create(formValuesToItemInput(values));
       toast.success(`Item "${created.name}" created`);
-      onCreated?.(created);
+      // Close this form *before* handing the item back: the callback (the
+      // invoice flow's item picker) closes the picker itself, which only
+      // lands on the invoice's Items step once this form is gone (BUG-11).
       navigation.goBack();
+      onCreated?.(created);
     } catch {
+      savingRef.current = false;
       toast.error({ title: "Couldn't save", message: 'This item could not be created. Please try again.' });
     }
   });

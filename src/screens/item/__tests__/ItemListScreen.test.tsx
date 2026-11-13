@@ -104,14 +104,22 @@ describe('ItemListScreen', () => {
     expect(navigation.navigate).not.toHaveBeenCalledWith('EditItem', expect.anything());
   });
 
-  it('forwards onSelectItem as onCreated when creating from picker mode', async () => {
+  it('in picker mode, a newly created item is added exactly like a tapped row and the picker closes', async () => {
     mockStore = createItemStore(new InMemoryItemRepository());
     const onSelectItem = jest.fn();
+    (navigation.goBack as jest.Mock).mockClear();
     const view = await renderScreen({ onSelectItem });
 
     await waitFor(() => expect(view.getByTestId('action-create-item')).toBeTruthy());
     fireEvent.press(view.getByTestId('action-create-item'));
-    expect(navigation.navigate).toHaveBeenCalledWith('CreateItem', { onCreated: onSelectItem });
+    expect(navigation.navigate).toHaveBeenCalledWith('CreateItem', { onCreated: expect.any(Function) });
+
+    const [, params] = (navigation.navigate as jest.Mock).mock.calls.find(([name]) => name === 'CreateItem')!;
+    const created = { ...EMPTY_ITEM_INPUT, id: 'item_new', name: 'New Gadget' };
+    params.onCreated(created);
+    expect(onSelectItem).toHaveBeenCalledTimes(1);
+    expect(onSelectItem).toHaveBeenCalledWith(created);
+    expect(navigation.goBack).toHaveBeenCalledTimes(1);
   });
 
   it('filters the list by search text', async () => {

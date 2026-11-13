@@ -142,9 +142,14 @@ export function ItemListScreen({ navigation, route }: Props) {
   };
 
   const handleCreate = () => {
+    // In picker mode a newly created item is added exactly as if its row had
+    // been tapped (`handlePressItem`): one line, the same pricing-method
+    // check, and the picker closes too — returning straight to the invoice's
+    // Items step instead of leaving the catalog open, where tapping the new
+    // item again would add a second line (BUG-11).
     navigation.navigate(
       'CreateItem',
-      onSelectItem ? { onCreated: onSelectItem, defaultInvoiceTypeId: requiredPricingMethodId } : undefined,
+      onSelectItem ? { onCreated: handlePressItem, defaultInvoiceTypeId: requiredPricingMethodId } : undefined,
     );
   };
 

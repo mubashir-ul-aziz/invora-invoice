@@ -61,6 +61,8 @@ describe('CreateItemScreen onCreated', () => {
     await waitFor(() =>
       expect(onCreated).toHaveBeenCalledWith(expect.objectContaining({ name: 'Steel Pipe' })),
     );
-    expect(navigation.goBack).toHaveBeenCalled();
+    expect(navigation.goBack).toHaveBeenCalledTimes(1);
+    // The form closes *before* the caller continues (BUG-11).
+    expect((navigation.goBack as jest.Mock).mock.invocationCallOrder[0]).toBeLessThan(onCreated.mock.invocationCallOrder[0]);
   });
 });
