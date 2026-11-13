@@ -3,6 +3,7 @@ import type { CustomFieldSelectionFormValues } from './validation';
 import {
   DEFAULT_CUSTOM_FIELD_KEYS,
   normalizeCustomFieldKeys,
+  resolveCustomFieldKeys,
   resolveInvoiceFieldConfig,
   type InvoiceTypeSelection,
   type InvoiceTypeSelectionInput,
@@ -13,9 +14,7 @@ export function selectionToCustomFormDefaults(
   selection: InvoiceTypeSelection | InvoiceTypeSelectionInput | null,
 ): CustomFieldSelectionFormValues {
   const keys = normalizeCustomFieldKeys(
-    selection && selection.invoiceTypeId === 'custom' && selection.customFieldKeys.length
-      ? selection.customFieldKeys
-      : DEFAULT_CUSTOM_FIELD_KEYS,
+    selection?.invoiceTypeId === 'custom' ? resolveCustomFieldKeys(selection) : DEFAULT_CUSTOM_FIELD_KEYS,
   );
   const keySet = new Set<FieldKey>(keys);
   return Object.fromEntries(CUSTOM_BUILDER_FIELD_KEYS.map((key) => [key, keySet.has(key)])) as Record<

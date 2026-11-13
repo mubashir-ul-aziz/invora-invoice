@@ -7,6 +7,7 @@ import {
   type Invoice,
   type InvoiceItemInput,
 } from '@/domain/invoice/types';
+import type { FieldKey } from '@/domain/invoiceType/fieldCatalog';
 import type { InvoiceTypeId } from '@/domain/invoiceType/invoiceTypeRegistry';
 
 export type InvoiceDraftMode = 'create' | 'edit' | 'duplicate';
@@ -36,6 +37,13 @@ interface InvoiceDraftState {
    * brand-new invoice — it takes the business's currency when saved.
    */
   currency: string | null;
+  /**
+   * The edited invoice's frozen Custom field keys (`Invoice.customFieldKeys`),
+   * so editing it shows the same fields its PDF does — see
+   * `draftCustomFieldKeys`. Null for create/duplicate (they freeze the
+   * current selection when saved) and for invoices that predate snapshots.
+   */
+  frozenCustomFieldKeys: FieldKey[] | null;
   items: InvoiceItemInput[];
 
   /** Begins a brand-new invoice. The customer is set separately, once picked. `dueDate`, when given, prefills from the business's default payment terms. */
@@ -56,7 +64,17 @@ interface InvoiceDraftState {
 
 const INITIAL_STATE: Pick<
   InvoiceDraftState,
-  'mode' | 'editingInvoiceId' | 'customer' | 'invoiceTypeId' | 'issueDate' | 'dueDate' | 'notes' | 'terms' | 'currency' | 'items'
+  | 'mode'
+  | 'editingInvoiceId'
+  | 'customer'
+  | 'invoiceTypeId'
+  | 'issueDate'
+  | 'dueDate'
+  | 'notes'
+  | 'terms'
+  | 'currency'
+  | 'frozenCustomFieldKeys'
+  | 'items'
 > = {
   mode: null,
   editingInvoiceId: null,
@@ -67,6 +85,7 @@ const INITIAL_STATE: Pick<
   notes: null,
   terms: null,
   currency: null,
+  frozenCustomFieldKeys: null,
   items: [],
 };
 
@@ -95,6 +114,7 @@ export const useInvoiceDraftStore = create<InvoiceDraftState>((set, get) => ({
       notes: invoice.notes,
       terms: invoice.terms,
       currency: invoice.currency ?? null,
+      frozenCustomFieldKeys: invoice.customFieldKeys ?? null,
       items: invoice.items.map(invoiceItemInputFromSnapshot),
     });
   },
@@ -110,6 +130,7 @@ export const useInvoiceDraftStore = create<InvoiceDraftState>((set, get) => ({
       notes: invoice.notes,
       terms: invoice.terms,
       currency: invoice.currency ?? null,
+      frozenCustomFieldKeys: null,
       items: invoice.items.map(invoiceItemInputFromSnapshot),
     });
   },

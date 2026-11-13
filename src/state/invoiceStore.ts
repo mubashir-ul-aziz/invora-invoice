@@ -21,6 +21,7 @@ import {
   type InvoiceUpdateInput,
 } from '@/domain/invoice/types';
 import { toBusinessSnapshot } from '@/domain/invoice/partySnapshot';
+import { resolveCustomFieldKeys } from '@/domain/invoiceType/types';
 
 export type InvoiceListStatus = 'idle' | 'loading' | 'ready' | 'error';
 
@@ -155,7 +156,7 @@ export function createInvoiceStore(
           ...input,
           currency: input.currency ?? profile?.currency ?? null,
           businessSnapshot: profile ? toBusinessSnapshot(profile) : null,
-          customFieldKeys: input.invoiceTypeId === 'custom' ? (typeSelection?.customFieldKeys ?? []) : null,
+          customFieldKeys: input.invoiceTypeId === 'custom' ? resolveCustomFieldKeys(typeSelection) : null,
         });
         try {
           await creationGate?.recordCreated();

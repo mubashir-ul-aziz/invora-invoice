@@ -6,6 +6,7 @@ import { ActionButton } from '@/components/businessCard/ActionButton';
 import { InvoiceTypeCard } from '@/components/invoiceType/InvoiceTypeCard';
 import { describeFixedTypeFields, describeSelectionFields } from '@/domain/invoiceType/formMapping';
 import { INVOICE_TYPE_REGISTRY } from '@/domain/invoiceType/invoiceTypeRegistry';
+import { resolveCustomFieldKeys } from '@/domain/invoiceType/types';
 import type { RootStackParamList } from '@/navigation/types';
 import { useInvoiceTypeStore } from '@/state/invoiceTypeStore';
 import { toast } from '@/state/toastStore';
@@ -99,7 +100,7 @@ export function InvoiceTypeSelectionScreen({ navigation }: Props) {
               ? describeFixedTypeFields(def.fields)
               : describeSelectionFields({
                   invoiceTypeId: 'custom',
-                  customFieldKeys: selection?.customFieldKeys ?? [],
+                  customFieldKeys: resolveCustomFieldKeys(selection),
                 })
           }
           selected={selectedId === def.id}

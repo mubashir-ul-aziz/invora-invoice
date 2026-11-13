@@ -65,6 +65,46 @@ export function normalizeCustomFieldKeys(keys: FieldKey[]): FieldKey[] {
   return ALL_FIELD_KEYS.filter((key) => CUSTOM_BUILDER_FIELD_KEYS.includes(key) && requested.has(key));
 }
 
+/**
+ * The Custom field keys to use for a *new* invoice line/invoice (and the
+ * builder/previews): the saved selection, or `DEFAULT_CUSTOM_FIELD_KEYS` when
+ * Custom has never been configured (fresh install, or a fixed method saved,
+ * which persists no custom keys). A saved Custom selection is never empty —
+ * `normalizeCustomFieldKeys` always keeps the always-included fields — so an
+ * absent/empty list can only mean "not configured", never an intentional
+ * choice (BUG-04).
+ */
+export function resolveCustomFieldKeys(
+  selection: Pick<InvoiceTypeSelectionInput, 'customFieldKeys'> | null | undefined,
+): FieldKey[] {
+  const keys = selection?.customFieldKeys;
+  return keys && keys.length > 0 ? keys : DEFAULT_CUSTOM_FIELD_KEYS;
+}
+
+/**
+ * The Custom field keys an *existing* invoice renders and edits with: its
+ * own frozen snapshot — even an empty one — so changing the business's
+ * selection (or its defaults) never alters an invoice already issued.
+ * Invoices from before snapshots existed (`null`) keep their long-standing
+ * fallback to the saved selection exactly as stored.
+ */
+export function existingInvoiceCustomFieldKeys(
+  frozen: FieldKey[] | null | undefined,
+  selection: Pick<InvoiceTypeSelectionInput, 'customFieldKeys'> | null | undefined,
+): FieldKey[] {
+  return frozen ?? selection?.customFieldKeys ?? [];
+}
+
+/** Which of the two above applies to an in-progress invoice draft: editing an existing invoice uses its snapshot; create/duplicate save a fresh one. */
+export function draftCustomFieldKeys(
+  draft: { mode: 'create' | 'edit' | 'duplicate' | null; frozenCustomFieldKeys: FieldKey[] | null },
+  selection: Pick<InvoiceTypeSelectionInput, 'customFieldKeys'> | null | undefined,
+): FieldKey[] {
+  return draft.mode === 'edit'
+    ? existingInvoiceCustomFieldKeys(draft.frozenCustomFieldKeys, selection)
+    : resolveCustomFieldKeys(selection);
+}
+
 /** Resolves a persisted selection into the concrete list of fields to render. */
 export function resolveInvoiceFieldConfig(
   selection: InvoiceTypeSelectionInput,

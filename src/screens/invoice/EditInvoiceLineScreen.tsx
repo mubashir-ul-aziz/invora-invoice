@@ -17,7 +17,7 @@ import {
 } from '@/domain/invoice/validation';
 import type { FieldKey } from '@/domain/invoiceType/fieldCatalog';
 import type { InvoiceTypeId } from '@/domain/invoiceType/invoiceTypeRegistry';
-import { resolveInvoiceFieldConfig } from '@/domain/invoiceType/types';
+import { draftCustomFieldKeys, resolveInvoiceFieldConfig } from '@/domain/invoiceType/types';
 import type { RootStackParamList } from '@/navigation/types';
 import { InvoiceCurrencyProvider } from '@/state/currencyContext';
 import { useInvoiceDraftStore } from '@/state/invoiceDraftStore';
@@ -76,7 +76,7 @@ export function EditInvoiceLineScreen({ navigation, route }: Props) {
         pricingMethodId={effectivePricingMethodId}
         canEditPricingMethod={canEditPricingMethod}
         onChangePricingMethod={setPricingMethodId}
-        customFieldKeys={selection?.customFieldKeys ?? []}
+        customFieldKeys={draftCustomFieldKeys(draft, selection)}
         defaultTaxRate={invoiceSettings?.defaultTaxRate ?? null}
       />
     </InvoiceCurrencyProvider>

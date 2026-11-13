@@ -16,7 +16,7 @@ import type { InvoiceTemplate } from '@/domain/business/types';
 import { sumInvoiceTotals } from '@/domain/invoice/calculations';
 import { computeInvoiceStatus } from '@/domain/invoice/status';
 import type { Invoice } from '@/domain/invoice/types';
-import { resolveInvoiceFieldConfig } from '@/domain/invoiceType/types';
+import { existingInvoiceCustomFieldKeys, resolveInvoiceFieldConfig } from '@/domain/invoiceType/types';
 import { sumPayments } from '@/domain/payment/calculations';
 import { buildInvoicePdfData } from '@/domain/pdf/buildInvoicePdfData';
 import { renderInvoiceHtml } from '@/domain/pdf/renderInvoiceHtml';
@@ -88,7 +88,7 @@ async function buildData(
   const status = computeInvoiceStatus({ grandTotal: totals.grandTotal, amountPaid, dueDate: invoice.dueDate });
   const fieldConfig = resolveInvoiceFieldConfig({
     invoiceTypeId: invoice.invoiceTypeId,
-    customFieldKeys: invoice.customFieldKeys ?? invoiceTypeSelection?.customFieldKeys ?? [],
+    customFieldKeys: existingInvoiceCustomFieldKeys(invoice.customFieldKeys, invoiceTypeSelection),
   });
   const logoDataUri = await resolveInvoiceLogo(deps, invoice, business?.logoUri ?? null);
 

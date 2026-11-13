@@ -17,7 +17,7 @@ import {
 } from '@/domain/invoice/snapshot';
 import { describeLineMeasurement } from '@/domain/invoiceType/calculators';
 import { PRICING_METHOD_OPTIONS, getInvoiceTypeDefinition, type InvoiceTypeId } from '@/domain/invoiceType/invoiceTypeRegistry';
-import { resolveInvoiceFieldConfig } from '@/domain/invoiceType/types';
+import { draftCustomFieldKeys, resolveInvoiceFieldConfig } from '@/domain/invoiceType/types';
 import type { RootStackParamList } from '@/navigation/types';
 import { InvoiceCurrencyProvider } from '@/state/currencyContext';
 import { useInvoiceDraftStore } from '@/state/invoiceDraftStore';
@@ -63,7 +63,7 @@ export function CreateInvoiceItemsScreen({ navigation }: Props) {
 
   const fieldConfig = resolveInvoiceFieldConfig({
     invoiceTypeId: draft.invoiceTypeId,
-    customFieldKeys: selection?.customFieldKeys ?? [],
+    customFieldKeys: draftCustomFieldKeys(draft, selection),
   });
 
   const totals = calculateInvoiceTotals(draft.items.map(toLineCalcInput), draft.invoiceTypeId);
@@ -80,7 +80,7 @@ export function CreateInvoiceItemsScreen({ navigation }: Props) {
   const applyInvoiceTypeChange = (invoiceTypeId: InvoiceTypeId) => {
     const newConfig = resolveInvoiceFieldConfig({
       invoiceTypeId,
-      customFieldKeys: selection?.customFieldKeys ?? [],
+      customFieldKeys: draftCustomFieldKeys(draft, selection),
     });
     if (canSafelyConvertPricingMethod(draft.invoiceTypeId, invoiceTypeId)) {
       draft.items.forEach((line, index) => {
