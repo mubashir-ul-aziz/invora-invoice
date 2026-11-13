@@ -8,6 +8,13 @@ import { FormField } from '@/components/businessCard/FormField';
 import { PriceModeToggle } from '@/components/shared/PriceModeToggle';
 import { UnitOptionPicker } from '@/components/shared/UnitOptionPicker';
 import { calculateLineTotal } from '@/domain/invoice/calculations';
+import {
+  decimalLimitMessage,
+  isMoneyWithinLimit,
+  MAX_CALCULATED_QUANTITY,
+  MEASURE_LIMIT,
+  PRICE_LIMIT,
+} from '@/domain/shared/numericLimits';
 import type { InvoiceLineFormOutput, InvoiceLineFormValues } from '@/domain/invoice/validation';
 import { describeCalculatedQuantity } from '@/domain/invoiceType/calculators';
 import type { UnitFieldKind } from '@/domain/invoiceType/customUnits';
@@ -231,6 +238,20 @@ function LineTotalPreview({ control, fieldConfig }: { control: InvoiceLineFormCo
     timeUnit: values.timeUnit ?? null,
   });
 
+  // Raw, not-yet-validated input can be far outside the app's limits (BUG-06).
+  // Rather than preview exponent notation ("$1e+21") or totals that have
+  // already lost precision, show a dash until the input is back in range —
+  // the field errors explain what to change.
+  const textOverLimit = (value: unknown, limit: typeof MEASURE_LIMIT) =>
+    typeof value === 'string' && decimalLimitMessage(value, limit, 'Value') !== null;
+  const outOfRange =
+    [values.quantity, values.weight, values.length, values.width, values.height].some((v) => textOverLimit(v, MEASURE_LIMIT)) ||
+    [values.unitPrice, values.totalPrice].some((v) => textOverLimit(v, PRICE_LIMIT)) ||
+    !(calc.calculatedQuantity <= MAX_CALCULATED_QUANTITY) ||
+    !isMoneyWithinLimit(calc.subtotal) ||
+    !isMoneyWithinLimit(calc.lineTotal);
+  const money = (amount: number) => (outOfRange ? '—' : formatMoney(amount));
+
   return (
     <View style={styles.previewCard} testID="invoice-line-total-preview">
       <View style={styles.previewHeaderRow}>
@@ -241,31 +262,33 @@ function LineTotalPreview({ control, fieldConfig }: { control: InvoiceLineFormCo
       </View>
       <View style={styles.previewRow}>
         <Text style={styles.previewRowLabel}>Quantity</Text>
-        <Text style={styles.previewRowValue} testID="invoice-line-preview-quantity">{quantityText}</Text>
+        <Text style={styles.previewRowValue} testID="invoice-line-preview-quantity">{outOfRange ? '—' : quantityText}</Text>
       </View>
       {isTotalMode ? (
         <View style={styles.previewRow}>
           <Text style={styles.previewRowLabel}>Total Item Price (not multiplied by quantity)</Text>
-          <Text style={styles.previewRowValue} testID="invoice-line-preview-subtotal">{formatMoney(calc.subtotal)}</Text>
+          <Text style={styles.previewRowValue} testID="invoice-line-preview-subtotal">{money(calc.subtotal)}</Text>
         </View>
       ) : (
         <View style={styles.previewRow}>
-          <Text style={styles.previewRowLabel}>{`× ${formatMoney(toNum(values.unitPrice) ?? 0)} unit price`}</Text>
-          <Text style={styles.previewRowValue} testID="invoice-line-preview-subtotal">{formatMoney(calc.subtotal)}</Text>
+          <Text style={styles.previewRowLabel}>{`× ${money(toNum(values.unitPrice) ?? 0)} unit price`}</Text>
+          <Text style={styles.previewRowValue} testID="invoice-line-preview-subtotal">{money(calc.subtotal)}</Text>
         </View>
       )}
-      {calc.discountAmount > 0 && (
+      {!outOfRange && calc.discountAmount > 0 && (
         <View style={styles.previewRow}>
           <Text style={styles.previewRowLabel}>Discount</Text>
           <Text style={styles.previewRowValue}>-{formatMoney(calc.discountAmount)}</Text>
         </View>
       )}
       <View style={styles.previewRow}>
-        <Text style={styles.previewRowLabel}>{calc.taxAmount > 0 ? `+${formatMoney(calc.taxAmount)} VAT` : 'No VAT'}</Text>
+        <Text style={styles.previewRowLabel} testID={outOfRange ? 'invoice-line-preview-out-of-range' : undefined}>
+          {outOfRange ? 'Amounts are too large to preview' : calc.taxAmount > 0 ? `+${formatMoney(calc.taxAmount)} VAT` : 'No VAT'}
+        </Text>
       </View>
       <View style={styles.previewGrossRow}>
         <Text style={styles.previewGrossLabel}>Line Total</Text>
-        <Text style={styles.previewGrossValue}>{formatMoney(calc.lineTotal)}</Text>
+        <Text style={styles.previewGrossValue}>{money(calc.lineTotal)}</Text>
       </View>
     </View>
   );

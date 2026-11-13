@@ -14,6 +14,7 @@ import { KeyboardAvoidingScreen } from '@/components/shared/KeyboardAvoidingScre
 import { InvoiceLimitModal } from '@/components/subscription/InvoiceLimitModal';
 import { formatNextInvoiceNumber } from '@/domain/business/types';
 import { calculateInvoiceTotals, calculateLineTotal, toLineCalcInput } from '@/domain/invoice/calculations';
+import { NumericLimitError } from '@/domain/shared/numericLimits';
 import { formValuesToInvoiceDetails, invoiceToDetailsFormDefaults } from '@/domain/invoice/formMapping';
 import {
   invoiceDetailsFormSchema,
@@ -115,6 +116,11 @@ export function InvoiceReviewScreen({ navigation }: Props) {
         // The authoritative monthly-limit check (see `invoiceStore.create`). Nothing was saved and no invoice
         // number was used; the draft is kept, so after upgrading the user can come back and save it.
         setLimitError(error);
+        return;
+      }
+      if (error instanceof NumericLimitError) {
+        // Totals over the app's money limit (BUG-06) — retrying can't help, so say what to change. Nothing was saved.
+        toast.error({ title: 'Amount too large', message: error.message });
         return;
       }
       toast.error({ title: "Couldn't save", message: 'This invoice could not be saved. Please try again.' });

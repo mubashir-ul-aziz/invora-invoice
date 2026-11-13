@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { decimalLimitMessage, MONEY_LIMIT } from '@/domain/shared/numericLimits';
+
 /**
  * Zod schema for the Record/Edit Payment form. `amount` must be a positive
  * number — a zero or negative payment isn't a real payment. The invoice's
@@ -32,6 +34,13 @@ export const paymentFormSchema = z.object({
     .trim()
     .refine((value) => /^\d+(\.\d+)?$/.test(value) && Number(value) > 0, {
       message: 'Enter an amount greater than 0.',
+    })
+    // Cents only, and within the app's money limit — rejected, never rounded or clamped (BUG-06).
+    .superRefine((value, ctx) => {
+      const message = decimalLimitMessage(value, MONEY_LIMIT, 'Amount');
+      if (message) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message });
+      }
     })
     .transform((value) => Number(value)),
   paymentDate: z

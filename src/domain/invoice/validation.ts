@@ -2,6 +2,18 @@ import { z } from 'zod';
 
 import { getInvoiceTypeDefinition, type InvoiceTypeId } from '@/domain/invoiceType/invoiceTypeRegistry';
 import { resolveInvoiceFieldConfig, type InvoiceFieldConfig } from '@/domain/invoiceType/types';
+import {
+  decimalLimitMessage,
+  formatLimit,
+  isMoneyWithinLimit,
+  MAX_CALCULATED_QUANTITY,
+  MEASURE_LIMIT,
+  MONEY_LIMIT,
+  PRICE_LIMIT,
+  type DecimalLimit,
+} from '@/domain/shared/numericLimits';
+
+import { calculateLineTotal } from './calculations';
 
 /**
  * Zod schemas for the two forms in the invoice-creation flow: one invoice
@@ -20,10 +32,18 @@ const optionalTrimmed = () =>
     .nullable()
     .transform((value) => (value ? value : null));
 
-const optionalDecimalField = (label: string) =>
+/** A well-formed decimal within `limit` (see `domain/shared/numericLimits.ts`) — out-of-range input is rejected with a message, never clamped (BUG-06). */
+const optionalDecimalField = (label: string, limit: DecimalLimit) =>
   optionalTrimmed()
     .refine((value) => value === null || /^\d+(\.\d+)?$/.test(value), {
       message: `Enter a valid ${label}.`,
+    })
+    .superRefine((value, ctx) => {
+      const message =
+        value === null ? null : decimalLimitMessage(value, limit, label.charAt(0).toUpperCase() + label.slice(1));
+      if (message) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message });
+      }
     })
     .transform((value) => (value === null ? null : Number(value)));
 
@@ -33,30 +53,37 @@ const optionalPercentField = optionalTrimmed()
   })
   .transform((value) => (value === null ? null : Number(value)));
 
-const baseInvoiceLineFormSchema = z.object({
-  itemName: z.string().trim().min(1, 'Item name is required.').max(160, 'Item name is too long.'),
-  description: optionalTrimmed(),
-  sku: optionalTrimmed(),
-  quantity: optionalDecimalField('quantity'),
-  unit: optionalTrimmed(),
-  weight: optionalDecimalField('weight'),
-  weightUnit: optionalTrimmed(),
-  length: optionalDecimalField('length'),
-  width: optionalDecimalField('width'),
-  height: optionalDecimalField('height'),
-  lengthUnit: optionalTrimmed(),
-  timeUnit: optionalTrimmed(),
-  /** Absent/blank reads as `'unit'`, so every form/test that predates the Total Item Price toggle validates as before. */
-  priceMode: z
-    .enum(['unit', 'total'])
-    .optional()
-    .transform((value) => value ?? 'unit'),
-  // Which of the two is required depends on `priceMode` — see `priceModeRules`.
-  unitPrice: optionalDecimalField('unit price'),
-  totalPrice: optionalDecimalField('total item price'),
-  discountPercent: optionalPercentField,
-  taxPercent: optionalPercentField,
-});
+/**
+ * `quantityLabel` names the `quantity` field in its messages — Time lines
+ * label it "Duration" (see `fieldLabelOverrides`), so their errors must too.
+ */
+const buildBaseInvoiceLineFormSchema = (quantityLabel: string) =>
+  z.object({
+    itemName: z.string().trim().min(1, 'Item name is required.').max(160, 'Item name is too long.'),
+    description: optionalTrimmed(),
+    sku: optionalTrimmed(),
+    quantity: optionalDecimalField(quantityLabel, MEASURE_LIMIT),
+    unit: optionalTrimmed(),
+    weight: optionalDecimalField('weight', MEASURE_LIMIT),
+    weightUnit: optionalTrimmed(),
+    length: optionalDecimalField('length', MEASURE_LIMIT),
+    width: optionalDecimalField('width', MEASURE_LIMIT),
+    height: optionalDecimalField('height', MEASURE_LIMIT),
+    lengthUnit: optionalTrimmed(),
+    timeUnit: optionalTrimmed(),
+    /** Absent/blank reads as `'unit'`, so every form/test that predates the Total Item Price toggle validates as before. */
+    priceMode: z
+      .enum(['unit', 'total'])
+      .optional()
+      .transform((value) => value ?? 'unit'),
+    // Which of the two is required depends on `priceMode` — see `priceModeRules`.
+    unitPrice: optionalDecimalField('unit price', PRICE_LIMIT),
+    totalPrice: optionalDecimalField('total item price', PRICE_LIMIT),
+    discountPercent: optionalPercentField,
+    taxPercent: optionalPercentField,
+  });
+
+const baseInvoiceLineFormSchema = buildBaseInvoiceLineFormSchema('quantity');
 
 /**
  * Unit Price is required only for a `'unit'` line and Total Item Price only
@@ -77,8 +104,56 @@ const priceModeRules = (
   }
 };
 
-/** The base schema with only the price-mode rules layered on — used where the method isn't known/relevant (e.g. some existing tests). */
-export const invoiceLineFormSchema = baseInvoiceLineFormSchema.superRefine(priceModeRules);
+type LineFormOutputValues = z.output<typeof baseInvoiceLineFormSchema>;
+
+/**
+ * Validates the line's *calculated* results, not just each input (BUG-06):
+ * the billable quantity (area/volume multiply measurements) and the line's
+ * subtotal/total must stay within the defined limits. Runs only once every
+ * field is individually valid (Zod skips object refinements otherwise).
+ */
+const calculatedLimitRules =
+  (pricingMethodId: InvoiceTypeId) => (values: LineFormOutputValues, ctx: z.RefinementCtx) => {
+    const { calculationKind } = getInvoiceTypeDefinition(pricingMethodId);
+    const calc = calculateLineTotal(
+      {
+        quantity: values.quantity,
+        weight: values.weight,
+        length: values.length,
+        width: values.width,
+        height: values.height,
+        priceMode: values.priceMode,
+        unitPrice: values.unitPrice ?? 0,
+        totalPrice: values.totalPrice,
+        discountPercent: values.discountPercent,
+        taxPercent: values.taxPercent,
+      },
+      pricingMethodId,
+    );
+    if (
+      (calculationKind === 'area' || calculationKind === 'volume') &&
+      !(calc.calculatedQuantity <= MAX_CALCULATED_QUANTITY)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['length'],
+        message: `The calculated ${calculationKind} can't be more than ${formatLimit(MAX_CALCULATED_QUANTITY)}.`,
+      });
+      return;
+    }
+    if (!isMoneyWithinLimit(calc.subtotal) || !isMoneyWithinLimit(calc.lineTotal)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: [values.priceMode === 'total' ? 'totalPrice' : 'unitPrice'],
+        message: `This line's total can't be more than ${formatLimit(MONEY_LIMIT.max)}.`,
+      });
+    }
+  };
+
+/** The base schema with only the price-mode rules (and calculated limits, as a General line) layered on — used where the method isn't known/relevant (e.g. some existing tests). */
+export const invoiceLineFormSchema = baseInvoiceLineFormSchema
+  .superRefine(priceModeRules)
+  .superRefine(calculatedLimitRules('general'));
 
 /**
  * Per-Pricing-Method requirements (§20 of the brief), layered onto the base
@@ -99,7 +174,8 @@ export function invoiceLineFormSchemaForPricingMethod(pricingMethodId: InvoiceTy
   const { calculationKind } = getInvoiceTypeDefinition(pricingMethodId);
   const fields = (fieldConfig ?? resolveInvoiceFieldConfig({ invoiceTypeId: pricingMethodId, customFieldKeys: [] })).fields;
   const requiresQuantity = fields.some((field) => field.key === 'quantity');
-  return baseInvoiceLineFormSchema.superRefine(priceModeRules).superRefine((values, ctx) => {
+  const quantityLabel = calculationKind === 'time' ? 'duration' : 'quantity';
+  return buildBaseInvoiceLineFormSchema(quantityLabel).superRefine(priceModeRules).superRefine((values, ctx) => {
     const positive = (value: number | null, field: keyof typeof values, message: string) => {
       if (value === null || value <= 0) {
         ctx.addIssue({ code: z.ZodIssueCode.custom, path: [field], message });
@@ -133,7 +209,7 @@ export function invoiceLineFormSchemaForPricingMethod(pricingMethodId: InvoiceTy
         }
         break;
     }
-  });
+  }).superRefine(calculatedLimitRules(pricingMethodId));
 }
 
 export type InvoiceLineFormValues = z.input<typeof baseInvoiceLineFormSchema>;

@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { decimalLimitMessage, MEASURE_LIMIT, PRICE_LIMIT, type DecimalLimit } from '@/domain/shared/numericLimits';
+
 const optionalTrimmed = () =>
   z
     .string()
@@ -8,18 +10,30 @@ const optionalTrimmed = () =>
     .nullable()
     .transform((value) => (value ? value : null));
 
-const requiredDecimalField = (label: string) =>
+const capitalize = (label: string) => label.charAt(0).toUpperCase() + label.slice(1);
+
+/** Out-of-range input is rejected with a message, never clamped — see `domain/shared/numericLimits.ts` (BUG-06). */
+const withinLimit = (limit: DecimalLimit, label: string) => (value: string | null, ctx: z.RefinementCtx) => {
+  const message = value === null ? null : decimalLimitMessage(value, limit, capitalize(label));
+  if (message) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message });
+  }
+};
+
+const requiredDecimalField = (label: string, limit: DecimalLimit) =>
   z
     .string()
     .trim()
     .refine((value) => /^\d+(\.\d+)?$/.test(value), { message: `Enter a valid ${label}.` })
+    .superRefine(withinLimit(limit, label))
     .transform((value) => Number(value));
 
-const optionalDecimalField = (label: string) =>
+const optionalDecimalField = (label: string, limit: DecimalLimit) =>
   optionalTrimmed()
     .refine((value) => value === null || /^\d+(\.\d+)?$/.test(value), {
       message: `Enter a valid ${label}.`,
     })
+    .superRefine(withinLimit(limit, label))
     .transform((value) => (value === null ? null : Number(value)));
 
 const optionalPercentField = optionalTrimmed()
@@ -51,13 +65,13 @@ const baseItemFormSchema = z.object({
     .optional()
     .transform((value) => value ?? 'unit'),
   // Per-unit price or whole-item price, depending on `priceMode` — the label changes, the rule doesn't.
-  defaultPrice: requiredDecimalField('price'),
+  defaultPrice: requiredDecimalField('price', PRICE_LIMIT),
   taxRate: optionalPercentField,
-  weight: optionalDecimalField('weight'),
+  weight: optionalDecimalField('weight', MEASURE_LIMIT),
   weightUnit: optionalTrimmed(),
-  length: optionalDecimalField('length'),
-  width: optionalDecimalField('width'),
-  height: optionalDecimalField('height'),
+  length: optionalDecimalField('length', MEASURE_LIMIT),
+  width: optionalDecimalField('width', MEASURE_LIMIT),
+  height: optionalDecimalField('height', MEASURE_LIMIT),
   lengthUnit: optionalTrimmed(),
   invoiceTypeId: z.enum(PRICING_METHOD_IDS),
 });

@@ -10,7 +10,7 @@ import {
 import type { InvoiceRepository } from '@/data/invoice/InvoiceRepository';
 import type { PaymentTotalsRepository } from '@/data/paymentTotals/PaymentTotalsRepository';
 import type { InvoiceCreationGate } from '@/data/subscription/EntitlementService';
-import { sumInvoiceTotals, type InvoiceTotals } from '@/domain/invoice/calculations';
+import { calculateLineTotal, sumInvoiceTotals, toLineCalcInput, type InvoiceTotals } from '@/domain/invoice/calculations';
 import { computeInvoiceStatus } from '@/domain/invoice/status';
 import {
   EMPTY_INVOICE_FILTER,
@@ -21,7 +21,25 @@ import {
   type InvoiceUpdateInput,
 } from '@/domain/invoice/types';
 import { toBusinessSnapshot } from '@/domain/invoice/partySnapshot';
+import type { InvoiceTypeId } from '@/domain/invoiceType/invoiceTypeRegistry';
 import { resolveCustomFieldKeys } from '@/domain/invoiceType/types';
+import { INVOICE_TOTAL_LIMIT_MESSAGE, isMoneyWithinLimit, NumericLimitError } from '@/domain/shared/numericLimits';
+
+/**
+ * Rejects a save whose calculated totals would exceed the app's money limit
+ * (BUG-06) — the same `calculateLineTotal` the repository freezes. Enforced
+ * here, beyond the line editor, because lines can also come from catalog
+ * items and the sum of individually valid lines can still be too large.
+ * Runs before anything is persisted or an invoice number is reserved.
+ */
+function assertInvoiceWithinLimits(items: InvoiceInput['items'], invoiceTypeId: InvoiceTypeId): void {
+  const lines = items.map((line) => calculateLineTotal(toLineCalcInput(line), invoiceTypeId));
+  const totals = sumInvoiceTotals(lines);
+  const values = [...lines.flatMap((l) => [l.subtotal, l.lineTotal]), totals.subtotal, totals.grandTotal];
+  if (!values.every(isMoneyWithinLimit)) {
+    throw new NumericLimitError(INVOICE_TOTAL_LIMIT_MESSAGE);
+  }
+}
 
 export type InvoiceListStatus = 'idle' | 'loading' | 'ready' | 'error';
 
@@ -145,6 +163,7 @@ export function createInvoiceStore(
 
     create: (input) => {
       const run = async () => {
+        assertInvoiceWithinLimits(input.items, input.invoiceTypeId);
         await creationGate?.assertCanCreate();
         const invoiceNumber = await businessRepository.reserveNextInvoiceNumber();
         const [profile, typeSelection] = await Promise.all([
@@ -172,6 +191,10 @@ export function createInvoiceStore(
     },
 
     update: async (id, input) => {
+      const existing = await invoiceRepository.getById(id);
+      if (existing) {
+        assertInvoiceWithinLimits(input.items, existing.invoiceTypeId);
+      }
       const updated = await invoiceRepository.update(id, input);
       await get().load();
       return updated;
