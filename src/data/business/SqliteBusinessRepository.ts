@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 
 import {
   formatNextInvoiceNumber,
@@ -368,47 +368,52 @@ export class SqliteBusinessRepository implements BusinessRepository {
     return updated;
   }
 
+  /**
+   * Atomic (BUG-13): the counter is advanced and read back in a single
+   * `UPDATE … SET next_invoice_number = next_invoice_number + 1 … RETURNING`
+   * statement, which SQLite executes as one unit — so concurrent callers can
+   * never read the same value, unlike the previous select-then-write. The row
+   * is first created if missing (`INSERT … ON CONFLICT DO NOTHING`, itself
+   * race-free). A missing business code is filled the same way, once. Number
+   * format, prefix and the increasing sequence are unchanged.
+   */
   async reserveNextInvoiceNumber(): Promise<string> {
     await getDatabase();
     const db = getDrizzle();
 
     const now = Date.now();
-    const existing = await db
-      .select({
-        id: business.id,
-        name: business.name,
-        createdAt: business.createdAt,
-        shareSlug: business.shareSlug,
-        businessCode: business.businessCode,
-        invoicePrefix: business.invoicePrefix,
-        nextInvoiceNumber: business.nextInvoiceNumber,
+    await db
+      .insert(business)
+      .values({
+        id: BUSINESS_ID,
+        name: '',
+        businessCode: generateBusinessCode(),
+        invoicePrefix: 'INV-',
+        nextInvoiceNumber: 1,
+        shareSlug: generateLocalId(),
+        createdAt: now,
+        updatedAt: now,
       })
-      .from(business)
-      .where(eq(business.id, BUSINESS_ID));
+      .onConflictDoNothing({ target: business.id });
 
-    const row = existing[0];
-    const businessCode = row?.businessCode ?? generateBusinessCode();
-    const invoicePrefix = row?.invoicePrefix ?? 'INV-';
-    const nextInvoiceNumber = row?.nextInvoiceNumber ?? 1;
-    const invoiceNumber = formatNextInvoiceNumber(invoicePrefix, businessCode, nextInvoiceNumber);
+    const [reserved] = await db
+      .update(business)
+      .set({
+        nextInvoiceNumber: sql`${business.nextInvoiceNumber} + 1`,
+        businessCode: sql`coalesce(${business.businessCode}, ${generateBusinessCode()})`,
+        updatedAt: now,
+      })
+      .where(eq(business.id, BUSINESS_ID))
+      .returning({
+        nextInvoiceNumber: business.nextInvoiceNumber,
+        invoicePrefix: business.invoicePrefix,
+        businessCode: business.businessCode,
+      });
 
-    const values = {
-      id: BUSINESS_ID,
-      name: row?.name ?? '',
-      businessCode,
-      invoicePrefix,
-      nextInvoiceNumber: nextInvoiceNumber + 1,
-      shareSlug: row?.shareSlug ?? generateLocalId(),
-      createdAt: row?.createdAt ?? now,
-      updatedAt: now,
-    };
-
-    if (row) {
-      await db.update(business).set(values).where(eq(business.id, BUSINESS_ID));
-    } else {
-      await db.insert(business).values(values);
+    if (!reserved) {
+      throw new Error('Could not reserve an invoice number.');
     }
-
-    return invoiceNumber;
+    // RETURNING reports the post-update counter; the reserved number is the one before it.
+    return formatNextInvoiceNumber(reserved.invoicePrefix, reserved.businessCode ?? '', reserved.nextInvoiceNumber - 1);
   }
 }
