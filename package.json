@@ -9,7 +9,14 @@
     "ios": "expo start --ios --port 8083",
     "web": "expo start --web --port 8083",
     "test": "jest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "qa:fixtures": "node qa/scripts/generate-image-fixtures.mjs",
+    "qa:e2e": "playwright test -c qa/playwright.config.ts",
+    "qa:e2e:headed": "playwright test -c qa/playwright.config.ts --headed --workers=1",
+    "qa:e2e:report": "playwright show-report qa/reports/html",
+    "qa:db": "jest -c qa/jest.qa.config.js",
+    "qa:typecheck": "tsc --noEmit -p qa/tsconfig.json",
+    "qa:all": "npm run qa:fixtures && npm run qa:db && npm run qa:e2e"
   },
   "dependencies": {
     "@expo/metro-runtime": "~57.0.17",
@@ -59,6 +66,7 @@
   },
   "devDependencies": {
     "@babel/core": "^7.29.7",
+    "@playwright/test": "^1.56.1",
     "@testing-library/react-native": "^14.0.1",
     "@types/jest": "^29.5.14",
     "@types/react": "~19.2.2",

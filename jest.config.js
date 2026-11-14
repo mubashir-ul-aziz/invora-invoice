@@ -3,5 +3,7 @@ module.exports = {
   transformIgnorePatterns: [
     'node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@unimodules/.*|unimodules|sentry-expo|native-base|react-native-svg|react-native-qrcode-svg)',
   ],
+  // `qa/` holds the separate QA suite (Playwright + its own Jest config, `npm run qa:db`).
+  testPathIgnorePatterns: ['/node_modules/', '<rootDir>/qa/'],
   collectCoverageFrom: ['src/**/*.{ts,tsx}'],
 };
