@@ -1,6 +1,7 @@
 import React from 'react';
 import { Text, TextInput, View, type TextInputProps } from 'react-native';
 
+import { MIN_TOUCH_TARGET } from '@/theme/colors';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 interface Props extends TextInputProps {
@@ -84,6 +85,7 @@ const useStyles = makeStyles((colors) => ({
   container: { gap: 6 },
   label: { fontSize: 13, fontWeight: '600', color: colors.text },
   input: {
+    minHeight: MIN_TOUCH_TARGET,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 10,

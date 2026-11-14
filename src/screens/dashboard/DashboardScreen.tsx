@@ -22,6 +22,7 @@ import { useInvoiceDraftStore } from '@/state/invoiceDraftStore';
 import { useInvoiceSettingsStore } from '@/state/invoiceSettingsStore';
 import { useInvoiceTypeStore } from '@/state/invoiceTypeStore';
 import { useSubscription } from '@/state/useSubscription';
+import { MIN_TOUCH_TARGET, spacing } from '@/theme/colors';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Dashboard'>;
@@ -211,7 +212,14 @@ const useStyles = makeStyles((colors) => ({
   sectionTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
   countBadge: { backgroundColor: colors.background, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
   countBadgeText: { fontSize: 11, fontWeight: '700', color: colors.primary },
-  seeAll: { flexDirection: 'row', alignItems: 'center' },
+  seeAll: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: MIN_TOUCH_TARGET,
+    minWidth: MIN_TOUCH_TARGET,
+    paddingHorizontal: spacing.sm,
+  },
   seeAllText: { fontSize: 13, fontWeight: '600', color: colors.primary },
   recentList: { gap: 8 },
   emptyText: { color: colors.textMuted },

@@ -23,6 +23,7 @@ import { PRICING_METHOD_OPTIONS, getInvoiceTypeDefinition, type InvoiceTypeId } 
 import { getFieldLabel, type InvoiceFieldConfig } from '@/domain/invoiceType/types';
 import { useCurrencySymbol, useFormatMoney } from '@/state/currencyContext';
 import { CurrencyIcon } from '@/components/shared/CurrencyIcon';
+import { MIN_TOUCH_TARGET } from '@/theme/colors';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 /** Matches the exact `useForm<InvoiceLineFormValues, unknown, InvoiceLineFormOutput>()` shape the screen uses. */
@@ -528,8 +529,8 @@ const useStyles = makeStyles((colors) => ({
 
   stepperRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   stepperButton: {
-    width: 40,
-    height: 40,
+    width: MIN_TOUCH_TARGET,
+    height: MIN_TOUCH_TARGET,
     borderRadius: 10,
     backgroundColor: colors.background,
     alignItems: 'center',
@@ -547,6 +548,10 @@ const useStyles = makeStyles((colors) => ({
   discountRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   discountInputWrap: { flexBasis: '100%' },
   presetChip: {
+    minHeight: MIN_TOUCH_TARGET,
+    minWidth: MIN_TOUCH_TARGET,
+    justifyContent: 'center',
+    alignItems: 'center',
     paddingVertical: 8,
     paddingHorizontal: 12,
     borderRadius: 10,

@@ -16,6 +16,7 @@ import {
   type PaymentFormValues,
 } from '@/domain/payment/validation';
 import { useCurrencySymbol } from '@/state/currencyContext';
+import { MIN_TOUCH_TARGET } from '@/theme/colors';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 /** Matches the exact `useForm<PaymentFormValues, unknown, PaymentFormOutput>()` shape both screens use. */
@@ -267,7 +268,16 @@ const useStyles = makeStyles((colors) => ({
   priceInput: { paddingLeft: 30, fontSize: 22, fontWeight: '700' },
 
   presetRow: { flexDirection: 'row', gap: 8 },
-  presetChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.background },
+  presetChip: {
+    minHeight: MIN_TOUCH_TARGET,
+    minWidth: MIN_TOUCH_TARGET,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 999,
+    backgroundColor: colors.background,
+  },
   presetChipPrimary: { backgroundColor: colors.primary },
   presetChipText: { fontSize: 12, fontWeight: '700', color: colors.textMuted },
   presetChipPrimaryText: { fontSize: 12, fontWeight: '700', color: colors.primaryText },

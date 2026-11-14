@@ -2,6 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, ScrollView, Text } from 'react-native';
 
+import { MIN_TOUCH_TARGET } from '@/theme/colors';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 /**
@@ -81,6 +82,8 @@ const useStyles = makeStyles((colors) => ({
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: MIN_TOUCH_TARGET,
     gap: 4,
     paddingHorizontal: 12,
     paddingVertical: 8,

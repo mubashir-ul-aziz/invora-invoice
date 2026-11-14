@@ -6,6 +6,7 @@ import { formatAmount } from '@/domain/business/currency';
 import type { CustomerBalanceStatus } from '@/domain/customer/activity';
 import type { Customer, CustomerBalanceSummary } from '@/domain/customer/types';
 import { useCurrencySymbol } from '@/state/currencyContext';
+import { MIN_TOUCH_TARGET, spacing } from '@/theme/colors';
 import { makeStyles, makeThemed, useTheme } from '@/theme/theme';
 import type { ThemeColors } from '@/theme/colors';
 
@@ -126,7 +127,6 @@ export function CustomerListRow({ customer, balance, balanceStatus, onPress, onE
             accessibilityLabel={`Edit ${customer.name}`}
             testID={testID ? `${testID}-edit` : undefined}
             onPress={onEdit}
-            hitSlop={8}
             style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}
           >
             <Feather name="edit-2" size={15} color={colors.textMuted} />
@@ -136,7 +136,6 @@ export function CustomerListRow({ customer, balance, balanceStatus, onPress, onE
             accessibilityLabel={`Delete ${customer.name}`}
             testID={testID ? `${testID}-delete` : undefined}
             onPress={onDelete}
-            hitSlop={8}
             style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}
           >
             <Feather name="trash-2" size={15} color={colors.danger} />
@@ -175,8 +174,15 @@ const useStyles = makeStyles((colors) => ({
   amountPlaceholder: { fontSize: 15, color: colors.placeholder },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5 },
   badgeText: { fontSize: 10, fontWeight: '700' },
-  actions: { flexDirection: 'column', gap: 2, flexShrink: 0, paddingLeft: 2 },
-  actionButton: { padding: 6, borderRadius: 8 },
+  // Side by side at full size with a real gap — previously 27×28 icons stacked 2 px apart with overlapping hitSlop.
+  actions: { flexDirection: 'row', gap: spacing.sm, flexShrink: 0, paddingLeft: 2 },
+  actionButton: {
+    width: MIN_TOUCH_TARGET,
+    height: MIN_TOUCH_TARGET,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   selectionIndicator: {
     width: 24,
     height: 24,

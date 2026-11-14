@@ -6,6 +6,7 @@ import { getInvoiceTypeDefinition } from '@/domain/invoiceType/invoiceTypeRegist
 import type { InvoiceTypeId } from '@/domain/invoiceType/invoiceTypeRegistry';
 import type { Item } from '@/domain/item/types';
 import { useFormatMoney } from '@/state/currencyContext';
+import { MIN_TOUCH_TARGET, spacing } from '@/theme/colors';
 import { makeStyles, makeThemed, useTheme } from '@/theme/theme';
 
 interface Props {
@@ -90,7 +91,6 @@ export function ItemListRow({ item, onPress, onEdit, onDelete, testID }: Props) 
           accessibilityLabel={`Edit ${item.name}`}
           testID={testID ? `${testID}-edit` : undefined}
           onPress={onEdit}
-          hitSlop={8}
           style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}
         >
           <Feather name="edit-2" size={15} color={colors.textMuted} />
@@ -100,7 +100,6 @@ export function ItemListRow({ item, onPress, onEdit, onDelete, testID }: Props) 
           accessibilityLabel={`Delete ${item.name}`}
           testID={testID ? `${testID}-delete` : undefined}
           onPress={onDelete}
-          hitSlop={8}
           style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}
         >
           <Feather name="trash-2" size={15} color={colors.danger} />
@@ -135,6 +134,13 @@ const useStyles = makeStyles((colors) => ({
   taxText: { fontSize: 11, color: colors.textMuted },
   valueBlock: { alignItems: 'flex-end', gap: 3, flexShrink: 0, paddingLeft: 4 },
   price: { fontSize: 16, fontWeight: '700', color: colors.text },
-  actions: { flexDirection: 'column', gap: 2, flexShrink: 0 },
-  actionButton: { padding: 6, borderRadius: 8 },
+  // Same as `CustomerListRow`: full-size targets side by side with a real gap, no overlapping hitSlop.
+  actions: { flexDirection: 'row', gap: spacing.sm, flexShrink: 0 },
+  actionButton: {
+    width: MIN_TOUCH_TARGET,
+    height: MIN_TOUCH_TARGET,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 }));

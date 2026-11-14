@@ -1,5 +1,6 @@
 import { render, waitFor, fireEvent, within } from '@testing-library/react-native';
 import React from 'react';
+import { StyleSheet } from 'react-native';
 
 import { InMemoryBusinessRepository } from '@/data/business/InMemoryBusinessRepository';
 import { InMemoryDashboardRepository } from '@/data/dashboard/InMemoryDashboardRepository';
@@ -9,6 +10,7 @@ import { createDashboardStore } from '@/state/dashboardStore';
 import { useInvoiceDraftStore } from '@/state/invoiceDraftStore';
 import { createInvoiceSettingsStore } from '@/state/invoiceSettingsStore';
 import { createInvoiceTypeStore } from '@/state/invoiceTypeStore';
+import { MIN_TOUCH_TARGET } from '@/theme/colors';
 
 let mockDashboardStore: ReturnType<typeof createDashboardStore>;
 let mockInvoiceTypeStore: ReturnType<typeof createInvoiceTypeStore>;
@@ -230,6 +232,9 @@ describe('DashboardScreen', () => {
     const view = await renderScreen();
 
     await waitFor(() => expect(view.getByTestId('action-see-all-invoices')).toBeTruthy());
+    // Touch target: QA measured "See all" at 51×18.
+    const seeAll = StyleSheet.flatten(view.getByTestId('action-see-all-invoices').props.style);
+    expect(seeAll.minHeight).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
     fireEvent.press(view.getByTestId('action-see-all-invoices'));
 
     expect(navigation.dispatch).toHaveBeenCalledWith(

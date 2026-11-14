@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 /**
  * Metriqo's design tokens — "Kinetic Ledger": professional, minimal, financial-
  * app UI with generous but controlled spacing, subtle borders, and restrained
@@ -106,6 +108,14 @@ export const spacing = {
 } as const;
 
 /** Corner-radius scale, matching the radii already in common use across the app's cards/buttons/pills. */
+/**
+ * Smallest comfortable tap area for any interactive control: 44 pt on iOS
+ * (Apple HIG), 48 dp on Android (Material). Applied as a real size, not
+ * `hitSlop`, wherever controls sit close together, so neighbouring hit areas
+ * never overlap.
+ */
+export const MIN_TOUCH_TARGET = Platform.OS === 'ios' ? 44 : 48;
+
 export const radius = {
   sm: 8,
   md: 12,

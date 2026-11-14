@@ -1,5 +1,6 @@
 import { render, waitFor } from '@testing-library/react-native';
 import React from 'react';
+import { StyleSheet } from 'react-native';
 
 import { expectEveryInputNamed } from '@/lib/testing/expectEveryInputNamed';
 
@@ -10,6 +11,7 @@ import { ZeroPaymentTotalsRepository } from '@/data/paymentTotals/ZeroPaymentTot
 import { EMPTY_INVOICE_ITEM_INPUT, type InvoiceInput } from '@/domain/invoice/types';
 import { createInvoiceStore } from '@/state/invoiceStore';
 import { createPaymentStore } from '@/state/paymentStore';
+import { MIN_TOUCH_TARGET } from '@/theme/colors';
 
 let mockInvoiceStore: ReturnType<typeof createInvoiceStore>;
 let mockPaymentStore: ReturnType<typeof createPaymentStore>;
@@ -70,5 +72,13 @@ describe('RecordPaymentScreen input names (BUG-09)', () => {
     expect(view.getByTestId('field-paymentDate').props.accessibilityLabel).toMatch(/^Payment Date, required, /);
     // The visible "Amount Received *" label isn't read a second time.
     expect(view.queryByText('Amount Received *')).toBeNull();
+
+    // Touch targets: Pay in Full and 50% meet the platform minimum.
+    for (const id of ['full-pay-button', 'half-pay-button']) {
+      const style = view.getByTestId(id).props.style;
+      const flat = StyleSheet.flatten(typeof style === 'function' ? style({ pressed: false }) : style);
+      expect(flat.minHeight).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
+      expect(flat.minWidth).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
+    }
   });
 });

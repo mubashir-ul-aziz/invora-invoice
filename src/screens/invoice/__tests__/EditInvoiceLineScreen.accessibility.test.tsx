@@ -1,10 +1,12 @@
 import { render, waitFor } from '@testing-library/react-native';
 import React from 'react';
+import { StyleSheet } from 'react-native';
 
 import { InMemoryBusinessRepository } from '@/data/business/InMemoryBusinessRepository';
 import { createInvoiceTypeStore } from '@/state/invoiceTypeStore';
 import { expectEveryInputNamed } from '@/lib/testing/expectEveryInputNamed';
 import { useInvoiceDraftStore } from '@/state/invoiceDraftStore';
+import { MIN_TOUCH_TARGET } from '@/theme/colors';
 
 let mockInvoiceTypeStore: ReturnType<typeof createInvoiceTypeStore>;
 
@@ -35,5 +37,14 @@ describe('EditInvoiceLineScreen input names (BUG-09)', () => {
     const names = expectEveryInputNamed(view);
     expect(names).toEqual(expect.arrayContaining(['Item Name, required', 'Quantity, required', 'Unit Price, required']));
     expect(view.getByTestId('field-discountPercent').props.accessibilityLabel).toMatch(/percent$/);
+
+    // Touch targets: discount chips and the quantity stepper meet the platform minimum.
+    for (const preset of ['0', '5', '10']) {
+      const chip = StyleSheet.flatten(view.getByLabelText(`${preset}% discount`).props.style);
+      expect(chip.minHeight).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
+      expect(chip.minWidth).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
+    }
+    const stepper = view.getByLabelText('Increase quantity').props.style;
+    expect(StyleSheet.flatten(typeof stepper === 'function' ? stepper({ pressed: false }) : stepper).height).toBe(MIN_TOUCH_TARGET);
   });
 });

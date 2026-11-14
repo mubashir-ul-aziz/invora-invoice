@@ -4,6 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import type { PriceMode } from '@/domain/invoice/types';
 import { useFormatMoney } from '@/state/currencyContext';
+import { MIN_TOUCH_TARGET, spacing } from '@/theme/colors';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 interface Props {
@@ -99,7 +100,6 @@ export function InvoiceLineRow({
               accessibilityLabel={`Edit ${itemName || 'line item'}`}
               testID={testID ? `${testID}-quantity` : undefined}
               onPress={onEdit}
-              hitSlop={8}
               style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}
             >
               <Feather name="edit-2" size={15} color={colors.primary} />
@@ -111,7 +111,6 @@ export function InvoiceLineRow({
               accessibilityLabel={`Remove ${itemName || 'line item'}`}
               testID={testID ? `${testID}-delete` : undefined}
               onPress={onDelete}
-              hitSlop={8}
               style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}
             >
               <Feather name="trash-2" size={15} color={colors.danger} />
@@ -147,6 +146,13 @@ const useStyles = makeStyles((colors) => ({
   bottomRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   subtitleChip: { flex: 1, backgroundColor: colors.background, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 5 },
   subtitle: { fontSize: 12, color: colors.textMuted },
-  actions: { flexDirection: 'row', gap: 2, flexShrink: 0 },
-  actionButton: { width: 30, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  // Full-size targets with a real gap (no overlapping hitSlop) so Delete can't be hit when aiming for Edit.
+  actions: { flexDirection: 'row', gap: spacing.sm, flexShrink: 0 },
+  actionButton: {
+    width: MIN_TOUCH_TARGET,
+    height: MIN_TOUCH_TARGET,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 }));
