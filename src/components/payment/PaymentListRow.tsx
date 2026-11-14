@@ -62,7 +62,7 @@ export function PaymentListRow({ payment, onPress, showInvoiceAndCustomer = true
       </View>
       <View style={styles.info}>
         {showInvoiceAndCustomer && (
-          <Text style={styles.title} numberOfLines={1}>
+          <Text style={styles.title} numberOfLines={2}>
             {payment.invoiceNumber} · {payment.customerName}
           </Text>
         )}

@@ -79,7 +79,7 @@ export function InvoiceLineRow({
       style={({ pressed }) => [styles.card, pressed && !!onPress && styles.pressed]}
     >
       <View style={styles.topRow}>
-        <Text style={styles.name} numberOfLines={1}>
+        <Text style={styles.name} numberOfLines={2}>
           {itemName || 'Untitled line'}
         </Text>
         <Text style={styles.total} numberOfLines={1}>
@@ -88,7 +88,7 @@ export function InvoiceLineRow({
       </View>
       <View style={styles.bottomRow}>
         <View style={styles.subtitleChip}>
-          <Text style={styles.subtitle} numberOfLines={1}>
+          <Text style={styles.subtitle} numberOfLines={2}>
             {subtitle}
           </Text>
         </View>
@@ -142,7 +142,8 @@ const useStyles = makeStyles((colors) => ({
   pressed: { opacity: 0.7 },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   name: { flex: 1, fontSize: 14, fontWeight: '600', color: colors.text },
-  total: { fontSize: 15, fontWeight: '700', color: colors.text },
+  // Never squeezed or ellipsised — the name wraps instead (BUG-18).
+  total: { fontSize: 15, fontWeight: '700', color: colors.text, flexShrink: 0 },
   bottomRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   subtitleChip: { flex: 1, backgroundColor: colors.background, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 5 },
   subtitle: { fontSize: 12, color: colors.textMuted },

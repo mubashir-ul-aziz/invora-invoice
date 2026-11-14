@@ -78,7 +78,8 @@ function BarButton({ action, style, color }: { action: BottomAction; style: obje
       style={({ pressed }) => [styles.button, style, disabled && styles.disabled, pressed && !disabled && styles.pressed]}
     >
       {!!icon && <Feather name={icon} size={18} color={color} />}
-      <Text style={[styles.label, { color }]} numberOfLines={1}>
+      {/* Up to two lines inside a min-height button, so a long amount ("Save & Issue Invoice ($1,049,999,998.99)") or a larger system text size wraps instead of being cut off (BUG-18). */}
+      <Text style={[styles.label, { color }]} numberOfLines={2}>
         {label}
       </Text>
     </Pressable>
@@ -96,7 +97,8 @@ const useStyles = makeStyles((colors) => ({
   },
   row: { flexDirection: 'row', gap: 10 },
   button: {
-    height: 48,
+    minHeight: 48,
+    paddingVertical: spacing.sm,
     borderRadius: radius.md,
     paddingHorizontal: spacing.lg,
     flexDirection: 'row',
@@ -110,5 +112,5 @@ const useStyles = makeStyles((colors) => ({
   danger: { flex: 1, backgroundColor: colors.dangerBg },
   disabled: { opacity: 0.6 },
   pressed: { opacity: 0.75 },
-  label: { fontSize: 14, fontWeight: '700', flexShrink: 1 },
+  label: { fontSize: 14, fontWeight: '700', flexShrink: 1, textAlign: 'center' },
 }));

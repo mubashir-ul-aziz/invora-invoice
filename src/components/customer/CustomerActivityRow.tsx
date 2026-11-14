@@ -25,7 +25,7 @@ export function CustomerActivityRow({ entry, testID }: Props) {
         <Text style={styles.badgeLabel}>{isInvoice ? 'Invoice' : 'Payment'}</Text>
       </View>
       <View style={styles.info}>
-        <Text style={styles.title} numberOfLines={1}>
+        <Text style={styles.title} numberOfLines={2}>
           {entry.title}
         </Text>
         <Text style={styles.date}>{formatDate(entry.date)}</Text>

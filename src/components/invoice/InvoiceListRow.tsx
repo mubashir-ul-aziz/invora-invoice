@@ -58,7 +58,7 @@ export function InvoiceListRow({ entry, onPress, testID }: Props) {
             <Feather name={STATUS_ICON[status]} size={18} color={iconStyle.color} />
           </View>
           <View style={styles.info}>
-            <Text style={styles.customer} numberOfLines={1}>
+            <Text style={styles.customer} numberOfLines={2}>
               {invoice.customerName}
             </Text>
             <View style={styles.detailRow}>

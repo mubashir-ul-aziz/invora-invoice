@@ -191,12 +191,12 @@ export function CustomerDetailScreen({ navigation, route }: Props) {
           </View>
           <View style={styles.profileInfo}>
             <View style={styles.nameRow}>
-              <Text style={styles.name} numberOfLines={1}>
+              <Text style={styles.name}>
                 {customer.name}
               </Text>
             </View>
             {!!(customer.address || customer.email) && (
-              <Text style={styles.profileSubtitle} numberOfLines={1}>
+              <Text style={styles.profileSubtitle}>
                 {[customer.address, customer.email].filter(Boolean).join(' • ')}
               </Text>
             )}
@@ -550,7 +550,7 @@ const useStyles = makeStyles((colors) => ({
   profileInfo: { flex: 1, minWidth: 0, gap: 4 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
   name: { fontSize: 17, fontWeight: '700', color: colors.text, flexShrink: 1 },
-  profileSubtitle: { fontSize: 13, color: colors.textMuted },
+  profileSubtitle: { fontSize: 13, color: colors.textMuted, flexShrink: 1 },
   chipsRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 4 },
   contactChip: {
     flexDirection: 'row',

@@ -183,19 +183,19 @@ export function InvoiceReviewScreen({ navigation }: Props) {
         <View style={styles.customerTile}>
           <View style={styles.flexShrink}>
             <View style={styles.customerNameRow}>
-              <Text style={styles.customerName} numberOfLines={1}>
+              <Text style={styles.customerName}>
                 {draft.customer?.name ?? '—'}
               </Text>
             </View>
             {!!draft.customer?.address && (
-              <Text style={styles.customerDetail} numberOfLines={1}>
+              <Text style={styles.customerDetail}>
                 {draft.customer.address}
               </Text>
             )}
             {!!draft.customer?.email && (
               <View style={styles.customerDetailRow}>
                 <Feather name="mail" size={12} color={colors.textMuted} />
-                <Text style={styles.customerDetail} numberOfLines={1}>
+                <Text style={styles.customerDetail}>
                   {draft.customer.email}
                 </Text>
               </View>
@@ -343,9 +343,9 @@ const useStyles = makeStyles((colors) => ({
     padding: 12,
   },
   customerNameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  customerName: { fontSize: 15, fontWeight: '700', color: colors.text },
+  customerName: { fontSize: 15, fontWeight: '700', color: colors.text, flexShrink: 1 },
   customerDetailRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },
-  customerDetail: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
+  customerDetail: { fontSize: 12, color: colors.textMuted, marginTop: 2, flexShrink: 1 },
   pricingMethodRow: { flexDirection: 'row', justifyContent: 'space-between' },
   pricingMethodLabel: { fontSize: 12, color: colors.textMuted },
   pricingMethodText: { fontSize: 12, fontWeight: '600', color: colors.text },

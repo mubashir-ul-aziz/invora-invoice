@@ -258,7 +258,7 @@ function EditPaymentForm({
               <Text style={styles.clientAvatarText}>{payment.customerName.charAt(0).toUpperCase()}</Text>
             </View>
             <View style={styles.flexShrink}>
-              <Text style={styles.customerName} numberOfLines={1}>
+              <Text style={styles.customerName}>
                 {payment.customerName}
               </Text>
               <Text style={styles.invoiceNumber} numberOfLines={1}>
@@ -388,7 +388,7 @@ const useStyles = makeStyles((colors) => ({
   clientLeft: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1, minWidth: 0 },
   clientAvatar: { width: 36, height: 36, borderRadius: 10, backgroundColor: colors.tintSlate, alignItems: 'center', justifyContent: 'center' },
   clientAvatarText: { fontSize: 14, fontWeight: '700', color: colors.onTintSlate },
-  customerName: { fontSize: 15, fontWeight: '700', color: colors.text },
+  customerName: { fontSize: 15, fontWeight: '700', color: colors.text, flexShrink: 1 },
   invoiceNumber: { fontSize: 12, color: colors.primary, fontWeight: '600', marginTop: 1 },
   recordedText: { fontSize: 11, color: colors.textMuted },
 

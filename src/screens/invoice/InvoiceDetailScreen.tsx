@@ -251,7 +251,7 @@ export function InvoiceDetailScreen({ navigation, route }: Props) {
                 </View>
                 <View style={styles.customerTextCol}>
                   <Text style={styles.customerLabel}>Customer</Text>
-                  <Text style={styles.customerName} numberOfLines={1}>
+                  <Text style={styles.customerName}>
                     {invoice.customerName}
                   </Text>
                 </View>
@@ -596,7 +596,7 @@ const useStyles = makeStyles((colors) => ({
   avatarText: { fontSize: 13, fontWeight: '700', color: colors.onTintSlate },
   customerTextCol: { minWidth: 0 },
   customerLabel: { fontSize: 11, color: colors.textMuted },
-  customerName: { fontSize: 14, fontWeight: '600', color: colors.text },
+  customerName: { fontSize: 14, fontWeight: '600', color: colors.text, flexShrink: 1 },
 
   metaGrid: { flexDirection: 'row', gap: 16, paddingTop: 2 },
   metaCol: { flex: 1, gap: 2 },

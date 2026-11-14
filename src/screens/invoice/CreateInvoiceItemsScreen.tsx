@@ -218,7 +218,7 @@ export function CreateInvoiceItemsScreen({ navigation }: Props) {
             </View>
             <View style={styles.customerTextCol}>
               <Text style={styles.customerLabel}>BILL TO</Text>
-              <Text style={styles.customerName} numberOfLines={1}>
+              <Text style={styles.customerName}>
                 {draft.customer.name}
               </Text>
             </View>
@@ -348,7 +348,7 @@ const useStyles = makeStyles((colors) => ({
   customerIcon: { width: 32, height: 32, borderRadius: 10, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' },
   customerTextCol: { flex: 1, minWidth: 0 },
   customerLabel: { fontSize: 11, fontWeight: '700', color: colors.textMuted, letterSpacing: 0.4 },
-  customerName: { fontSize: 15, fontWeight: '700', color: colors.text, marginTop: 1 },
+  customerName: { fontSize: 15, fontWeight: '700', color: colors.text, marginTop: 1, flexShrink: 1 },
 
   card: {
     backgroundColor: colors.surface,

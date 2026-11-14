@@ -84,11 +84,11 @@ export function CustomerListRow({ customer, balance, balanceStatus, onPress, onE
       </View>
 
       <View style={styles.info}>
-        <Text style={styles.name} numberOfLines={1}>
+        <Text style={styles.name} numberOfLines={2}>
           {customer.name}
         </Text>
         {subtitleParts.length > 0 && (
-          <Text style={styles.subtitle} numberOfLines={1}>
+          <Text style={styles.subtitle} numberOfLines={2}>
             {subtitleParts.join(' · ')}
           </Text>
         )}

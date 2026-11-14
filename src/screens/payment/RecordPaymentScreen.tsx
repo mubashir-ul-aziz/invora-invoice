@@ -274,7 +274,7 @@ function RecordPaymentForm({
           <View style={styles.customerIcon}>
             <Feather name="briefcase" size={14} color={colors.primary} />
           </View>
-          <Text style={styles.customerName} numberOfLines={1}>
+          <Text style={styles.customerName}>
             {detail.invoice.customerName}
           </Text>
         </View>
@@ -331,7 +331,7 @@ const useStyles = makeStyles((colors) => ({
   invoiceNumber: { fontSize: 17, fontWeight: '700', color: colors.text },
   customerRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   customerIcon: { width: 26, height: 26, borderRadius: 8, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' },
-  customerName: { fontSize: 13, fontWeight: '600', color: colors.text },
+  customerName: { fontSize: 13, fontWeight: '600', color: colors.text, flexShrink: 1 },
   balanceGrid: {
     flexDirection: 'row',
     justifyContent: 'space-between',
