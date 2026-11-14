@@ -5,7 +5,7 @@ import { ActivityIndicator, Image, Pressable, ScrollView, Text, View } from 'rea
 
 import { SettingsRow } from '@/components/business/SettingsRow';
 import { ActionButton } from '@/components/businessCard/ActionButton';
-import { formatNextInvoiceNumber } from '@/domain/business/types';
+import { INVOICE_NUMBER_PENDING_LABEL, previewNextInvoiceNumber } from '@/domain/business/types';
 import { openEmail, openPhone, openWebsite } from '@/lib/linking';
 import { navigateToTab } from '@/navigation/tabs';
 import type { RootStackParamList } from '@/navigation/types';
@@ -122,11 +122,11 @@ export function BusinessScreen({ navigation }: Props) {
         <View style={styles.nextNumberRow}>
           <Text style={styles.statLabel}>Next invoice number</Text>
           <Text style={styles.nextNumberValue}>
-            {formatNextInvoiceNumber(
+            {previewNextInvoiceNumber(
               profile?.invoicePrefix ?? 'INV-',
-              profile?.businessCode ?? '',
+              profile?.businessCode,
               profile?.nextInvoiceNumber ?? 1,
-            )}
+            ) ?? INVOICE_NUMBER_PENDING_LABEL}
           </Text>
         </View>
         {!!profile?.businessCode && <SummaryRow label="Business ID" value={profile.businessCode} />}

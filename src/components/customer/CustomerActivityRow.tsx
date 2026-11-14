@@ -2,7 +2,7 @@ import React from 'react';
 import { Text, View } from 'react-native';
 
 import type { CustomerActivityEntry } from '@/domain/customer/types';
-import { parseDateOrTimestamp } from '@/domain/shared/localDate';
+import { formatDisplayDate } from '@/domain/shared/dateDisplay';
 import { useFormatMoney } from '@/state/currencyContext';
 import { makeStyles } from '@/theme/theme';
 
@@ -38,9 +38,9 @@ export function CustomerActivityRow({ entry, testID }: Props) {
   );
 }
 
+/** Unambiguous day-month-year display (BUG-19) — see `formatDisplayDate`. */
 function formatDate(iso: string): string {
-  const date = parseDateOrTimestamp(iso);
-  return Number.isNaN(date.getTime()) ? iso : date.toLocaleDateString();
+  return formatDisplayDate(iso);
 }
 
 const useStyles = makeStyles((colors) => ({

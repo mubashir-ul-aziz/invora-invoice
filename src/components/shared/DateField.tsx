@@ -5,6 +5,7 @@ import { Modal, Platform, Pressable, Text, View } from 'react-native';
 
 import { accessibleFieldName, hiddenFromScreenReader } from '@/components/businessCard/FormField';
 import { makeStyles, useTheme } from '@/theme/theme';
+import { formatDisplayDate } from '@/domain/shared/dateDisplay';
 import { parseLocalIsoDate, toLocalIsoDate } from '@/domain/shared/localDate';
 
 interface Props {
@@ -33,12 +34,9 @@ interface Props {
 /** Exported so callers can turn a stored ISO date into a `minimumDate`/`maximumDate` prop. */
 export const parseIsoDateLocal = parseLocalIsoDate;
 
-function formatDisplayDate(value: string): string {
-  const date = parseIsoDateLocal(value);
-  if (!date) {
-    return '';
-  }
-  return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+/** The shared unambiguous date display — empty for a value that isn't a calendar date. */
+function formatFieldDate(value: string): string {
+  return parseIsoDateLocal(value) ? formatDisplayDate(value) : '';
 }
 
 /**
@@ -78,14 +76,14 @@ export function DateField({
       <Pressable
         accessibilityRole="button"
         // The label overrides the children for screen readers, so the chosen date has to be part of it (BUG-09).
-        accessibilityLabel={`${accessibleFieldName(label)}, ${value ? formatDisplayDate(value) : 'not set'}`}
+        accessibilityLabel={`${accessibleFieldName(label)}, ${value ? formatFieldDate(value) : 'not set'}`}
         accessibilityHint={error}
         testID={testID}
         onPress={() => setOpen(true)}
         style={[styles.input, !!error && styles.inputError]}
       >
         <Text style={[styles.value, !value && styles.placeholder]}>
-          {value ? formatDisplayDate(value) : placeholder}
+          {value ? formatFieldDate(value) : placeholder}
         </Text>
         <Feather name="calendar" size={18} color={colors.textMuted} />
       </Pressable>

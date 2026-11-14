@@ -4,6 +4,7 @@ import type { InvoiceItemSnapshot } from '@/domain/invoice/types';
 import { buildInvoicePdfData } from '../buildInvoicePdfData';
 import { renderInvoiceHtml } from '../renderInvoiceHtml';
 import type { InvoiceTemplate } from '../types';
+import { formatDisplayDate } from '@/domain/shared/dateDisplay';
 
 const weightLine: InvoiceItemSnapshot = {
   id: 'line-1',
@@ -228,3 +229,13 @@ describe('renderInvoiceHtml', () => {
     expect(modern).not.toEqual(compact);
   });
 });
+
+describe('renderInvoiceHtml dates (BUG-19)', () => {
+  it('prints invoice and due dates with a month name, never as ambiguous numbers', () => {
+    const html = renderInvoiceHtml(buildData('classic'));
+    expect(html).toContain(`Invoice date: ${formatDisplayDate('2026-02-01')}`);
+    expect(html).toContain(`Due date: ${formatDisplayDate('2026-03-01')}`);
+    expect(html).not.toMatch(/\b\d{1,2}\/\d{1,2}\/2026\b/);
+  });
+});
+

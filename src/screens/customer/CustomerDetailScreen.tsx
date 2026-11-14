@@ -12,6 +12,7 @@ import { PAYMENT_TERMS_OPTIONS } from '@/domain/business/types';
 import type { Customer } from '@/domain/customer/types';
 import { addDaysIso, todayIsoDate } from '@/domain/invoice/formMapping';
 import type { InvoiceStatus } from '@/domain/invoice/types';
+import { formatDisplayDate } from '@/domain/shared/dateDisplay';
 import { openEmail, openGoogleMaps, openPhone, openWebsite, openWhatsApp } from '@/lib/linking';
 import type { RootStackParamList } from '@/navigation/types';
 import { useCustomerActivityStore } from '@/state/customerActivityStore';
@@ -510,8 +511,7 @@ function formatIsoDate(isoDate: string | null): string {
   if (!isoDate) {
     return '—';
   }
-  const date = new Date(`${isoDate}T00:00:00`);
-  return Number.isNaN(date.getTime()) ? isoDate : date.toLocaleDateString();
+  return formatDisplayDate(isoDate);
 }
 
 const useStyles = makeStyles((colors) => ({

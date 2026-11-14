@@ -4,6 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import type { Payment, PaymentMethod } from '@/domain/payment/types';
 import { PAYMENT_METHOD_LABELS } from '@/domain/payment/types';
+import { formatDisplayDate } from '@/domain/shared/dateDisplay';
 import { Glyph, type GlyphName } from '@/components/shared/CurrencyIcon';
 import { useFormatMoney } from '@/state/currencyContext';
 import { makeStyles, makeThemed, useTheme } from '@/theme/theme';
@@ -97,9 +98,9 @@ export function PaymentListRow({ payment, onPress, showInvoiceAndCustomer = true
   );
 }
 
+/** Unambiguous day-month-year display (BUG-19) — see `formatDisplayDate`. */
 function formatDate(isoDate: string): string {
-  const date = new Date(`${isoDate}T00:00:00`);
-  return Number.isNaN(date.getTime()) ? isoDate : date.toLocaleDateString();
+  return formatDisplayDate(isoDate);
 }
 
 const useStyles = makeStyles((colors) => ({

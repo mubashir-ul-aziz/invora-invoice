@@ -1,3 +1,5 @@
+import { formatDisplayDate } from '@/domain/shared/dateDisplay';
+
 import { escapeHtml, escapeHtmlMultiline } from './escapeHtml';
 import { getPdfItemColumns, type PdfItemColumn } from './itemColumns';
 import { formatMoney } from './money';
@@ -112,9 +114,9 @@ function addressBlock(lines: (string | null)[]): string {
     .join('');
 }
 
+/** Unambiguous day-month-year display (BUG-19) — see `formatDisplayDate`. */
 function formatDate(isoDate: string): string {
-  const date = new Date(`${isoDate}T00:00:00`);
-  return Number.isNaN(date.getTime()) ? isoDate : date.toLocaleDateString();
+  return formatDisplayDate(isoDate);
 }
 
 /**

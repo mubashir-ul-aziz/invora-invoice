@@ -12,7 +12,7 @@ import { InvoiceTotalsSummary } from '@/components/invoice/InvoiceTotalsSummary'
 import { BottomActionBar } from '@/components/shared/BottomActionBar';
 import { KeyboardAvoidingScreen } from '@/components/shared/KeyboardAvoidingScreen';
 import { InvoiceLimitModal } from '@/components/subscription/InvoiceLimitModal';
-import { formatNextInvoiceNumber } from '@/domain/business/types';
+import { previewNextInvoiceNumber } from '@/domain/business/types';
 import { calculateInvoiceTotals, calculateLineTotal, toLineCalcInput } from '@/domain/invoice/calculations';
 import { NumericLimitError } from '@/domain/shared/numericLimits';
 import { formValuesToInvoiceDetails, invoiceToDetailsFormDefaults } from '@/domain/invoice/formMapping';
@@ -82,7 +82,7 @@ export function InvoiceReviewScreen({ navigation }: Props) {
     draft.mode === 'edit'
       ? existingInvoiceNumber
       : profile
-        ? formatNextInvoiceNumber(profile.invoicePrefix, profile.businessCode, profile.nextInvoiceNumber)
+        ? previewNextInvoiceNumber(profile.invoicePrefix, profile.businessCode, profile.nextInvoiceNumber)
         : null;
 
   const onSubmit = handleSubmit(async (values) => {

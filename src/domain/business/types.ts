@@ -143,6 +143,22 @@ export const PAYMENT_TERMS_OPTIONS: { value: number | null; label: string }[] = 
  * read-only "next invoice number" preview on the Business/Invoice Settings
  * screens.
  */
+/** Shown in place of a number preview before the business code exists (BUG-19). */
+export const INVOICE_NUMBER_PENDING_LABEL = 'Assigned when your first invoice is saved';
+
+/**
+ * The next invoice number as a preview, or `null` while the business code
+ * doesn't exist yet — never a malformed "INV--1" (BUG-19). The real number is
+ * always complete: `reserveNextInvoiceNumber` creates the code before using it.
+ */
+export function previewNextInvoiceNumber(
+  prefix: string,
+  businessCode: string | null | undefined,
+  nextNumber: number,
+): string | null {
+  return businessCode && businessCode.trim() ? formatNextInvoiceNumber(prefix, businessCode, nextNumber) : null;
+}
+
 export function formatNextInvoiceNumber(
   prefix: string,
   businessCode: string,

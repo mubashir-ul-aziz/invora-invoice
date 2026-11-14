@@ -18,7 +18,7 @@ import {
   type BusinessFormOutput,
   type BusinessFormValues,
 } from '@/domain/business/combinedForm';
-import { formatNextInvoiceNumber } from '@/domain/business/types';
+import { INVOICE_NUMBER_PENDING_LABEL, previewNextInvoiceNumber } from '@/domain/business/types';
 import type { RootStackParamList } from '@/navigation/types';
 import { useBusinessCardStore } from '@/state/businessCardStore';
 import { useBusinessProfileStore } from '@/state/businessProfileStore';
@@ -186,11 +186,11 @@ export function EditBusinessScreen({ navigation }: Props) {
         <View style={styles.readOnlyRow}>
           <Text style={styles.readOnlyLabel}>Next invoice number</Text>
           <Text style={styles.readOnlyValue} testID="field-nextInvoiceNumber">
-            {formatNextInvoiceNumber(
+            {previewNextInvoiceNumber(
               profileStore.profile?.invoicePrefix ?? 'INV-',
-              profileStore.profile?.businessCode ?? '',
+              profileStore.profile?.businessCode,
               profileStore.profile?.nextInvoiceNumber ?? 1,
-            )}
+            ) ?? INVOICE_NUMBER_PENDING_LABEL}
           </Text>
         </View>
       </View>

@@ -17,6 +17,7 @@ import { describeLineMeasurement } from '@/domain/invoiceType/calculators';
 import { getInvoiceTypeDefinition } from '@/domain/invoiceType/invoiceTypeRegistry';
 import { summarizeInvoicePayments, type InvoicePaymentSummary } from '@/domain/payment/calculations';
 import type { Payment } from '@/domain/payment/types';
+import { formatDisplayDate } from '@/domain/shared/dateDisplay';
 import { formatTimestamp } from '@/domain/shared/formatting';
 import { todayLocalIso } from '@/domain/shared/localDate';
 import { openEmail, openGoogleMaps, openPhone, openWebsite } from '@/lib/linking';
@@ -504,9 +505,9 @@ export function InvoiceDetailScreen({ navigation, route }: Props) {
   );
 }
 
+/** Unambiguous day-month-year display (BUG-19) — see `formatDisplayDate`. */
 function formatDate(isoDate: string): string {
-  const date = new Date(`${isoDate}T00:00:00`);
-  return Number.isNaN(date.getTime()) ? isoDate : date.toLocaleDateString();
+  return formatDisplayDate(isoDate);
 }
 
 function getInitials(name: string): string {
