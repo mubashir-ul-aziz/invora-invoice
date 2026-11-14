@@ -19,6 +19,7 @@ import type { Invoice } from '@/domain/invoice/types';
 import { existingInvoiceCustomFieldKeys, resolveInvoiceFieldConfig } from '@/domain/invoiceType/types';
 import { sumPayments } from '@/domain/payment/calculations';
 import { buildInvoicePdfData } from '@/domain/pdf/buildInvoicePdfData';
+import { assertPdfUri, logPdfDiagnostic, PDF_GENERATION_FAILED_MESSAGE } from '@/domain/pdf/pdfErrors';
 import { renderInvoiceHtml } from '@/domain/pdf/renderInvoiceHtml';
 import type { InvoicePdfData } from '@/domain/pdf/types';
 import { resolveLogoDataUri } from '@/lib/fileToDataUri';
@@ -27,6 +28,7 @@ export type PdfStatus = 'idle' | 'loading' | 'ready' | 'error' | 'not-found';
 
 interface PdfState {
   status: PdfStatus;
+  /** A user-facing message only (`PDF_GENERATION_FAILED_MESSAGE`) — never the raw exception, which goes to `logPdfDiagnostic` (BUG-12). */
   error: string | null;
   invoice: Invoice | null;
   data: InvoicePdfData | null;
@@ -35,6 +37,8 @@ interface PdfState {
   loadForInvoice: (invoiceId: string, template?: InvoiceTemplate) => Promise<void>;
   /** Switches templates for the currently loaded invoice and regenerates the PDF file — the Preview screen's template picker. */
   setTemplate: (template: InvoiceTemplate) => Promise<void>;
+  /** Repeats the last load/template switch that failed — the error state's "Try again". */
+  retry: () => Promise<void>;
   /** Opens the OS's native print/preview UI for the generated PDF — see `PdfService.previewPdf`. */
   previewPdf: () => Promise<void>;
   /** Opens the native share sheet for the generated PDF file (WhatsApp/Mail/Drive/etc. as OS-provided targets). */
@@ -122,6 +126,14 @@ export function createPdfStore(overrides: Partial<PdfStoreDeps> = {}) {
     ...overrides,
   };
 
+  /** What to repeat on `retry()`: the last invoice and template requested. */
+  let lastRequest: { invoiceId: string; template?: InvoiceTemplate } | null = null;
+
+  const fail = (context: string, err: unknown) => {
+    logPdfDiagnostic(context, err);
+    return { status: 'error' as const, error: PDF_GENERATION_FAILED_MESSAGE };
+  };
+
   return create<PdfState>((set, get) => ({
     status: 'idle',
     error: null,
@@ -130,6 +142,7 @@ export function createPdfStore(overrides: Partial<PdfStoreDeps> = {}) {
     pdfUri: null,
 
     loadForInvoice: async (invoiceId, template) => {
+      lastRequest = { invoiceId, template };
       set({ status: 'loading', error: null, invoice: null, data: null, pdfUri: null });
       try {
         const invoice = await deps.invoiceRepository.getById(invoiceId);
@@ -140,10 +153,10 @@ export function createPdfStore(overrides: Partial<PdfStoreDeps> = {}) {
         const settings = await deps.businessRepository.getInvoiceSettings();
         const resolvedTemplate = template ?? settings?.defaultInvoiceTemplate ?? 'classic';
         const data = await buildData(deps, invoice, resolvedTemplate);
-        const pdfUri = await deps.pdfService.generatePdf(renderInvoiceHtml(data));
+        const pdfUri = assertPdfUri(await deps.pdfService.generatePdf(renderInvoiceHtml(data)));
         set({ invoice, data, pdfUri, status: 'ready' });
       } catch (err) {
-        set({ status: 'error', error: err instanceof Error ? err.message : String(err) });
+        set(fail('generating the invoice PDF failed', err));
       }
     },
 
@@ -152,13 +165,20 @@ export function createPdfStore(overrides: Partial<PdfStoreDeps> = {}) {
       if (!invoice) {
         return;
       }
+      lastRequest = { invoiceId: invoice.id, template };
       set({ status: 'loading', error: null });
       try {
         const data = await buildData(deps, invoice, template);
-        const pdfUri = await deps.pdfService.generatePdf(renderInvoiceHtml(data));
+        const pdfUri = assertPdfUri(await deps.pdfService.generatePdf(renderInvoiceHtml(data)));
         set({ data, pdfUri, status: 'ready' });
       } catch (err) {
-        set({ status: 'error', error: err instanceof Error ? err.message : String(err) });
+        set(fail('regenerating the invoice PDF with a new template failed', err));
+      }
+    },
+
+    retry: async () => {
+      if (lastRequest) {
+        await get().loadForInvoice(lastRequest.invoiceId, lastRequest.template);
       }
     },
 

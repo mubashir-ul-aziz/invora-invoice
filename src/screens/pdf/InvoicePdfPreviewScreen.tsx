@@ -19,6 +19,7 @@ import { formatCurrency } from '@/domain/business/currency';
 import { INVOICE_TEMPLATE_OPTIONS, type InvoiceTemplate } from '@/domain/business/types';
 import type { InvoiceStatus } from '@/domain/invoice/types';
 import { getPdfItemColumns } from '@/domain/pdf/itemColumns';
+import { logPdfDiagnostic, PDF_GENERATION_FAILED_MESSAGE } from '@/domain/pdf/pdfErrors';
 import type { RootStackParamList } from '@/navigation/types';
 import { usePdfStore } from '@/state/pdfStore';
 import { toast } from '@/state/toastStore';
@@ -58,6 +59,7 @@ export function InvoicePdfPreviewScreen({ navigation, route }: Props) {
     data,
     loadForInvoice,
     setTemplate,
+    retry,
     previewPdf,
     sharePdf,
     shareViaEmail,
@@ -89,7 +91,8 @@ export function InvoicePdfPreviewScreen({ navigation, route }: Props) {
         // Counts toward the one-time Rate Metriqo prompt. Never blocks or fails the share.
         getReviewService().onInvoiceShared().catch(() => undefined);
       }
-    } catch {
+    } catch (err) {
+      logPdfDiagnostic(`PDF ${name} action failed`, err);
       toast.error({ title: "Couldn't complete this action", message: failureMessage });
     } finally {
       setBusyAction(null);
@@ -116,7 +119,12 @@ export function InvoicePdfPreviewScreen({ navigation, route }: Props) {
   if (status === 'error' || !data) {
     return (
       <View style={styles.centered} testID="pdf-preview-error">
-        <Text style={styles.errorText}>{error ?? "Couldn't generate this invoice's PDF."}</Text>
+        <Text style={styles.errorTitle} accessibilityRole="header">
+          Couldn&apos;t create the PDF
+        </Text>
+        {/* Always the store's friendly message — never a raw exception (BUG-12). */}
+        <Text style={styles.errorBody}>{error ?? PDF_GENERATION_FAILED_MESSAGE}</Text>
+        <ActionButton label="Try again" onPress={() => retry()} testID="pdf-preview-retry" />
         <ActionButton label="Go back" onPress={() => navigation.goBack()} />
       </View>
     );
@@ -418,6 +426,8 @@ const useStyles = makeStyles((colors) => ({
   content: { padding: 16, gap: 16, paddingBottom: 24 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 },
   errorText: { color: colors.danger, fontWeight: '600', textAlign: 'center' },
+  errorTitle: { color: colors.text, fontSize: 16, fontWeight: '700', textAlign: 'center' },
+  errorBody: { color: colors.textMuted, fontSize: 14, textAlign: 'center' },
   pressed: { opacity: 0.8 },
   flexShrink: { flexShrink: 1, minWidth: 0 },
 

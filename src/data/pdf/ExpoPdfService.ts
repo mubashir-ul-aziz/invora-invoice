@@ -4,6 +4,7 @@ import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 
 import { PDF_FOOTER_RESERVE } from '@/domain/pdf/pageFooter';
+import { assertPdfUri } from '@/domain/pdf/pdfErrors';
 
 import type { PdfService } from './PdfService';
 import { stampPageNumbers } from './stampPageNumbers';
@@ -16,12 +17,15 @@ import { stampPageNumbers } from './stampPageNumbers';
  */
 export class ExpoPdfService implements PdfService {
   async generatePdf(html: string): Promise<string> {
-    const { uri, base64 } = await Print.printToFileAsync({
+    const result = await Print.printToFileAsync({
       html,
       base64: true,
       // iOS only (Android reads the HTML's `@page` rule instead): keep the bottom strip free for the page number.
       margins: { top: 0, left: 0, right: 0, bottom: PDF_FOOTER_RESERVE },
     });
+    // A missing result used to crash with "Cannot destructure property 'uri'…" and reach the user verbatim (BUG-12).
+    const uri = assertPdfUri(result?.uri);
+    const base64 = result.base64;
     if (!base64) {
       return uri;
     }

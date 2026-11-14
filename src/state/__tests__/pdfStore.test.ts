@@ -7,6 +7,8 @@ import type { Customer } from '@/domain/customer/types';
 import type { Invoice } from '@/domain/invoice/types';
 import type { Payment } from '@/domain/payment/types';
 
+import { PDF_GENERATION_FAILED_MESSAGE } from '@/domain/pdf/pdfErrors';
+
 import { createPdfStore } from '../pdfStore';
 
 const customer: Customer = {
@@ -154,5 +156,61 @@ describe('pdfStore', () => {
     expect(actions).not.toEqual(expect.arrayContaining(['shareLink']));
     expect(actions).not.toEqual(expect.arrayContaining(['getShareLink']));
     expect(actions).not.toEqual(expect.arrayContaining(['shareViaWhatsApp']));
+  });
+});
+
+describe('pdfStore failures (BUG-12)', () => {
+  const RAW = "Cannot destructure property 'uri' of '(intermediate value)' as it is undefined.";
+
+  it('shows a friendly message, never the raw exception, and logs only a dev diagnostic without invoice data', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { store, pdfService } = await buildStore();
+    pdfService.generatePdf = jest.fn().mockRejectedValue(new TypeError(RAW));
+
+    await store.getState().loadForInvoice('inv_1');
+
+    expect(store.getState().status).toBe('error');
+    expect(store.getState().error).toBe(PDF_GENERATION_FAILED_MESSAGE);
+    expect(store.getState().error).not.toContain('destructure');
+    expect(warn).toHaveBeenCalledWith('[PDF] generating the invoice PDF failed', `TypeError: ${RAW}`);
+    const logged = JSON.stringify(warn.mock.calls);
+    expect(logged).not.toContain('Acme Corp');
+    expect(logged).not.toContain('INV-1');
+    warn.mockRestore();
+  });
+
+  it.each([
+    ['undefined', undefined],
+    ['an empty string', ''],
+    ['a non-string', { uri: 'x' }],
+  ])('treats a "successful" result of %s as a failure, not a ready PDF', async (_label, result) => {
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { store, pdfService } = await buildStore();
+    pdfService.generatePdf = jest.fn().mockResolvedValue(result as never);
+
+    await store.getState().loadForInvoice('inv_1');
+
+    expect(store.getState().status).toBe('error');
+    expect(store.getState().pdfUri).toBeNull();
+    expect(store.getState().error).toBe(PDF_GENERATION_FAILED_MESSAGE);
+    (console.warn as jest.Mock).mockRestore();
+  });
+
+  it('retry regenerates with the template that failed, and recovers', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { store, pdfService } = await buildStore();
+    await store.getState().loadForInvoice('inv_1');
+
+    const original = pdfService.generatePdf.bind(pdfService);
+    pdfService.generatePdf = jest.fn().mockRejectedValueOnce(new Error('print failed')).mockImplementation(original);
+    await store.getState().setTemplate('modern');
+    expect(store.getState().status).toBe('error');
+
+    await store.getState().retry();
+
+    expect(store.getState().status).toBe('ready');
+    expect(store.getState().data?.template).toBe('modern');
+    expect(store.getState().error).toBeNull();
+    (console.warn as jest.Mock).mockRestore();
   });
 });
