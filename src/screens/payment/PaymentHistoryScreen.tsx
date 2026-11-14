@@ -102,7 +102,7 @@ export function PaymentHistoryScreen({ navigation }: Props) {
             value={filter.searchText}
             onChangeText={(text) => setFilter({ searchText: text })}
             placeholder="Search by client, invoice #, reference..."
-            placeholderTextColor={colors.placeholder}
+            placeholderTextColor={colors.placeholderText}
             style={styles.searchInput}
             accessibilityLabel="Search payments"
             accessibilityRole="search"

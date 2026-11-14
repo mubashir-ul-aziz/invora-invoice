@@ -155,7 +155,7 @@ const useStyles = makeStyles((colors) => ({
   },
   inputError: { borderColor: colors.danger },
   value: { fontSize: 15, color: colors.text },
-  placeholder: { color: colors.placeholder },
+  placeholder: { color: colors.placeholderText },
   error: { fontSize: 12, color: colors.danger },
   backdrop: {
     flex: 1,

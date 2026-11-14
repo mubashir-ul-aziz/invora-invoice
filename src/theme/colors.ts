@@ -29,7 +29,10 @@ export const lightColors = {
   border: '#E2E5EC',
   /** A slightly stronger border for an emphasized/selected card outline. */
   borderStrong: '#C7CEDC',
+  /** Decorative only (dots, skeleton bars) — too faint for text (1.6:1). Use `placeholderText` or `textMuted` for words. */
   placeholder: '#C8CCD6',
+  /** Input placeholder text: lighter than entered text but ≥ 4.5:1 on `surface` and `background` (WCAG AA). */
+  placeholderText: '#687080',
 
   danger: '#C0362C',
   dangerBg: '#FBE4E2',
@@ -75,6 +78,7 @@ export const darkColors: ThemeColors = {
   border: '#2B303A',
   borderStrong: '#3C4350',
   placeholder: '#5E6575',
+  placeholderText: '#858D9C',
 
   danger: '#F2766B',
   dangerBg: '#3B1F1D',

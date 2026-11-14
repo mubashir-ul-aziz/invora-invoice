@@ -191,7 +191,7 @@ export function CustomerListScreen({ navigation, route }: Props) {
               value={filter.searchText}
               onChangeText={(text) => setFilter({ searchText: text })}
               placeholder="Search customers by name, company, email..."
-              placeholderTextColor={colors.placeholder}
+              placeholderTextColor={colors.placeholderText}
               style={styles.searchInput}
               accessibilityLabel="Search customers"
               accessibilityRole="search"
@@ -363,7 +363,7 @@ export function CustomerListScreen({ navigation, route }: Props) {
                 value={filter.searchText}
                 onChangeText={(text) => setFilter({ searchText: text })}
                 placeholder="Search by name, email or phone..."
-                placeholderTextColor={colors.placeholder}
+                placeholderTextColor={colors.placeholderText}
                 style={styles.searchInput}
                 accessibilityLabel="Search customers"
                 accessibilityRole="search"
@@ -604,7 +604,7 @@ const useStyles = makeStyles((colors) => ({
   directoryLabel: { fontSize: 12, fontWeight: '700', color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.4 },
   directoryCountBadge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999, backgroundColor: colors.surface },
   directoryCountText: { fontSize: 10, fontWeight: '700', color: colors.textMuted },
-  directoryCaption: { fontSize: 11, color: colors.placeholder },
+  directoryCaption: { fontSize: 11, color: colors.textMuted },
   pickerBody: { flex: 1 },
   noMatches: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6, padding: 24 },
   noMatchesIconWrap: {

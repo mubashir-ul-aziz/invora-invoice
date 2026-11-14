@@ -94,7 +94,7 @@ export function DropdownPicker<T extends string | number | null>({
                 value={query}
                 onChangeText={setQuery}
                 placeholder={searchPlaceholder}
-                placeholderTextColor={colors.placeholder}
+                placeholderTextColor={colors.placeholderText}
                 autoCorrect={false}
                 accessibilityLabel={searchPlaceholder}
                 style={styles.search}

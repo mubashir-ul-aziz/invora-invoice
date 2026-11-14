@@ -94,7 +94,8 @@ const useStyles = makeStyles((colors) => ({
   chipPressed: { opacity: 0.75 },
   chipText: { fontSize: 12, fontWeight: '700', color: colors.textMuted },
   chipTextActive: { color: colors.primaryText },
-  chipCount: { fontSize: 11, fontWeight: '500', color: colors.placeholder },
+  chipCount: { fontSize: 11, fontWeight: '500', color: colors.textMuted },
   chipCountDanger: { color: colors.danger },
-  chipCountActive: { color: colors.primaryText, opacity: 0.8 },
+  // Full opacity: at 80% the count fell to 3.9:1 (light) / 2.6:1 (dark).
+  chipCountActive: { color: colors.primaryText },
 }));

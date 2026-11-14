@@ -165,7 +165,7 @@ export function ItemListScreen({ navigation, route }: Props) {
               value={filter.searchText}
               onChangeText={(text) => setFilter({ searchText: text })}
               placeholder="Search items, SKU, or category..."
-              placeholderTextColor={colors.placeholder}
+              placeholderTextColor={colors.placeholderText}
               style={styles.searchInput}
               accessibilityLabel="Search items"
               accessibilityRole="search"

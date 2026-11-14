@@ -181,7 +181,7 @@ export function InvoiceListScreen({ navigation, route }: Props) {
                 value={filter.searchText}
                 onChangeText={(text) => setFilter({ searchText: text })}
                 placeholder="Search invoices, clients, INV#..."
-                placeholderTextColor={colors.placeholder}
+                placeholderTextColor={colors.placeholderText}
                 style={styles.searchInput}
                 accessibilityLabel="Search invoices"
                 accessibilityRole="search"

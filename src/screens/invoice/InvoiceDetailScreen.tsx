@@ -603,7 +603,7 @@ const useStyles = makeStyles((colors) => ({
   metaCol: { flex: 1, gap: 2 },
   metaLabel: { fontSize: 11, color: colors.textMuted },
   metaValue: { fontSize: 13, fontWeight: '600', color: colors.text },
-  metaValueMuted: { fontSize: 13, fontWeight: '600', color: colors.placeholder },
+  metaValueMuted: { fontSize: 13, fontWeight: '600', color: colors.textMuted },
   metaValueOverdue: { color: colors.danger },
 
   balancesCard: {

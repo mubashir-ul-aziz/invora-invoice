@@ -64,7 +64,7 @@ export function FormField({ label, error, testID, style, accessibilityLabel, acc
         accessibilityLabel={spokenName}
         accessibilityHint={error ?? accessibilityHint}
         accessibilityState={{ ...accessibilityState, disabled }}
-        placeholderTextColor={colors.placeholder}
+        placeholderTextColor={colors.placeholderText}
         style={[
           styles.input,
           inputProps.multiline && [styles.multilineInput, { minHeight: minLines! * LINE_HEIGHT + 20 }],

@@ -171,7 +171,7 @@ const useStyles = makeStyles((colors) => ({
   amountRow: { flexDirection: 'row', alignItems: 'baseline', gap: 1 },
   amount: { fontSize: 15, fontWeight: '700', color: colors.textMuted },
   amountDue: { color: colors.danger },
-  amountPlaceholder: { fontSize: 15, color: colors.placeholder },
+  amountPlaceholder: { fontSize: 15, color: colors.textMuted },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5 },
   badgeText: { fontSize: 10, fontWeight: '700' },
   // Side by side at full size with a real gap — previously 27×28 icons stacked 2 px apart with overlapping hitSlop.
