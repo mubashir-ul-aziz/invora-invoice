@@ -14,6 +14,7 @@ import { KeyboardAvoidingScreen } from '@/components/shared/KeyboardAvoidingScre
 import { InvoiceLimitModal } from '@/components/subscription/InvoiceLimitModal';
 import { previewNextInvoiceNumber } from '@/domain/business/types';
 import { calculateInvoiceTotals, calculateLineTotal, toLineCalcInput } from '@/domain/invoice/calculations';
+import { InvoiceCancelledError } from '@/domain/invoice/errors';
 import { NumericLimitError } from '@/domain/shared/numericLimits';
 import { formValuesToInvoiceDetails, invoiceToDetailsFormDefaults } from '@/domain/invoice/formMapping';
 import {
@@ -116,6 +117,10 @@ export function InvoiceReviewScreen({ navigation }: Props) {
         // The authoritative monthly-limit check (see `invoiceStore.create`). Nothing was saved and no invoice
         // number was used; the draft is kept, so after upgrading the user can come back and save it.
         setLimitError(error);
+        return;
+      }
+      if (error instanceof InvoiceCancelledError) {
+        toast.error({ title: 'Invoice is cancelled', message: error.message });
         return;
       }
       if (error instanceof NumericLimitError) {

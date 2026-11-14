@@ -50,7 +50,12 @@ export class InvoiceBackedCustomerActivityRepository implements CustomerActivity
         // `InMemoryCustomerActivityRepository`'s existing convention, since
         // `summarizeActivity()` filters on `entry.status === 'overdue'`
         // literally. `CustomerActivityRow` renders it as-is either way.
-        const status = computeInvoiceStatus({ grandTotal, amountPaid, dueDate: invoice.dueDate });
+        const status = computeInvoiceStatus({
+          grandTotal,
+          amountPaid,
+          dueDate: invoice.dueDate,
+          cancelledAt: invoice.cancelledAt,
+        });
         invoiceEntries.push({
           id: invoice.id,
           type: 'invoice' as const,
@@ -58,6 +63,7 @@ export class InvoiceBackedCustomerActivityRepository implements CustomerActivity
           title: `Invoice ${invoice.invoiceNumber}`,
           amount: grandTotal,
           status,
+          excludedFromBalance: status === 'cancelled',
         });
       }
     }
@@ -67,6 +73,7 @@ export class InvoiceBackedCustomerActivityRepository implements CustomerActivity
       method: 'all',
       customerId,
     });
+    const cancelledInvoiceIds = new Set(invoices.filter((inv) => inv.cancelledAt).map((inv) => inv.id));
     const paymentEntries: CustomerActivityEntry[] = payments.map((p) => ({
       id: p.id,
       type: 'payment' as const,
@@ -74,6 +81,7 @@ export class InvoiceBackedCustomerActivityRepository implements CustomerActivity
       title: `Payment for ${p.invoiceNumber}`,
       amount: p.amount,
       status: PAYMENT_METHOD_LABELS[p.method],
+      excludedFromBalance: cancelledInvoiceIds.has(p.invoiceId),
     }));
 
     return [...invoiceEntries, ...paymentEntries];

@@ -20,6 +20,8 @@ export interface DashboardInvoiceEntry {
   dueDate: string | null;
   /** ISO timestamp — the tiebreaker `recentInvoices` uses for same-day invoices, mirroring `domain/invoice/filtering.ts`'s `sortInvoices`. */
   createdAt: string;
+  /** Set when the invoice was cancelled — it then counts toward no total (see `summarizeDashboard`). */
+  cancelledAt?: string | null;
   /** The invoice's own currency code (`Invoice.currency`), so its row shows its amounts in that currency. */
   currency?: string | null;
   /** This invoice's own grand total — already summed once via `domain/invoice/calculations.ts`, never recomputed here. */

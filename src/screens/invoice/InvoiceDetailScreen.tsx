@@ -74,7 +74,7 @@ export function InvoiceDetailScreen({ navigation, route }: Props) {
   const { colors } = useTheme();
   const styles = useStyles();
   const { invoiceId } = route.params;
-  const { getDetail, remove } = useInvoiceStore();
+  const { getDetail, remove, cancel } = useInvoiceStore();
   const { getById: getCustomerById } = useCustomerStore();
   const { listByInvoice } = usePaymentStore();
   const businessCurrency = useCurrencyCode();
@@ -136,6 +136,46 @@ export function InvoiceDetailScreen({ navigation, route }: Props) {
     navigation.navigate('InvoiceReview');
   };
 
+  /**
+   * Cancel/void (not delete): the invoice keeps its number, lines and payment
+   * history; it just stops counting as an active sale. The confirmation is
+   * explicit that recorded payments are kept and not refunded.
+   */
+  const handleCancelInvoice = () => {
+    if (!detail) {
+      return;
+    }
+    const paid = paymentSummary?.amountPaid ?? 0;
+    const money = (amount: number) => formatCurrency(amount, detail.invoice.currency || businessCurrency);
+    const paymentNote =
+      paid > 0
+        ? `\n\n${money(paid)} in payments is recorded on this invoice. Those payments stay in your records — cancelling does not refund them. Refund the customer separately if needed.`
+        : '';
+    Alert.alert(
+      'Cancel invoice',
+      `Cancel invoice ${detail.invoice.invoiceNumber}? It stays in your records with its number and line items, but no longer counts toward sales, outstanding or overdue totals. You won't be able to edit it or record payments on it.${paymentNote}`,
+      [
+        { text: 'Keep invoice', style: 'cancel' },
+        {
+          text: 'Cancel invoice',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await cancel(detail.invoice.id);
+              const refreshed = await getDetail(detail.invoice.id);
+              if (refreshed) {
+                setDetail(refreshed);
+              }
+              toast.success(`Invoice ${detail.invoice.invoiceNumber} cancelled`);
+            } catch {
+              toast.error({ title: "Couldn't cancel", message: 'This invoice could not be cancelled. Please try again.' });
+            }
+          },
+        },
+      ],
+    );
+  };
+
   const handleDelete = () => {
     if (!detail) {
       return;
@@ -189,6 +229,7 @@ export function InvoiceDetailScreen({ navigation, route }: Props) {
   }
 
   const { invoice, totals, status: invoiceStatus } = detail;
+  const isCancelled = invoiceStatus === 'cancelled';
   const currency = invoice.currency || businessCurrency;
   const formatMoney = (amount: number) => formatCurrency(amount, currency);
   const currencyLabel = currency ? `${currency.trim().toUpperCase()} (${getCurrencySymbol(currency)})` : getCurrencySymbol(currency);
@@ -211,23 +252,51 @@ export function InvoiceDetailScreen({ navigation, route }: Props) {
           <OverflowMenu
             testID="invoice-detail-menu"
             items={[
-              {
-                label: 'Edit invoice',
-                onPress: () => navigation.navigate('EditInvoice', { invoiceId }),
-                testID: 'action-edit-invoice',
-              },
+              // A cancelled invoice is kept exactly as issued, so it can't be edited or cancelled again.
+              ...(isCancelled
+                ? []
+                : [
+                    {
+                      label: 'Edit invoice',
+                      onPress: () => navigation.navigate('EditInvoice', { invoiceId }),
+                      testID: 'action-edit-invoice',
+                    },
+                  ]),
               { label: 'Duplicate', onPress: handleDuplicate, testID: 'action-duplicate-invoice' },
               {
                 label: 'Download PDF',
                 onPress: () => navigation.navigate('InvoicePdfPreview', { invoiceId }),
                 testID: 'action-download-pdf',
               },
+              ...(isCancelled
+                ? []
+                : [{ label: 'Cancel invoice', onPress: handleCancelInvoice, destructive: true, testID: 'action-cancel-invoice' }]),
               { label: 'Delete invoice', onPress: handleDelete, destructive: true, testID: 'action-delete-invoice' },
             ]}
           />
         </View>
 
         <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+          {isCancelled && (
+            <View style={styles.cancelledBanner} testID="invoice-detail-cancelled-banner">
+              <Feather name="x-circle" size={18} color={colors.text} />
+              <View style={styles.cancelledBannerText}>
+                <Text style={styles.cancelledTitle} accessibilityRole="header">
+                  {`Cancelled${invoice.cancelledAt ? ` on ${formatDisplayDate(invoice.cancelledAt)}` : ''}`}
+                </Text>
+                <Text style={styles.cancelledBody}>
+                  This invoice no longer counts toward sales, outstanding or overdue totals, and can&apos;t be edited or take new
+                  payments.
+                </Text>
+                {!!paymentSummary && paymentSummary.amountPaid > 0 && (
+                  <Text style={styles.cancelledBody} testID="invoice-detail-cancelled-payments">
+                    {`${formatMoney(paymentSummary.amountPaid)} in payments recorded on it is kept in your records — it was not refunded automatically.`}
+                  </Text>
+                )}
+              </View>
+            </View>
+          )}
+
           {/* Hero Status card */}
           <View style={styles.heroCard}>
             {(invoiceStatus === 'overdue' || invoiceStatus === 'unpaid') && <View style={styles.heroTint} />}
@@ -471,15 +540,17 @@ export function InvoiceDetailScreen({ navigation, route }: Props) {
 
         {/* Sticky bottom action bar: quick Edit icon + Share PDF + Record Payment (primary) — matches the Stitch layout. */}
         <View style={styles.actionBar}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Edit invoice"
-            testID="action-edit-invoice-quick"
-            onPress={() => navigation.navigate('EditInvoice', { invoiceId })}
-            style={({ pressed }) => [styles.editIconButton, pressed && styles.pressed]}
-          >
-            <Feather name="edit-2" size={18} color={colors.textMuted} />
-          </Pressable>
+          {!isCancelled && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Edit invoice"
+              testID="action-edit-invoice-quick"
+              onPress={() => navigation.navigate('EditInvoice', { invoiceId })}
+              style={({ pressed }) => [styles.editIconButton, pressed && styles.pressed]}
+            >
+              <Feather name="edit-2" size={18} color={colors.textMuted} />
+            </Pressable>
+          )}
           <View style={styles.sharePdfWrap}>
             <ActionButton
               label="Share PDF"
@@ -488,16 +559,18 @@ export function InvoiceDetailScreen({ navigation, route }: Props) {
               testID="action-share"
             />
           </View>
-          <View style={styles.recordPaymentWrap}>
-            <ActionButton
-              label="Record Payment"
-              icon="currency"
-              variant="primary"
-              disabled={!!paymentSummary && paymentSummary.remaining <= 0}
-              onPress={() => navigation.navigate('RecordPayment', { invoiceId })}
-              testID="action-record-payment"
-            />
-          </View>
+          {!isCancelled && (
+            <View style={styles.recordPaymentWrap}>
+              <ActionButton
+                label="Record Payment"
+                icon="currency"
+                variant="primary"
+                disabled={!!paymentSummary && paymentSummary.remaining <= 0}
+                onPress={() => navigation.navigate('RecordPayment', { invoiceId })}
+                testID="action-record-payment"
+              />
+            </View>
+          )}
         </View>
         {invoiceLimitModal}
       </View>
@@ -524,6 +597,9 @@ function getInitials(name: string): string {
 function describeAging(dueDate: string | null, status: InvoiceWithStatus['status']): string {
   if (status === 'paid') {
     return 'Settled';
+  }
+  if (status === 'cancelled') {
+    return 'Cancelled';
   }
   if (!dueDate) {
     return 'No due date';
@@ -560,6 +636,19 @@ const useStyles = makeStyles((colors) => ({
   breadcrumbDot: { fontSize: 12, color: colors.textMuted },
   breadcrumbSpacer: { flex: 1 },
 
+  cancelledBanner: {
+    flexDirection: 'row',
+    gap: 10,
+    alignItems: 'flex-start',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    borderRadius: 14,
+    padding: 14,
+  },
+  cancelledBannerText: { flex: 1, gap: 4 },
+  cancelledTitle: { fontSize: 15, fontWeight: '700', color: colors.text },
+  cancelledBody: { fontSize: 13, color: colors.textMuted },
   heroCard: {
     backgroundColor: colors.surface,
     borderRadius: 16,

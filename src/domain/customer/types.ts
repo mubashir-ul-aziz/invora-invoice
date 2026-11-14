@@ -86,8 +86,14 @@ export interface CustomerActivityEntry {
   /** e.g. "Invoice INV-1002" or "Payment via Cash". */
   title: string;
   amount: number;
-  /** Invoice status (paid/partial/unpaid/overdue) or payment method label; null when not applicable. */
+  /** Invoice status (paid/partial/unpaid/overdue/cancelled) or payment method label; null when not applicable. */
   status: string | null;
+  /**
+   * True for a cancelled invoice and for payments recorded on one: still
+   * listed in the customer's history, but left out of billed/paid/outstanding/
+   * overdue so a voided invoice can't distort the balance either way.
+   */
+  excludedFromBalance?: boolean;
 }
 
 /** Filter for the Customer History screen. */

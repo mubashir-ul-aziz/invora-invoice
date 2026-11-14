@@ -89,7 +89,12 @@ async function buildData(
 
   const totals = sumInvoiceTotals(invoice.items);
   const amountPaid = sumPayments(payments);
-  const status = computeInvoiceStatus({ grandTotal: totals.grandTotal, amountPaid, dueDate: invoice.dueDate });
+  const status = computeInvoiceStatus({
+    grandTotal: totals.grandTotal,
+    amountPaid,
+    dueDate: invoice.dueDate,
+    cancelledAt: invoice.cancelledAt,
+  });
   const fieldConfig = resolveInvoiceFieldConfig({
     invoiceTypeId: invoice.invoiceTypeId,
     customFieldKeys: existingInvoiceCustomFieldKeys(invoice.customFieldKeys, invoiceTypeSelection),

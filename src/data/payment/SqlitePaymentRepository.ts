@@ -1,5 +1,6 @@
 import { and, desc, eq, like, ne, or, sql } from 'drizzle-orm';
 
+import { InvoiceCancelledError } from '@/domain/invoice/errors';
 import { remainingBalance } from '@/domain/payment/calculations';
 import { PaymentExceedsBalanceError } from '@/domain/payment/errors';
 import { sortPayments } from '@/domain/payment/filtering';
@@ -14,7 +15,7 @@ import {
 import { generateLocalId } from '@/lib/id';
 
 import { getDatabase, getDrizzle } from '../db/client';
-import { invoiceItem, payment } from '../db/schema';
+import { invoice, invoiceItem, payment } from '../db/schema';
 import type { PaymentRepository } from './PaymentRepository';
 
 function toPayment(row: typeof payment.$inferSelect): Payment {
@@ -114,8 +115,12 @@ export class SqlitePaymentRepository implements PaymentRepository {
              ${values.amount}, ${values.paymentDate}, ${values.method}, ${values.reference}, ${values.notes}, ${now}, ${now}
       WHERE ROUND((SELECT COALESCE(SUM(amount), 0) FROM payment WHERE invoice_id = ${values.invoiceId}) + ${values.amount}, 2)
          <= ROUND((SELECT COALESCE(SUM(line_total), 0) FROM invoice_item WHERE invoice_id = ${values.invoiceId}), 2)
+        AND NOT EXISTS (SELECT 1 FROM invoice WHERE id = ${values.invoiceId} AND cancelled_at IS NOT NULL)
       RETURNING id`);
     if (inserted.length === 0) {
+      if (await this.isInvoiceCancelled(values.invoiceId)) {
+        throw new InvoiceCancelledError('This invoice is cancelled, so no new payments can be recorded on it.');
+      }
       throw new PaymentExceedsBalanceError(await this.availableFor(values.invoiceId));
     }
 
@@ -155,6 +160,12 @@ export class SqlitePaymentRepository implements PaymentRepository {
       throw new Error(`Payment not found after update: ${id}`);
     }
     return updated;
+  }
+
+  private async isInvoiceCancelled(invoiceId: string): Promise<boolean> {
+    const db = getDrizzle();
+    const [row] = await db.select({ cancelledAt: invoice.cancelledAt }).from(invoice).where(eq(invoice.id, invoiceId));
+    return row?.cancelledAt != null;
   }
 
   /** Most a payment on this invoice can be: grand total minus the other payments, floored at 0 (the same `remainingBalance` rule the UI uses). */

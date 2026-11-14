@@ -31,7 +31,7 @@ export function invoiceMatchesFilter(
 
   if (filter.status !== 'all') {
     const { grandTotal } = sumInvoiceTotals(invoice.items);
-    const status = computeInvoiceStatus({ grandTotal, amountPaid, dueDate: invoice.dueDate });
+    const status = computeInvoiceStatus({ grandTotal, amountPaid, dueDate: invoice.dueDate, cancelledAt: invoice.cancelledAt });
     if (status !== filter.status) {
       return false;
     }

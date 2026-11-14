@@ -20,6 +20,7 @@ const STATUS_ICON: Record<InvoiceWithStatus['status'], keyof typeof Feather.glyp
   partial: 'clock',
   unpaid: 'clock',
   paid: 'check-circle',
+  cancelled: 'x-circle',
 };
 
 /**
@@ -41,7 +42,7 @@ export function InvoiceListRow({ entry, onPress, testID }: Props) {
   const { invoice, status, totals, amountPaid } = entry;
   const iconStyle = { backgroundColor: STATUS_BACKGROUND[status], color: STATUS_TEXT[status] };
   const remaining = Math.max(0, totals.grandTotal - amountPaid);
-  const showProgress = status !== 'paid' && amountPaid > 0 && totals.grandTotal > 0;
+  const showProgress = status !== 'paid' && status !== 'cancelled' && amountPaid > 0 && totals.grandTotal > 0;
   const formatMoney = useInvoiceFormatMoney(invoice.currency);
 
   return (
@@ -101,7 +102,7 @@ export function InvoiceListRow({ entry, onPress, testID }: Props) {
 
 function formatDetailDate(entry: InvoiceWithStatus): string {
   const { invoice, status } = entry;
-  if (status === 'paid') {
+  if (status === 'paid' || status === 'cancelled') {
     return `Issued ${formatShortDate(invoice.issueDate)}`;
   }
   if (!invoice.dueDate) {

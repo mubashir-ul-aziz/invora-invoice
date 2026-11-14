@@ -22,6 +22,12 @@ export interface InvoiceRepository {
   create(invoiceNumber: string, input: InvoiceInput): Promise<Invoice>;
   /** Customer and invoice type are fixed at creation — see `InvoiceUpdateInput`. */
   update(id: string, input: InvoiceUpdateInput): Promise<Invoice>;
+  /**
+   * Cancels (voids) an invoice: stamps `cancelledAt` once and keeps everything
+   * else — number, lines, payments. Idempotent: cancelling again returns the
+   * invoice unchanged. Never deletes or refunds anything.
+   */
+  cancel(id: string): Promise<Invoice>;
   delete(id: string): Promise<void>;
   /**
    * How many invoices have a `createdAt` in `[startMs, endMs)` — a cheap

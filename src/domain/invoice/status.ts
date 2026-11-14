@@ -7,6 +7,12 @@ export interface InvoiceStatusInput {
   amountPaid: number;
   /** ISO calendar date, `YYYY-MM-DD`, or null = no due date set. */
   dueDate: string | null;
+  /**
+   * The invoice's `cancelledAt`. Required (pass `null` for an active
+   * invoice) so no caller can forget it: a cancelled invoice is always
+   * "cancelled", whatever its balance or due date.
+   */
+  cancelledAt: string | null | undefined;
   /** Injectable for tests; defaults to today (local ISO date). */
   today?: string;
 }
@@ -20,6 +26,9 @@ export interface InvoiceStatusInput {
  * overdue is the more actionable state to surface.
  */
 export function computeInvoiceStatus(input: InvoiceStatusInput): InvoiceStatus {
+  if (input.cancelledAt) {
+    return 'cancelled';
+  }
   const today = input.today ?? todayLocalIso();
   const amountPaid = Math.max(0, input.amountPaid);
 
@@ -40,7 +49,13 @@ export const INVOICE_STATUS_LABELS: Record<InvoiceStatus, string> = {
   partial: 'Partial',
   paid: 'Paid',
   overdue: 'Overdue',
+  cancelled: 'Cancelled',
 };
+
+/** Whether an invoice is cancelled/voided — see `Invoice.cancelledAt`. */
+export function isInvoiceCancelled(invoice: { cancelledAt?: string | null }): boolean {
+  return !!invoice.cancelledAt;
+}
 
 export const INVOICE_STATUS_OPTIONS: { value: InvoiceStatus | 'all'; label: string }[] = [
   { value: 'all', label: 'All' },
@@ -48,4 +63,5 @@ export const INVOICE_STATUS_OPTIONS: { value: InvoiceStatus | 'all'; label: stri
   { value: 'partial', label: 'Partial' },
   { value: 'paid', label: 'Paid' },
   { value: 'overdue', label: 'Overdue' },
+  { value: 'cancelled', label: 'Cancelled' },
 ];

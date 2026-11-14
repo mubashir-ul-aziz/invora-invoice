@@ -27,7 +27,7 @@ function customerFromInvoiceSnapshot(invoice: Invoice): Customer {
   };
 }
 
-type LoadStatus = 'loading' | 'error' | 'not-found';
+type LoadStatus = 'loading' | 'error' | 'not-found' | 'cancelled';
 
 /**
  * A thin loader: seeds `invoiceDraftStore` (`startEdit`) from the existing
@@ -55,6 +55,11 @@ export function EditInvoiceScreen({ navigation, route }: Props) {
           setStatus('not-found');
           return;
         }
+        if (invoice.cancelledAt) {
+          // A cancelled invoice is kept exactly as issued.
+          setStatus('cancelled');
+          return;
+        }
         const customer = (await getCustomer(invoice.customerId)) ?? customerFromInvoiceSnapshot(invoice);
         if (cancelled) {
           return;
@@ -77,6 +82,15 @@ export function EditInvoiceScreen({ navigation, route }: Props) {
     return (
       <View style={styles.centered} testID="edit-invoice-not-found">
         <Text style={styles.errorText}>This invoice no longer exists.</Text>
+        <ActionButton label="Go back" onPress={() => navigation.goBack()} />
+      </View>
+    );
+  }
+
+  if (status === 'cancelled') {
+    return (
+      <View style={styles.centered} testID="edit-invoice-cancelled">
+        <Text style={styles.errorText}>This invoice is cancelled, so it can&apos;t be edited.</Text>
         <ActionButton label="Go back" onPress={() => navigation.goBack()} />
       </View>
     );

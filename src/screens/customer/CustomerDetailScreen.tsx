@@ -34,6 +34,7 @@ const STATUS_ICON: Record<InvoiceStatus, keyof typeof Feather.glyphMap> = {
   partial: 'clock',
   paid: 'check-circle',
   overdue: 'alert-circle',
+  cancelled: 'x-circle',
 };
 
 /**

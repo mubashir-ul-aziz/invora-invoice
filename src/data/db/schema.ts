@@ -228,6 +228,8 @@ export const invoice = sqliteTable(
     customerSnapshot: text('customer_snapshot'),
     /** JSON custom-field selection frozen at creation. Only set on `custom` invoices. */
     customFieldKeys: text('custom_field_keys'),
+    /** When the invoice was cancelled/voided (ms), or null while active — see `Invoice.cancelledAt`. Nullable and additive, so existing rows are simply "not cancelled". */
+    cancelledAt: integer('cancelled_at'),
     createdAt: integer('created_at').notNull(),
     updatedAt: integer('updated_at').notNull(),
   },
@@ -675,6 +677,7 @@ export const CREATE_TABLES_SQL = `
     business_snapshot TEXT,
     customer_snapshot TEXT,
     custom_field_keys TEXT,
+    cancelled_at INTEGER,
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL
   );
@@ -849,6 +852,7 @@ export const INVOICE_COLUMN_UPGRADES: { column: string; definition: string }[] =
   { column: 'business_snapshot', definition: 'TEXT' },
   { column: 'customer_snapshot', definition: 'TEXT' },
   { column: 'custom_field_keys', definition: 'TEXT' },
+  { column: 'cancelled_at', definition: 'INTEGER' },
 ];
 
 /**

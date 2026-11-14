@@ -11,6 +11,7 @@ import { PaymentFormFields } from '@/components/payment/PaymentFormFields';
 import { PaymentSummaryCard } from '@/components/payment/PaymentSummaryCard';
 import { BottomActionBar } from '@/components/shared/BottomActionBar';
 import { KeyboardAvoidingScreen } from '@/components/shared/KeyboardAvoidingScreen';
+import { InvoiceCancelledError } from '@/domain/invoice/errors';
 import { summarizeInvoicePayments, type InvoicePaymentSummary } from '@/domain/payment/calculations';
 import { paymentToFormDefaults, todayIsoDate } from '@/domain/payment/formMapping';
 import { PaymentExceedsBalanceError } from '@/domain/payment/errors';
@@ -117,6 +118,24 @@ export function RecordPaymentScreen({ navigation, route }: Props) {
       <View style={styles.centered} testID="record-payment-error">
         <Text style={styles.errorText}>Couldn't load this invoice.</Text>
         <ActionButton label="Go back" onPress={() => navigation.goBack()} />
+      </View>
+    );
+  }
+
+  if (detail.status === 'cancelled') {
+    return (
+      <View style={styles.centered} testID="record-payment-cancelled">
+        <Text style={styles.paidTitle} accessibilityRole="header">
+          This invoice is cancelled
+        </Text>
+        <Text style={styles.paidBody}>
+          {`${detail.invoice.invoiceNumber} was cancelled, so no new payments can be recorded on it. Any payments already recorded are kept.`}
+        </Text>
+        <ActionButton
+          label="View invoice"
+          onPress={() => navigation.navigate('InvoiceDetail', { invoiceId })}
+          testID="record-payment-view-invoice"
+        />
       </View>
     );
   }
@@ -235,6 +254,10 @@ function RecordPaymentForm({
       navigation.popToTop();
       navigation.navigate('InvoiceDetail', { invoiceId });
     } catch (error) {
+      if (error instanceof InvoiceCancelledError) {
+        toast.error({ title: 'Payment not recorded', message: error.message });
+        return;
+      }
       if (error instanceof PaymentExceedsBalanceError) {
         // The balance changed since this screen opened (e.g. paid elsewhere) — nothing was saved, and retrying can't help.
         toast.error({ title: 'Payment not recorded', message: error.message });

@@ -18,12 +18,14 @@ export const useStatusColors = makeThemed((colors) => ({
     partial: colors.warningBg,
     paid: colors.successBg,
     overdue: colors.dangerBg,
+    cancelled: colors.border,
   } as Record<InvoiceStatus, string>,
   STATUS_TEXT: {
     unpaid: colors.textMuted,
     partial: colors.warning,
     paid: colors.success,
     overdue: colors.danger,
+    cancelled: colors.text,
   } as Record<InvoiceStatus, string>,
 }));
 

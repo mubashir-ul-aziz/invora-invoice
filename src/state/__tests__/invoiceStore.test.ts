@@ -27,6 +27,7 @@ function failingInvoiceRepository(message: string): InvoiceRepository {
     getById: () => Promise.reject(new Error(message)),
     create: () => Promise.reject(new Error(message)),
     update: () => Promise.reject(new Error(message)),
+    cancel: () => Promise.reject(new Error(message)),
     delete: () => Promise.reject(new Error(message)),
     countCreatedBetween: () => Promise.reject(new Error(message)),
   };

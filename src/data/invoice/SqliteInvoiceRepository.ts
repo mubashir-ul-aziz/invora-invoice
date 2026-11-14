@@ -1,6 +1,7 @@
-import { and, asc, count, eq, gte, inArray, lt } from 'drizzle-orm';
+import { and, asc, count, eq, gte, inArray, isNull, lt } from 'drizzle-orm';
 
 import { calculateLineTotal, toLineCalcInput } from '@/domain/invoice/calculations';
+import { InvoiceCancelledError } from '@/domain/invoice/errors';
 import { invoiceMatchesFilter, sortInvoices } from '@/domain/invoice/filtering';
 import { assertLinesMatchPricingMethod } from '@/domain/invoice/integrity';
 import {
@@ -75,6 +76,7 @@ function toInvoice(row: typeof invoice.$inferSelect, lines: InvoiceItemSnapshot[
     businessSnapshot: parseBusinessSnapshot(row.businessSnapshot),
     customerSnapshot: parseCustomerSnapshot(row.customerSnapshot),
     customFieldKeys: parseFrozenFieldKeys(row.customFieldKeys),
+    cancelledAt: row.cancelledAt != null ? new Date(row.cancelledAt).toISOString() : null,
     items: lines,
     createdAt: new Date(row.createdAt).toISOString(),
     updatedAt: new Date(row.updatedAt).toISOString(),
@@ -202,10 +204,17 @@ export class SqliteInvoiceRepository implements InvoiceRepository {
     // the invoice's own row rather than trust a caller to supply it, so
     // every line reinserted below is guarded against the *actual* stored
     // method, not a possibly-stale one threaded through the UI.
-    const existingRows = await db.select({ invoiceType: invoice.invoiceType }).from(invoice).where(eq(invoice.id, id));
+    const existingRows = await db
+      .select({ invoiceType: invoice.invoiceType, cancelledAt: invoice.cancelledAt })
+      .from(invoice)
+      .where(eq(invoice.id, id));
     const existing = existingRows[0];
     if (!existing) {
       throw new Error(`Invoice not found: ${id}`);
+    }
+    if (existing.cancelledAt != null) {
+      // A cancelled invoice is kept exactly as issued.
+      throw new InvoiceCancelledError();
     }
     const invoiceTypeId = normalizeLegacyInvoiceTypeId(existing.invoiceType);
 
@@ -232,6 +241,22 @@ export class SqliteInvoiceRepository implements InvoiceRepository {
       throw new Error(`Invoice not found after update: ${id}`);
     }
     return updated;
+  }
+
+  async cancel(id: string): Promise<Invoice> {
+    await getDatabase();
+    const db = getDrizzle();
+    const now = Date.now();
+    // Only stamps an active invoice, so a repeat cancel keeps the original time.
+    await db
+      .update(invoice)
+      .set({ cancelledAt: now, updatedAt: now })
+      .where(and(eq(invoice.id, id), isNull(invoice.cancelledAt)));
+    const cancelled = await this.getById(id);
+    if (!cancelled) {
+      throw new Error(`Invoice not found: ${id}`);
+    }
+    return cancelled;
   }
 
   async delete(id: string): Promise<void> {

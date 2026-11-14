@@ -76,12 +76,19 @@ interface InvoiceState {
    */
   create: (input: InvoiceInput) => Promise<Invoice>;
   update: (id: string, input: InvoiceUpdateInput) => Promise<Invoice>;
+  /** Cancels (voids) an invoice — kept with its number, lines and payments, but no longer active. See `InvoiceRepository.cancel`. */
+  cancel: (id: string) => Promise<void>;
   remove: (id: string) => Promise<void>;
 }
 
 function withStatus(invoice: Invoice, amountPaid: number): InvoiceWithStatus {
   const totals = sumInvoiceTotals(invoice.items);
-  const status = computeInvoiceStatus({ grandTotal: totals.grandTotal, amountPaid, dueDate: invoice.dueDate });
+  const status = computeInvoiceStatus({
+    grandTotal: totals.grandTotal,
+    amountPaid,
+    dueDate: invoice.dueDate,
+    cancelledAt: invoice.cancelledAt,
+  });
   return { invoice, amountPaid, status, totals };
 }
 
@@ -198,6 +205,11 @@ export function createInvoiceStore(
       const updated = await invoiceRepository.update(id, input);
       await get().load();
       return updated;
+    },
+
+    cancel: async (id) => {
+      await invoiceRepository.cancel(id);
+      await get().load();
     },
 
     remove: async (id) => {

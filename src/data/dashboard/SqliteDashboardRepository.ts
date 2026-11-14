@@ -51,6 +51,7 @@ export class SqliteDashboardRepository implements DashboardRepository {
         issueDate: invoice.issueDate,
         dueDate: invoice.dueDate,
         createdAt: invoice.createdAt,
+        cancelledAt: invoice.cancelledAt,
         currency: invoice.currency,
         grandTotal: sql<number>`COALESCE(SUM(${invoiceItem.lineTotal}), 0)`,
       })
@@ -79,6 +80,7 @@ export class SqliteDashboardRepository implements DashboardRepository {
       issueDate: row.issueDate,
       dueDate: row.dueDate,
       createdAt: new Date(row.createdAt).toISOString(),
+      cancelledAt: row.cancelledAt != null ? new Date(row.cancelledAt).toISOString() : null,
       currency: row.currency,
       grandTotal: Number(row.grandTotal),
       amountPaid: paidByInvoiceId.get(row.invoiceId) ?? 0,

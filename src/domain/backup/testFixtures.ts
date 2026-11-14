@@ -99,6 +99,7 @@ export function realisticBackupTables(): BackupTables {
         businessSnapshot: JSON.stringify({ businessName: 'Acme Tiles', address: '1 Main St', phone: '+1 555 0100', email: 'hello@acme.test', website: null, taxId: 'VAT-1' }),
         customerSnapshot: JSON.stringify({ name: 'Bob', phone: null, email: 'bob@x.test', website: null, address: null }),
         customFieldKeys: null,
+        cancelledAt: null,
         createdAt: T + 10,
         updatedAt: T + 20,
       },

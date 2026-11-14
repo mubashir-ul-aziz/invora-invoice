@@ -75,14 +75,23 @@ export function summarizeDashboard(
   let paidCount = 0;
   let pendingCount = 0;
   let overdueCount = 0;
+  let activeCount = 0;
 
   const withStatus = entries.map((entry) => {
     const status = computeInvoiceStatus({
       grandTotal: entry.grandTotal,
       amountPaid: entry.amountPaid,
       dueDate: entry.dueDate,
+      cancelledAt: entry.cancelledAt,
       today,
     });
+    if (status === 'cancelled') {
+      // A cancelled invoice (and any payments recorded on it) counts toward no
+      // sales, collected, outstanding or overdue figure — it's still listed in
+      // recent invoices with its Cancelled badge.
+      return { entry, status };
+    }
+    activeCount += 1;
     const remaining = remainingBalance(entry.grandTotal, entry.amountPaid);
 
     totalSales = round2(totalSales + entry.grandTotal);
@@ -126,7 +135,7 @@ export function summarizeDashboard(
     totalPaid,
     totalOutstanding,
     totalOverdue,
-    invoiceCount: entries.length,
+    invoiceCount: activeCount,
     paidCount,
     pendingCount,
     overdueCount,

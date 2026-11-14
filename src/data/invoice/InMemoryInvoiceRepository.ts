@@ -1,4 +1,5 @@
 import { calculateLineTotal, toLineCalcInput } from '@/domain/invoice/calculations';
+import { InvoiceCancelledError } from '@/domain/invoice/errors';
 import { invoiceMatchesFilter, sortInvoices } from '@/domain/invoice/filtering';
 import { assertLinesMatchPricingMethod } from '@/domain/invoice/integrity';
 import {
@@ -115,6 +116,9 @@ export class InMemoryInvoiceRepository implements InvoiceRepository {
     if (index === -1) {
       throw new Error(`Invoice not found: ${id}`);
     }
+    if (this.invoices[index].cancelledAt) {
+      throw new InvoiceCancelledError();
+    }
     const updated: Invoice = {
       ...this.invoices[index],
       issueDate: input.issueDate,
@@ -126,6 +130,18 @@ export class InMemoryInvoiceRepository implements InvoiceRepository {
     };
     this.invoices[index] = updated;
     return updated;
+  }
+
+  async cancel(id: string): Promise<Invoice> {
+    const index = this.invoices.findIndex((invoice) => invoice.id === id);
+    if (index === -1) {
+      throw new Error(`Invoice not found: ${id}`);
+    }
+    if (!this.invoices[index].cancelledAt) {
+      const now = new Date().toISOString();
+      this.invoices[index] = { ...this.invoices[index], cancelledAt: now, updatedAt: now };
+    }
+    return this.invoices[index];
   }
 
   async delete(id: string): Promise<void> {

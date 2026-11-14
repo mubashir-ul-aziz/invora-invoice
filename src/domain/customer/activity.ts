@@ -31,8 +31,9 @@ export function classifyBalanceStatus(summary: CustomerBalanceSummary): Customer
  * over entries — nothing here reads or writes a stored balance field.
  */
 export function summarizeActivity(entries: CustomerActivityEntry[]): CustomerBalanceSummary {
-  const invoices = entries.filter((entry) => entry.type === 'invoice');
-  const payments = entries.filter((entry) => entry.type === 'payment');
+  const counted = entries.filter((entry) => !entry.excludedFromBalance);
+  const invoices = counted.filter((entry) => entry.type === 'invoice');
+  const payments = counted.filter((entry) => entry.type === 'payment');
 
   const totalBilled = round2(invoices.reduce((sum, entry) => sum + entry.amount, 0));
   const totalPaid = round2(payments.reduce((sum, entry) => sum + entry.amount, 0));

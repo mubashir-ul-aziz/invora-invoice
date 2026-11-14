@@ -72,11 +72,11 @@ describe('local calendar dates', () => {
     });
 
     it('does not mark an invoice due today as overdue', () => {
-      expect(computeInvoiceStatus({ grandTotal: 100, amountPaid: 0, dueDate: '2026-11-09' })).toBe('unpaid');
+      expect(computeInvoiceStatus({ cancelledAt: null, grandTotal: 100, amountPaid: 0, dueDate: '2026-11-09' })).toBe('unpaid');
     });
 
     it('marks an invoice due yesterday as overdue', () => {
-      expect(computeInvoiceStatus({ grandTotal: 100, amountPaid: 0, dueDate: '2026-11-08' })).toBe('overdue');
+      expect(computeInvoiceStatus({ cancelledAt: null, grandTotal: 100, amountPaid: 0, dueDate: '2026-11-08' })).toBe('overdue');
     });
 
     it('does not count an invoice due today towards the dashboard overdue total', () => {

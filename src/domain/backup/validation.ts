@@ -126,6 +126,8 @@ const invoiceRow = z.object({
   businessSnapshot: optText,
   customerSnapshot: optText,
   customFieldKeys: optText,
+  /** Additive in format 2: absent in older backups (= not cancelled), so they still restore unchanged. */
+  cancelledAt: timestamp.nullable().optional().transform((v) => v ?? null),
   createdAt: timestamp,
   updatedAt: timestamp,
 });

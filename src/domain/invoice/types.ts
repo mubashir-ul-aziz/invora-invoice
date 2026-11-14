@@ -173,6 +173,14 @@ export interface Invoice {
   customerSnapshot?: InvoiceCustomerSnapshot | null;
   /** The custom-field selection frozen at creation. Only set on `custom` invoices. */
   customFieldKeys?: FieldKey[] | null;
+  /**
+   * When the invoice was cancelled/voided (ISO timestamp), or null/absent for
+   * an active invoice. A cancelled invoice is kept — number, lines and payment
+   * history unchanged — but it no longer counts toward sales, outstanding or
+   * overdue, can't be edited and takes no new payments. Cancelling never
+   * refunds payments already recorded.
+   */
+  cancelledAt?: string | null;
   items: InvoiceItemSnapshot[];
   createdAt: string;
   updatedAt: string;
@@ -211,7 +219,7 @@ export interface InvoiceInput {
  */
 export type InvoiceUpdateInput = Pick<InvoiceInput, 'issueDate' | 'dueDate' | 'notes' | 'terms' | 'items'>;
 
-export type InvoiceStatus = 'unpaid' | 'partial' | 'paid' | 'overdue';
+export type InvoiceStatus = 'unpaid' | 'partial' | 'paid' | 'overdue' | 'cancelled';
 
 /** Search + filter criteria for the Invoice List screen. */
 export interface InvoiceFilter {

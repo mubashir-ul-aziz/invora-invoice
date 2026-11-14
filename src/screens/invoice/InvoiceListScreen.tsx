@@ -34,6 +34,7 @@ const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
   { value: 'overdue', label: INVOICE_STATUS_LABELS.overdue },
   { value: 'partial', label: INVOICE_STATUS_LABELS.partial },
   { value: 'paid', label: INVOICE_STATUS_LABELS.paid },
+  { value: 'cancelled', label: INVOICE_STATUS_LABELS.cancelled },
 ];
 
 /**
@@ -107,7 +108,11 @@ export function InvoiceListScreen({ navigation, route }: Props) {
     return counts;
   }, [entries]);
 
-  const outstandingEntries = useMemo(() => entries.filter((entry) => entry.status !== 'paid'), [entries]);
+  // Cancelled invoices are kept in the list but owe nothing.
+  const outstandingEntries = useMemo(
+    () => entries.filter((entry) => entry.status !== 'paid' && entry.status !== 'cancelled'),
+    [entries],
+  );
   const totalOutstanding = useMemo(
     () => outstandingEntries.reduce((sum, entry) => sum + Math.max(0, entry.totals.grandTotal - entry.amountPaid), 0),
     [outstandingEntries],
