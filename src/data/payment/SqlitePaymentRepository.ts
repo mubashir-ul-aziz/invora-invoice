@@ -1,5 +1,7 @@
-import { and, desc, eq, like, or } from 'drizzle-orm';
+import { and, desc, eq, like, ne, or, sql } from 'drizzle-orm';
 
+import { remainingBalance } from '@/domain/payment/calculations';
+import { PaymentExceedsBalanceError } from '@/domain/payment/errors';
 import { sortPayments } from '@/domain/payment/filtering';
 import {
   EMPTY_PAYMENT_FILTER,
@@ -12,7 +14,7 @@ import {
 import { generateLocalId } from '@/lib/id';
 
 import { getDatabase, getDrizzle } from '../db/client';
-import { payment } from '../db/schema';
+import { invoiceItem, payment } from '../db/schema';
 import type { PaymentRepository } from './PaymentRepository';
 
 function toPayment(row: typeof payment.$inferSelect): Payment {
@@ -103,7 +105,19 @@ export class SqlitePaymentRepository implements PaymentRepository {
       createdAt: now,
       updatedAt: now,
     };
-    await db.insert(payment).values(values);
+    // One statement both checks and writes (BUG-16): the row is inserted only
+    // if the invoice's payments plus this one stay within its grand total, so
+    // a stale screen — or two at once — can never record an overpayment.
+    const inserted = await db.all(sql`
+      INSERT INTO payment (id, invoice_id, invoice_number, customer_id, customer_name, amount, payment_date, method, reference, notes, created_at, updated_at)
+      SELECT ${values.id}, ${values.invoiceId}, ${values.invoiceNumber}, ${values.customerId}, ${values.customerName},
+             ${values.amount}, ${values.paymentDate}, ${values.method}, ${values.reference}, ${values.notes}, ${now}, ${now}
+      WHERE ROUND((SELECT COALESCE(SUM(amount), 0) FROM payment WHERE invoice_id = ${values.invoiceId}) + ${values.amount}, 2)
+         <= ROUND((SELECT COALESCE(SUM(line_total), 0) FROM invoice_item WHERE invoice_id = ${values.invoiceId}), 2)
+      RETURNING id`);
+    if (inserted.length === 0) {
+      throw new PaymentExceedsBalanceError(await this.availableFor(values.invoiceId));
+    }
 
     const created = await this.getById(values.id);
     if (!created) {
@@ -117,23 +131,48 @@ export class SqlitePaymentRepository implements PaymentRepository {
     const db = getDrizzle();
 
     const now = Date.now();
-    await db
-      .update(payment)
-      .set({
-        amount: input.amount,
-        paymentDate: input.paymentDate,
-        method: input.method,
-        reference: input.reference,
-        notes: input.notes,
-        updatedAt: now,
-      })
-      .where(eq(payment.id, id));
+    // Same single-statement guard as `create` (BUG-16): the edited amount
+    // replaces this payment's own contribution, so it's checked against the
+    // invoice total minus every *other* payment.
+    const changed = await db.all(sql`
+      UPDATE payment
+         SET amount = ${input.amount}, payment_date = ${input.paymentDate}, method = ${input.method},
+             reference = ${input.reference}, notes = ${input.notes}, updated_at = ${now}
+       WHERE id = ${id}
+         AND ROUND((SELECT COALESCE(SUM(other.amount), 0) FROM payment AS other
+                     WHERE other.invoice_id = payment.invoice_id AND other.id <> ${id}) + ${input.amount}, 2)
+             <= ROUND((SELECT COALESCE(SUM(line_total), 0) FROM invoice_item WHERE invoice_id = payment.invoice_id), 2)
+      RETURNING id`);
+    if (changed.length === 0) {
+      const existing = await this.getById(id);
+      if (existing) {
+        throw new PaymentExceedsBalanceError(await this.availableFor(existing.invoiceId, id));
+      }
+    }
 
     const updated = await this.getById(id);
     if (!updated) {
       throw new Error(`Payment not found after update: ${id}`);
     }
     return updated;
+  }
+
+  /** Most a payment on this invoice can be: grand total minus the other payments, floored at 0 (the same `remainingBalance` rule the UI uses). */
+  private async availableFor(invoiceId: string, excludePaymentId?: string): Promise<number> {
+    const db = getDrizzle();
+    const [totals] = await db
+      .select({ total: sql<number>`coalesce(sum(${invoiceItem.lineTotal}), 0)` })
+      .from(invoiceItem)
+      .where(eq(invoiceItem.invoiceId, invoiceId));
+    const [paid] = await db
+      .select({ paid: sql<number>`coalesce(sum(${payment.amount}), 0)` })
+      .from(payment)
+      .where(
+        excludePaymentId
+          ? and(eq(payment.invoiceId, invoiceId), ne(payment.id, excludePaymentId))
+          : eq(payment.invoiceId, invoiceId),
+      );
+    return remainingBalance(Number(totals?.total ?? 0), Number(paid?.paid ?? 0));
   }
 
   async delete(id: string): Promise<void> {

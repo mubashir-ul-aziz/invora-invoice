@@ -12,6 +12,7 @@ import { PaymentSummaryCard } from '@/components/payment/PaymentSummaryCard';
 import { BottomActionBar } from '@/components/shared/BottomActionBar';
 import { KeyboardAvoidingScreen } from '@/components/shared/KeyboardAvoidingScreen';
 import { editablePaymentCap, summarizeInvoicePayments, type InvoicePaymentSummary } from '@/domain/payment/calculations';
+import { PaymentExceedsBalanceError } from '@/domain/payment/errors';
 import { formValuesToPaymentUpdateInput, paymentToFormDefaults } from '@/domain/payment/formMapping';
 import type { Payment, PaymentUpdateInput } from '@/domain/payment/types';
 import type { InvoiceStatus } from '@/domain/invoice/types';
@@ -206,7 +207,11 @@ function EditPaymentForm({
       toast.success('Payment changes saved');
       navigation.popToTop();
       navigation.navigate('InvoiceDetail', { invoiceId: payment.invoiceId });
-    } catch {
+    } catch (error) {
+      if (error instanceof PaymentExceedsBalanceError) {
+        toast.error({ title: 'Changes not saved', message: error.message });
+        return;
+      }
       toast.error({ title: "Couldn't save", message: 'Your changes could not be saved. Please try again.' });
     }
   });

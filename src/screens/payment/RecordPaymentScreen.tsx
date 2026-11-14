@@ -13,6 +13,7 @@ import { BottomActionBar } from '@/components/shared/BottomActionBar';
 import { KeyboardAvoidingScreen } from '@/components/shared/KeyboardAvoidingScreen';
 import { summarizeInvoicePayments, type InvoicePaymentSummary } from '@/domain/payment/calculations';
 import { paymentToFormDefaults, todayIsoDate } from '@/domain/payment/formMapping';
+import { PaymentExceedsBalanceError } from '@/domain/payment/errors';
 import { paymentFormSchemaWithMinDate, type PaymentFormOutput, type PaymentFormValues } from '@/domain/payment/validation';
 import type { PaymentInput } from '@/domain/payment/types';
 import type { RootStackParamList } from '@/navigation/types';
@@ -120,6 +121,16 @@ export function RecordPaymentScreen({ navigation, route }: Props) {
     );
   }
 
+  if (summary.remaining <= 0) {
+    // Nothing left to collect (BUG-16): explain it instead of offering a form
+    // that can only fail. Every entry point (invoice pickers included) lands here.
+    return (
+      <InvoiceCurrencyProvider currency={detail.invoice.currency}>
+        <FullyPaidState navigation={navigation} invoiceId={invoiceId} detail={detail} summary={summary} />
+      </InvoiceCurrencyProvider>
+    );
+  }
+
   return (
     <InvoiceCurrencyProvider currency={detail.invoice.currency}>
       <RecordPaymentForm
@@ -130,6 +141,39 @@ export function RecordPaymentScreen({ navigation, route }: Props) {
         create={create}
       />
     </InvoiceCurrencyProvider>
+  );
+}
+
+function FullyPaidState({
+  navigation,
+  invoiceId,
+  detail,
+  summary,
+}: {
+  navigation: Props['navigation'];
+  invoiceId: string;
+  detail: InvoiceWithStatus;
+  summary: InvoicePaymentSummary;
+}) {
+  const styles = useStyles();
+  const formatMoney = useFormatMoney();
+  return (
+    <View style={styles.centered} testID="record-payment-fully-paid">
+      <Text style={styles.paidTitle} accessibilityRole="header">
+        This invoice is fully paid
+      </Text>
+      <Text style={styles.paidBody}>
+        {`${detail.invoice.invoiceNumber} has no balance left to collect — ${formatMoney(summary.amountPaid)} received of ${formatMoney(summary.grandTotal)}.`}
+      </Text>
+      {summary.overpaid > 0 && (
+        <Text style={styles.paidBody}>{`It's overpaid by ${formatMoney(summary.overpaid)}.`}</Text>
+      )}
+      <ActionButton
+        label="View invoice"
+        onPress={() => navigation.navigate('InvoiceDetail', { invoiceId })}
+        testID="record-payment-view-invoice"
+      />
+    </View>
   );
 }
 
@@ -190,7 +234,12 @@ function RecordPaymentForm({
       toast.success(`Payment recorded for invoice ${detail.invoice.invoiceNumber}`);
       navigation.popToTop();
       navigation.navigate('InvoiceDetail', { invoiceId });
-    } catch {
+    } catch (error) {
+      if (error instanceof PaymentExceedsBalanceError) {
+        // The balance changed since this screen opened (e.g. paid elsewhere) — nothing was saved, and retrying can't help.
+        toast.error({ title: 'Payment not recorded', message: error.message });
+        return;
+      }
       toast.error({ title: "Couldn't save", message: 'This payment could not be recorded. Please try again.' });
     }
   });
@@ -264,6 +313,8 @@ const useStyles = makeStyles((colors) => ({
   content: { padding: 16, gap: 14, paddingBottom: 24 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 },
   errorText: { color: colors.danger, fontWeight: '600' },
+  paidTitle: { fontSize: 17, fontWeight: '700', color: colors.text, textAlign: 'center' },
+  paidBody: { fontSize: 14, color: colors.textMuted, textAlign: 'center' },
 
   headerCard: {
     backgroundColor: colors.surface,
