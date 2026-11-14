@@ -193,6 +193,8 @@ export function CustomerListScreen({ navigation, route }: Props) {
               placeholder="Search customers by name, company, email..."
               placeholderTextColor={colors.placeholder}
               style={styles.searchInput}
+              accessibilityLabel="Search customers"
+              accessibilityRole="search"
               testID="customer-search"
             />
             {!!filter.searchText && (
@@ -363,6 +365,8 @@ export function CustomerListScreen({ navigation, route }: Props) {
                 placeholder="Search by name, email or phone..."
                 placeholderTextColor={colors.placeholder}
                 style={styles.searchInput}
+                accessibilityLabel="Search customers"
+                accessibilityRole="search"
                 testID="customer-search"
               />
               {!!filter.searchText && (

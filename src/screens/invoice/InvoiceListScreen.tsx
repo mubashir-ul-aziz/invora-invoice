@@ -183,6 +183,8 @@ export function InvoiceListScreen({ navigation, route }: Props) {
                 placeholder="Search invoices, clients, INV#..."
                 placeholderTextColor={colors.placeholder}
                 style={styles.searchInput}
+                accessibilityLabel="Search invoices"
+                accessibilityRole="search"
                 testID="invoice-search"
               />
             </View>

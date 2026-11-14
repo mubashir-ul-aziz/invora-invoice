@@ -4,7 +4,7 @@ import { Controller, useController, type Control } from 'react-hook-form';
 import { Pressable, Text, View } from 'react-native';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
-import { FormField } from '@/components/businessCard/FormField';
+import { accessibleFieldName, FormField, hiddenFromScreenReader } from '@/components/businessCard/FormField';
 import { DateField, parseIsoDateLocal } from '@/components/shared/DateField';
 import { usePaymentMethodStyles } from '@/components/payment/PaymentListRow';
 import { Glyph } from '@/components/shared/CurrencyIcon';
@@ -184,12 +184,17 @@ function PriceField({
           maxAmount != null && amountTextExceedsBalance(text, maxAmount) ? amountExceedsBalanceMessage(maxAmount) : undefined;
         return (
           <View style={styles.fieldGroup}>
-            <Text style={styles.label}>{label}</Text>
+            <Text style={styles.label} {...hiddenFromScreenReader}>
+              {label}
+            </Text>
             <View style={styles.priceRow}>
-              <Text style={styles.priceCurrency}>{currencySymbol}</Text>
+              <Text style={styles.priceCurrency} {...hiddenFromScreenReader}>
+                {currencySymbol}
+              </Text>
               <View style={styles.priceInputWrapper}>
                 <FormField
                   label=""
+                  accessibilityLabel={accessibleFieldName(label)}
                   value={text}
                   onChangeText={onChange}
                   onBlur={onBlur}

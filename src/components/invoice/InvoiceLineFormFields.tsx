@@ -4,7 +4,7 @@ import { Controller, useController, useWatch, type Control } from 'react-hook-fo
 import { Pressable, Text, View } from 'react-native';
 
 import { DropdownPicker } from '@/components/business/DropdownPicker';
-import { FormField } from '@/components/businessCard/FormField';
+import { accessibleFieldName, FormField, hiddenFromScreenReader } from '@/components/businessCard/FormField';
 import { PriceModeToggle } from '@/components/shared/PriceModeToggle';
 import { UnitOptionPicker } from '@/components/shared/UnitOptionPicker';
 import { calculateLineTotal } from '@/domain/invoice/calculations';
@@ -151,12 +151,19 @@ export function InvoiceLineFormFields({
         {has('discount') && (
           <View style={styles.fieldGroup}>
             <View style={styles.discountHeaderRow}>
-              <Text style={styles.label}>{`${label('discount')} (%)`}</Text>
+              <Text style={styles.label} {...hiddenFromScreenReader}>{`${label('discount')} (%)`}</Text>
               <Text style={styles.discountCaption}>Applied to line net</Text>
             </View>
             <View style={styles.discountRow}>
               <View style={styles.discountInputWrap}>
-                <Field name="discountPercent" label="" control={control} errors={errors} keyboardType="decimal-pad" />
+                <Field
+                  name="discountPercent"
+                  label=""
+                  accessibilityLabel={`${label('discount')} percent`}
+                  control={control}
+                  errors={errors}
+                  keyboardType="decimal-pad"
+                />
               </View>
               {DISCOUNT_PRESETS.map((preset) => (
                 <DiscountPresetChip key={preset} value={preset} control={control} />
@@ -379,7 +386,9 @@ function QuantityField({
         };
         return (
           <View style={styles.fieldGroup}>
-            <Text style={styles.label}>{label}</Text>
+            <Text style={styles.label} {...hiddenFromScreenReader}>
+              {label}
+            </Text>
             <View style={styles.stepperRow}>
               <Pressable
                 accessibilityRole="button"
@@ -391,6 +400,7 @@ function QuantityField({
               </Pressable>
               <FormField
                 label=""
+                accessibilityLabel={accessibleFieldName(label)}
                 value={text}
                 onChangeText={onChange}
                 onBlur={onBlur}
@@ -435,12 +445,17 @@ function PriceField({
       name={name}
       render={({ field: { value, onChange, onBlur } }) => (
         <View style={styles.fieldGroup}>
-          <Text style={styles.label}>{label}</Text>
+          <Text style={styles.label} {...hiddenFromScreenReader}>
+            {label}
+          </Text>
           <View style={styles.priceRow}>
-            <Text style={styles.priceCurrency}>{currencySymbol}</Text>
+            <Text style={styles.priceCurrency} {...hiddenFromScreenReader}>
+              {currencySymbol}
+            </Text>
             <View style={styles.priceInputWrap}>
               <FormField
                 label=""
+                accessibilityLabel={accessibleFieldName(label)}
                 value={typeof value === 'string' ? value : String(value ?? '')}
                 onChangeText={onChange}
                 onBlur={onBlur}

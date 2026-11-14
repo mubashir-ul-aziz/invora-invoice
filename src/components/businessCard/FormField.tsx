@@ -13,18 +13,56 @@ interface Props extends TextInputProps {
 const MIN_MULTILINE_LINES = 3;
 const LINE_HEIGHT = 20;
 
-export function FormField({ label, error, testID, style, ...inputProps }: Props) {
+/**
+ * Spread onto a visible label `Text` whose input already carries that name
+ * as its `accessibilityLabel`, so TalkBack/VoiceOver read the field once
+ * ("Quantity, required, edit text") instead of the label and then an
+ * unnamed "edit text" (BUG-09).
+ */
+export const hiddenFromScreenReader = {
+  accessibilityElementsHidden: true,
+  importantForAccessibility: 'no-hide-descendants',
+} as const;
+
+/**
+ * The spoken name for a field: its visible label with the trailing " *"
+ * required marker turned into words — `"Quantity *"` → `"Quantity, required"`.
+ */
+export function accessibleFieldName(label: string): string {
+  const trimmed = label.trim();
+  const required = /\s*\*$/.test(trimmed);
+  const name = trimmed.replace(/\s*\*$/, '');
+  return required ? `${name}, required` : name;
+}
+
+/**
+ * Labelled text input. The input itself is the accessible element: its name
+ * comes from `label` (or an explicit `accessibilityLabel` when a wrapper
+ * draws its own visible label and passes `label=""`), a validation error is
+ * exposed as its hint and announced when it appears, and a non-editable field
+ * is reported as disabled (BUG-09).
+ */
+export function FormField({ label, error, testID, style, accessibilityLabel, accessibilityHint, accessibilityState, ...inputProps }: Props) {
   const { colors } = useTheme();
   const styles = useStyles();
   const minLines = inputProps.multiline
     ? Math.max(inputProps.numberOfLines ?? 0, MIN_MULTILINE_LINES)
     : undefined;
+  const spokenName = accessibilityLabel ?? (label ? accessibleFieldName(label) : undefined);
+  const disabled = inputProps.editable === false;
   return (
     <View style={styles.container}>
-      {!!label && <Text style={styles.label}>{label}</Text>}
+      {!!label && (
+        <Text style={styles.label} {...hiddenFromScreenReader}>
+          {label}
+        </Text>
+      )}
       <TextInput
         {...inputProps}
         testID={testID}
+        accessibilityLabel={spokenName}
+        accessibilityHint={error ?? accessibilityHint}
+        accessibilityState={{ ...accessibilityState, disabled }}
         placeholderTextColor={colors.placeholder}
         style={[
           styles.input,
@@ -34,7 +72,7 @@ export function FormField({ label, error, testID, style, ...inputProps }: Props)
         ]}
       />
       {!!error && (
-        <Text style={styles.error} testID={testID ? `${testID}-error` : undefined}>
+        <Text style={styles.error} testID={testID ? `${testID}-error` : undefined} accessibilityLiveRegion="polite">
           {error}
         </Text>
       )}

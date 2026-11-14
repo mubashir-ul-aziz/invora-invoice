@@ -4,7 +4,7 @@ import { Controller, useController, useWatch, type Control } from 'react-hook-fo
 import { Pressable, Text, View } from 'react-native';
 
 import { OptionPicker } from '@/components/business/OptionPicker';
-import { FormField } from '@/components/businessCard/FormField';
+import { accessibleFieldName, FormField, hiddenFromScreenReader } from '@/components/businessCard/FormField';
 import { PriceModeToggle } from '@/components/shared/PriceModeToggle';
 import { UnitOptionPicker } from '@/components/shared/UnitOptionPicker';
 import { getFieldDefinition } from '@/domain/invoiceType/fieldCatalog';
@@ -136,6 +136,7 @@ export function ItemFormFields({ control, errors, lockedInvoiceTypeId }: Props) 
                 error={errors.sku?.message}
                 testID="field-sku"
                 label=""
+                accessibilityLabel="SKU"
               />
             )}
           />
@@ -172,13 +173,23 @@ export function ItemFormFields({ control, errors, lockedInvoiceTypeId }: Props) 
         {showUnit && <SelectField name="unit" fieldKey="unit" control={control} />}
 
         <View style={styles.fieldGroup}>
-          <Text style={styles.label}>Tax / VAT Rate</Text>
+          <Text style={styles.label} {...hiddenFromScreenReader}>
+            Tax / VAT Rate
+          </Text>
           <View style={styles.taxPresetRow}>
             {TAX_RATE_PRESETS.map((preset) => (
               <TaxPresetChip key={preset.label} preset={preset} control={control} />
             ))}
           </View>
-          <Field name="taxRate" label="" control={control} errors={errors} keyboardType="decimal-pad" placeholder="Custom rate (%)" />
+          <Field
+            name="taxRate"
+            label=""
+            accessibilityLabel="Tax / VAT rate percent"
+            control={control}
+            errors={errors}
+            keyboardType="decimal-pad"
+            placeholder="Custom rate (%)"
+          />
         </View>
       </View>
 
@@ -282,7 +293,16 @@ export function ItemFormFields({ control, errors, lockedInvoiceTypeId }: Props) 
           </View>
           <Text style={styles.cardHeaderCaption}>Optional</Text>
         </View>
-        <Field name="description" label="" control={control} errors={errors} multiline numberOfLines={3} placeholder="Detailed item specifications, warranty notes, or billing notes printed on customer invoices..." />
+        <Field
+          name="description"
+          label=""
+          accessibilityLabel="Item description, optional"
+          control={control}
+          errors={errors}
+          multiline
+          numberOfLines={3}
+          placeholder="Detailed item specifications, warranty notes, or billing notes printed on customer invoices..."
+        />
       </View>
     </>
   );
@@ -340,12 +360,17 @@ function PriceField({
       name={name}
       render={({ field: { value, onChange, onBlur } }) => (
         <View style={styles.fieldGroup}>
-          <Text style={styles.label}>{label}</Text>
+          <Text style={styles.label} {...hiddenFromScreenReader}>
+            {label}
+          </Text>
           <View style={styles.priceRow}>
-            <Text style={styles.priceCurrency}>{currencySymbol}</Text>
+            <Text style={styles.priceCurrency} {...hiddenFromScreenReader}>
+              {currencySymbol}
+            </Text>
             <View style={styles.priceInputWrapper}>
               <FormField
                 label=""
+                accessibilityLabel={accessibleFieldName(label)}
                 value={typeof value === 'string' ? value : String(value ?? '')}
                 onChangeText={onChange}
                 onBlur={onBlur}

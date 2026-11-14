@@ -137,6 +137,9 @@ describe('CustomerListScreen', () => {
     const view = await renderScreen();
 
     await waitFor(() => expect(view.getByText('Acme Co')).toBeTruthy());
+    // BUG-09: the search box has a spoken name and the search role.
+    expect(view.getByLabelText('Search customers')).toBe(view.getByTestId('customer-search'));
+    expect(view.getByTestId('customer-search').props.accessibilityRole).toBe('search');
     fireEvent.changeText(view.getByTestId('customer-search'), 'globex');
 
     await waitFor(() => expect(view.queryByText('Acme Co')).toBeNull());

@@ -5,7 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Text, View } from 'react-native';
 
-import { FormField } from '@/components/businessCard/FormField';
+import { FormField, hiddenFromScreenReader } from '@/components/businessCard/FormField';
 import { BottomActionBar } from '@/components/shared/BottomActionBar';
 import { KeyboardAvoidingScreen } from '@/components/shared/KeyboardAvoidingScreen';
 import { customerToFormDefaults, formValuesToCustomerInput } from '@/domain/customer/formMapping';
@@ -288,13 +288,16 @@ export function CreateCustomerScreen({ navigation, route }: Props) {
             return (
               <View style={styles.fieldGroup}>
                 <View style={styles.notesHeaderRow}>
-                  <Text style={styles.label}>Operational Instructions</Text>
+                  <Text style={styles.label} {...hiddenFromScreenReader}>
+                    Operational Instructions
+                  </Text>
                   <Text style={styles.notesCount}>
                     {text.length}/{NOTES_MAX_LENGTH}
                   </Text>
                 </View>
                 <FormField
                   label=""
+                  accessibilityLabel="Operational instructions"
                   value={text}
                   onChangeText={onChange}
                   onBlur={onBlur}

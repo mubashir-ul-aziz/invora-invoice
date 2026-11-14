@@ -104,6 +104,8 @@ export function PaymentHistoryScreen({ navigation }: Props) {
             placeholder="Search by client, invoice #, reference..."
             placeholderTextColor={colors.placeholder}
             style={styles.searchInput}
+            accessibilityLabel="Search payments"
+            accessibilityRole="search"
             testID="payment-search"
           />
         </View>

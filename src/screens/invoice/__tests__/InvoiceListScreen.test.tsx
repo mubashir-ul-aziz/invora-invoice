@@ -106,6 +106,9 @@ describe('InvoiceListScreen', () => {
     const view = await renderScreen();
 
     await waitFor(() => expect(view.getByText('INV-1')).toBeTruthy());
+    // BUG-09: the search box has a spoken name and the search role.
+    expect(view.getByLabelText('Search invoices')).toBe(view.getByTestId('invoice-search'));
+    expect(view.getByTestId('invoice-search').props.accessibilityRole).toBe('search');
     fireEvent.changeText(view.getByTestId('invoice-search'), 'globex');
 
     await waitFor(() => expect(view.queryByText('INV-1')).toBeNull());

@@ -2,6 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
 import { FlatList, Modal, Pressable, Text, TextInput, View } from 'react-native';
 
+import { accessibleFieldName, hiddenFromScreenReader } from '@/components/businessCard/FormField';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 interface Option<T> {
@@ -58,10 +59,14 @@ export function DropdownPicker<T extends string | number | null>({
 
   return (
     <View style={styles.container} testID={testID}>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={styles.label} {...hiddenFromScreenReader}>
+        {label}
+      </Text>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={label}
+        // The label overrides the children for screen readers, so the selected option has to be part of it (BUG-09).
+        accessibilityLabel={`${accessibleFieldName(label)}, ${selectedOption?.label ?? 'none selected'}`}
+        accessibilityHint={error}
         testID={testID ? `${testID}-trigger` : undefined}
         onPress={() => setOpen(true)}
         style={({ pressed }) => [styles.trigger, !!error && styles.triggerError, pressed && styles.triggerPressed]}
@@ -70,7 +75,7 @@ export function DropdownPicker<T extends string | number | null>({
         <Feather name="chevron-down" size={18} color={colors.textMuted} />
       </Pressable>
       {!!error && (
-        <Text style={styles.error} testID={testID ? `${testID}-error` : undefined}>
+        <Text style={styles.error} testID={testID ? `${testID}-error` : undefined} accessibilityLiveRegion="polite">
           {error}
         </Text>
       )}

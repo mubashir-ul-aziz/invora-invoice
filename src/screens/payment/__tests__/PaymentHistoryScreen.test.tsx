@@ -69,6 +69,9 @@ describe('PaymentHistoryScreen', () => {
     const view = await renderScreen();
 
     await waitFor(() => expect(view.getByText('INV-1 · Acme Co')).toBeTruthy());
+    // BUG-09: the search box has a spoken name and the search role.
+    expect(view.getByLabelText('Search payments')).toBe(view.getByTestId('payment-search'));
+    expect(view.getByTestId('payment-search').props.accessibilityRole).toBe('search');
     fireEvent.changeText(view.getByTestId('payment-search'), 'globex');
 
     await waitFor(() => expect(view.queryByText('INV-1 · Acme Co')).toBeNull());

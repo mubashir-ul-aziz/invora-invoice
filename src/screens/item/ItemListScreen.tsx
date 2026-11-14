@@ -167,6 +167,8 @@ export function ItemListScreen({ navigation, route }: Props) {
               placeholder="Search items, SKU, or category..."
               placeholderTextColor={colors.placeholder}
               style={styles.searchInput}
+              accessibilityLabel="Search items"
+              accessibilityRole="search"
               testID="item-search"
             />
             {status === 'ready' && (

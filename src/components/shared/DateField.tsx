@@ -3,6 +3,7 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import React, { useState } from 'react';
 import { Modal, Platform, Pressable, Text, View } from 'react-native';
 
+import { accessibleFieldName, hiddenFromScreenReader } from '@/components/businessCard/FormField';
 import { makeStyles, useTheme } from '@/theme/theme';
 import { parseLocalIsoDate, toLocalIsoDate } from '@/domain/shared/localDate';
 
@@ -71,10 +72,14 @@ export function DateField({
 
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={styles.label} {...hiddenFromScreenReader}>
+        {label}
+      </Text>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={label}
+        // The label overrides the children for screen readers, so the chosen date has to be part of it (BUG-09).
+        accessibilityLabel={`${accessibleFieldName(label)}, ${value ? formatDisplayDate(value) : 'not set'}`}
+        accessibilityHint={error}
         testID={testID}
         onPress={() => setOpen(true)}
         style={[styles.input, !!error && styles.inputError]}
@@ -85,7 +90,7 @@ export function DateField({
         <Feather name="calendar" size={18} color={colors.textMuted} />
       </Pressable>
       {!!error && (
-        <Text style={styles.error} testID={testID ? `${testID}-error` : undefined}>
+        <Text style={styles.error} testID={testID ? `${testID}-error` : undefined} accessibilityLiveRegion="polite">
           {error}
         </Text>
       )}

@@ -45,10 +45,13 @@ describe('CreateItemScreen price mode toggle', () => {
     await waitFor(() => expect(view.getByTestId('field-priceMode')).toBeTruthy());
 
     expect(view.getByTestId('field-priceMode-unit').props.accessibilityState.selected).toBe(true);
-    expect(view.getByText(/Unit Price \*|Price per .* unit \*/)).toBeTruthy();
+    // The visible label is hidden from screen readers (the input carries the name — BUG-09), so check both.
+    expect(view.getByText(/Unit Price \*|Price per .* unit \*/, { includeHiddenElements: true })).toBeTruthy();
+    expect(view.getByTestId('field-defaultPrice').props.accessibilityLabel).toMatch(/^(Unit Price|Price per .* unit), required$/);
 
     await fireEvent.press(view.getByTestId('field-priceMode-total'));
-    await waitFor(() => expect(view.getByText('Total Item Price *')).toBeTruthy());
+    await waitFor(() => expect(view.getByText('Total Item Price *', { includeHiddenElements: true })).toBeTruthy());
+    expect(view.getByTestId('field-defaultPrice').props.accessibilityLabel).toBe('Total Item Price, required');
     expect(view.getByTestId('field-priceMode-total').props.accessibilityState.selected).toBe(true);
     expect(view.getByTestId('field-defaultPrice')).toBeTruthy();
   });

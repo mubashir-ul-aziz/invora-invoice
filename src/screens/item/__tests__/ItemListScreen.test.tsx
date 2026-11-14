@@ -130,6 +130,9 @@ describe('ItemListScreen', () => {
     const view = await renderScreen();
 
     await waitFor(() => expect(view.getByText('Steel Pipe')).toBeTruthy());
+    // BUG-09: the search box has a spoken name and the search role.
+    expect(view.getByLabelText('Search items')).toBe(view.getByTestId('item-search'));
+    expect(view.getByTestId('item-search').props.accessibilityRole).toBe('search');
     fireEvent.changeText(view.getByTestId('item-search'), 'wood');
 
     await waitFor(() => expect(view.queryByText('Steel Pipe')).toBeNull());
