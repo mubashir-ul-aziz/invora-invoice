@@ -286,6 +286,16 @@ export const invoiceItem = sqliteTable(
     lengthUnit: text('length_unit'),
     timeUnit: text('time_unit'),
     /**
+     * `'calculate'` (the billable measurement comes from the pricing method's
+     * own inputs, e.g. length × width) or `'total'` (entered directly). Rows
+     * that predate this column are `'calculate'` via the default, so existing
+     * invoices read back — and recalculate — exactly as before. See
+     * `INVOICE_ITEM_COLUMN_UPGRADES` and `MeasurementMode`.
+     */
+    measurementMode: text('measurement_mode').notNull().default('calculate'),
+    /** The directly-entered AREA/VOLUME measurement (in `length_unit`²/³), only in `'total'` measurement mode; null otherwise. */
+    totalMeasurement: real('total_measurement'),
+    /**
      * `'unit'` (subtotal = calculated quantity × `unit_price`) or `'total'`
      * (the user entered a whole-line Total Item Price, stored as `subtotal`
      * itself — there is deliberately no separate total-price column; `unit_price`
@@ -702,6 +712,8 @@ export const CREATE_TABLES_SQL = `
     height REAL,
     length_unit TEXT,
     time_unit TEXT,
+    measurement_mode TEXT NOT NULL DEFAULT 'calculate',
+    total_measurement REAL,
     price_mode TEXT NOT NULL DEFAULT 'unit',
     unit_price REAL NOT NULL,
     discount_percent REAL,
@@ -867,6 +879,9 @@ export const INVOICE_ITEM_COLUMN_UPGRADES: { column: string; definition: string 
   { column: 'length_unit', definition: 'TEXT' },
   { column: 'time_unit', definition: 'TEXT' },
   { column: 'price_mode', definition: "TEXT NOT NULL DEFAULT 'unit'" },
+  // Measurement-mode tabs: existing lines become `'calculate'` with no direct total — their stored totals are untouched.
+  { column: 'measurement_mode', definition: "TEXT NOT NULL DEFAULT 'calculate'" },
+  { column: 'total_measurement', definition: 'REAL' },
 ];
 
 /**

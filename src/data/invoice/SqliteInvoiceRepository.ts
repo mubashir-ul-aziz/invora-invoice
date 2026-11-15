@@ -12,6 +12,7 @@ import {
   type InvoiceItemInput,
   type InvoiceItemSnapshot,
   type InvoiceUpdateInput,
+  normalizeMeasurementMode,
   normalizePriceMode,
 } from '@/domain/invoice/types';
 import {
@@ -48,6 +49,8 @@ function toLineSnapshot(row: typeof invoiceItem.$inferSelect): InvoiceItemSnapsh
     height: row.height,
     lengthUnit: row.lengthUnit,
     timeUnit: row.timeUnit,
+    measurementMode: normalizeMeasurementMode(row.measurementMode),
+    totalMeasurement: row.totalMeasurement,
     priceMode,
     unitPrice: row.unitPrice,
     // A Total Item Price is stored as the line's subtotal — see `invoiceItem.priceMode`.
@@ -296,6 +299,7 @@ function insertLineRows(tx: Tx, invoiceId: string, lines: InvoiceItemInput[], in
       lines.map((line, index) => {
         const calc = calculateLineTotal(toLineCalcInput(line), invoiceTypeId);
         const priceMode = normalizePriceMode(line.priceMode);
+        const measurementMode = normalizeMeasurementMode(line.measurementMode);
         return {
           id: generateLocalId('line_'),
           invoiceId,
@@ -314,6 +318,9 @@ function insertLineRows(tx: Tx, invoiceId: string, lines: InvoiceItemInput[], in
           height: line.height,
           lengthUnit: line.lengthUnit,
           timeUnit: line.timeUnit,
+          measurementMode,
+          // A direct total only means something in Enter Total mode — never persist a stale one.
+          totalMeasurement: measurementMode === 'total' ? (line.totalMeasurement ?? null) : null,
           priceMode,
           // A total-priced line has no unit price — never persist a stale one.
           unitPrice: priceMode === 'total' ? 0 : line.unitPrice,

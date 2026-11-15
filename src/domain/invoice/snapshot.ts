@@ -1,3 +1,4 @@
+import { usesSeparateTotalMeasurement } from '@/domain/invoiceType/calculators';
 import { getInvoiceTypeDefinition } from '@/domain/invoiceType/invoiceTypeRegistry';
 import type { InvoiceFieldConfig } from '@/domain/invoiceType/types';
 import type { Item } from '@/domain/item/types';
@@ -55,6 +56,9 @@ export function invoiceLineFromItem(
     height: has(fieldConfig, 'height') ? item.height : null,
     lengthUnit: has(fieldConfig, 'lengthUnit') ? (item.lengthUnit ?? defaultUnitFor(fieldConfig, 'lengthUnit')) : null,
     timeUnit: has(fieldConfig, 'timeUnit') ? defaultUnitFor(fieldConfig, 'timeUnit') : null,
+    // A new line always starts in Calculate mode from the item's own measurements; the catalog has no direct-total concept.
+    measurementMode: 'calculate',
+    totalMeasurement: null,
     // The item's price follows its own mode: a per-unit price prefills Unit Price, a whole-item price prefills Total Item Price. Either can still be switched while editing the line.
     priceMode: item.priceMode === 'total' ? 'total' : 'unit',
     unitPrice: item.priceMode === 'total' ? 0 : item.defaultPrice,
@@ -107,6 +111,8 @@ export function reconcileInvoiceLineWithFieldConfig(
     height: has(fieldConfig, 'height') ? line.height : null,
     lengthUnit: has(fieldConfig, 'lengthUnit') ? (line.lengthUnit ?? defaultUnitFor(fieldConfig, 'lengthUnit')) : null,
     timeUnit: has(fieldConfig, 'timeUnit') ? (line.timeUnit ?? defaultUnitFor(fieldConfig, 'timeUnit')) : null,
+    // A separate direct total only exists for AREA/VOLUME — never carried into a method that would ignore (or misread) it.
+    totalMeasurement: usesSeparateTotalMeasurement(fieldConfig.invoiceTypeId) ? (line.totalMeasurement ?? null) : null,
     discountPercent: has(fieldConfig, 'discount') ? (line.discountPercent ?? 0) : null,
     taxPercent: has(fieldConfig, 'tax') ? line.taxPercent : null,
   };

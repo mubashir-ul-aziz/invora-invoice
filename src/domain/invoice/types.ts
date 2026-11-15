@@ -26,6 +26,31 @@ export function normalizePriceMode(value: string | null | undefined): PriceMode 
 }
 
 /**
+ * How one line's billable measurement is entered — chosen per line, and
+ * independent of `PriceMode`:
+ *
+ * - `'calculate'`: the pricing method's own inputs and formula (e.g. AREA's
+ *   length × width). The original behaviour.
+ * - `'total'`: the user enters the final billable measurement directly (e.g.
+ *   "144 m²"). For AREA/VOLUME that value lives in `totalMeasurement`; every
+ *   other method already has a single measurement input, which is reused
+ *   as-is (see `usesSeparateTotalMeasurement`).
+ *
+ * Absent on a line (every record that predates this field) reads as `'calculate'`.
+ */
+export type MeasurementMode = 'calculate' | 'total';
+
+export const MEASUREMENT_MODE_OPTIONS: { value: MeasurementMode; label: string }[] = [
+  { value: 'calculate', label: 'Calculate' },
+  { value: 'total', label: 'Enter Total' },
+];
+
+/** Normalizes a raw persisted value into a valid `MeasurementMode` — anything unrecognised (or a pre-feature row) is `'calculate'`. */
+export function normalizeMeasurementMode(value: string | null | undefined): MeasurementMode {
+  return value === 'total' ? 'total' : 'calculate';
+}
+
+/**
  * A **frozen historical record** of one invoice line, copied from an `Item`
  * (or typed manually) at the moment it was added to the invoice — see the
  * "IMPORTANT SNAPSHOT RULE" in `MVP_BUILD_PLAN.md` §6.2. `itemId` is kept
@@ -75,6 +100,16 @@ export interface InvoiceItemSnapshot {
   lengthUnit?: string | null;
   /** Unit `quantity` is in when it's being used as a duration (`TimeUnit` — minute/hour/day), null unless the TIME method is in use. Optional, same reasoning as `weightUnit`. */
   timeUnit?: string | null;
+  /** Optional, same reasoning as `weightUnit`: absent means `'calculate'` (see `MeasurementMode`). */
+  measurementMode?: MeasurementMode;
+  /**
+   * The directly-entered billable measurement — set only for an AREA/VOLUME
+   * line in `'total'` measurement mode (e.g. `144` for "144 m²", in
+   * `lengthUnit`²/³), null otherwise. Any length/width/height kept on such a
+   * line are the user's earlier Calculate-mode inputs, preserved for
+   * switching back, and never priced or displayed.
+   */
+  totalMeasurement?: number | null;
   /** Optional, same reasoning as `weightUnit`: absent means `'unit'` (see `PriceMode`). */
   priceMode?: PriceMode;
   /** Price per billable unit. Meaningful only when `priceMode` is `'unit'`; always `0` for a `'total'` line. */
@@ -116,6 +151,8 @@ export const EMPTY_INVOICE_ITEM_INPUT: InvoiceItemInput = {
   height: null,
   lengthUnit: null,
   timeUnit: null,
+  measurementMode: 'calculate',
+  totalMeasurement: null,
   priceMode: 'unit',
   unitPrice: 0,
   totalPrice: null,

@@ -5,20 +5,30 @@ import { Pressable, Text, View } from 'react-native';
 
 import { DropdownPicker } from '@/components/business/DropdownPicker';
 import { accessibleFieldName, FormField, hiddenFromScreenReader } from '@/components/businessCard/FormField';
+import { MeasurementModeToggle } from '@/components/shared/MeasurementModeToggle';
 import { PriceModeToggle } from '@/components/shared/PriceModeToggle';
 import { UnitOptionPicker } from '@/components/shared/UnitOptionPicker';
 import { calculateLineTotal } from '@/domain/invoice/calculations';
 import {
   decimalLimitMessage,
   isMoneyWithinLimit,
+  isValidDecimalText,
   MAX_CALCULATED_QUANTITY,
   MEASURE_LIMIT,
   PRICE_LIMIT,
+  roundMeasure,
+  TOTAL_MEASURE_LIMIT,
 } from '@/domain/shared/numericLimits';
 import type { InvoiceLineFormOutput, InvoiceLineFormValues } from '@/domain/invoice/validation';
-import { describeCalculatedQuantity } from '@/domain/invoiceType/calculators';
+import {
+  derivePricingQuantity,
+  describeCalculatedQuantity,
+  describeLineMeasurement,
+  getMeasurementFieldKeys,
+  usesSeparateTotalMeasurement,
+} from '@/domain/invoiceType/calculators';
 import type { UnitFieldKind } from '@/domain/invoiceType/customUnits';
-import { getFieldDefinition } from '@/domain/invoiceType/fieldCatalog';
+import { getFieldDefinition, type FieldKey } from '@/domain/invoiceType/fieldCatalog';
 import { PRICING_METHOD_OPTIONS, getInvoiceTypeDefinition, type InvoiceTypeId } from '@/domain/invoiceType/invoiceTypeRegistry';
 import { getFieldLabel, type InvoiceFieldConfig } from '@/domain/invoiceType/types';
 import { useCurrencySymbol, useFormatMoney } from '@/state/currencyContext';
@@ -72,6 +82,15 @@ const DISCOUNT_PRESETS = ['0', '5', '10'];
  * swaps it for `field-totalPrice`, used as the line subtotal as-is. The
  * measurement fields stay visible in both modes.
  *
+ * The Measurement card carries a second, independent per-line toggle —
+ * Calculate / Enter Total (`measurementMode`). Calculate shows the method's
+ * own measurement inputs (AREA: length + width) and formula; Enter Total
+ * shows one "Total Area"-style input plus its unit. Only AREA/VOLUME get a
+ * separate `field-totalMeasurement` input; every other method reuses its
+ * single measurement input under its "Total …" label (see
+ * `usesSeparateTotalMeasurement`). The chosen measurement then feeds the
+ * unchanged Unit Price / Total Item Price pricing.
+ *
  * New real addition: a "Line Total Preview" card computed live via
  * `calculateLineTotal` (the same function `CreateInvoiceItemsScreen`/
  * `InvoiceReviewScreen` use to freeze the real snapshot at save time) — this
@@ -88,8 +107,41 @@ export function InvoiceLineFormFields({
   const styles = useStyles();
   const has = (key: string) => fieldConfig.fields.some((field) => field.key === key);
   const label = (key: Parameters<typeof getFieldLabel>[1]) => getFieldLabel(fieldConfig.invoiceTypeId, key);
-  const hasDimensions = has('weight') || has('length') || has('width') || has('height');
   const priceMode = useWatch({ control, name: 'priceMode' });
+  const measurementMode = useWatch({ control, name: 'measurementMode' }) === 'total' ? 'total' : 'calculate';
+
+  // The method's billable-measurement inputs (e.g. AREA: length + width) and
+  // their unit — what the Calculate / Enter Total tabs switch between. Any
+  // other physical field (only possible on Custom, where it is descriptive
+  // and never priced) stays in the Logistics & Dimensions card below.
+  const measurementKeys = getMeasurementFieldKeys(fieldConfig.invoiceTypeId);
+  const measurementInputs = measurementKeys.inputs.filter(has);
+  const measurementUnitKey = has(measurementKeys.unit) ? measurementKeys.unit : null;
+  const hasMeasurement = measurementInputs.length > 0;
+  const separateTotal = usesSeparateTotalMeasurement(fieldConfig.invoiceTypeId);
+  const totalLabel = getInvoiceTypeDefinition(fieldConfig.invoiceTypeId).totalMeasurementLabel;
+  const { calculationKind } = getInvoiceTypeDefinition(fieldConfig.invoiceTypeId);
+  const unitSuffix = calculationKind === 'area' ? '²' : calculationKind === 'volume' ? '³' : '';
+  const otherDimensionKeys = (['weight', 'weightUnit', 'length', 'width', 'height', 'lengthUnit'] as const).filter(
+    (key) => has(key) && !measurementInputs.includes(key) && key !== measurementUnitKey,
+  );
+
+  /** One measurement input; in Enter Total mode a single-input method reuses it under its "Total …" label. */
+  const renderMeasurementInput = (key: FieldKey) => {
+    const inputLabel = `${measurementMode === 'total' ? totalLabel : label(key)} *`;
+    return key === 'quantity' ? (
+      <QuantityField key={key} name="quantity" label={inputLabel} control={control} errors={errors} />
+    ) : (
+      <Field
+        key={key}
+        name={key as keyof InvoiceLineFormValues}
+        label={inputLabel}
+        control={control}
+        errors={errors}
+        keyboardType="decimal-pad"
+      />
+    );
+  };
 
   return (
     <>
@@ -124,14 +176,42 @@ export function InvoiceLineFormFields({
         {has('sku') && <Field name="sku" label={label('sku')} control={control} errors={errors} />}
       </View>
 
-      {/* Quantity & Unit */}
-      {(has('quantity') || has('unit')) && (
-        <View style={styles.card}>
-          {has('quantity') && (
-            <QuantityField name="quantity" label={`${label('quantity')} *`} control={control} errors={errors} />
+      {/* Measurement — Calculate / Enter Total tabs (independent of the Unit Price / Total Item Price tabs below) */}
+      {hasMeasurement ? (
+        <View style={styles.card} testID="measurement-card">
+          <View style={styles.cardHeaderRow}>
+            <Feather name="maximize-2" size={16} color={colors.primary} />
+            <Text style={styles.cardTitle}>Measurement</Text>
+          </View>
+          <MeasurementModeField control={control} fieldConfig={fieldConfig} />
+          {measurementMode === 'total' && separateTotal ? (
+            <>
+              <Field
+                name="totalMeasurement"
+                label={`${totalLabel} *`}
+                control={control}
+                errors={errors}
+                keyboardType="decimal-pad"
+              />
+              {measurementUnitKey && (
+                <SelectField name={measurementUnitKey} fieldKey={measurementUnitKey} control={control} labelSuffix={unitSuffix} errors={errors} />
+              )}
+            </>
+          ) : (
+            <>
+              {measurementInputs.map(renderMeasurementInput)}
+              {measurementUnitKey && <SelectField name={measurementUnitKey} fieldKey={measurementUnitKey} control={control} errors={errors} />}
+              {separateTotal && <CalculatedMeasurement control={control} fieldConfig={fieldConfig} />}
+            </>
           )}
-          {has('unit') && <SelectField name="unit" fieldKey="unit" control={control} />}
         </View>
+      ) : (
+        // A Custom method without Quantity has no measurement to enter — only its unit, if chosen.
+        has('unit') && (
+          <View style={styles.card}>
+            <SelectField name="unit" fieldKey="unit" control={control} errors={errors} />
+          </View>
+        )
       )}
 
       {/* Pricing */}
@@ -175,27 +255,26 @@ export function InvoiceLineFormFields({
       </View>
 
       {/* Logistics & Dimensions */}
-      {hasDimensions && (
+      {otherDimensionKeys.length > 0 && (
         <View style={styles.card}>
           <View style={styles.cardHeaderRow}>
             <Feather name="package" size={16} color={colors.primary} />
             <Text style={styles.cardTitle}>Logistics &amp; Dimensions</Text>
           </View>
-          {has('weight') && (
-            <Field name="weight" label={`${label('weight')} *`} control={control} errors={errors} keyboardType="decimal-pad" />
+          {otherDimensionKeys.map((key) =>
+            key === 'weightUnit' || key === 'lengthUnit' ? (
+              <SelectField key={key} name={key} fieldKey={key} control={control} errors={errors} />
+            ) : (
+              <Field
+                key={key}
+                name={key}
+                label={`${label(key)} *`}
+                control={control}
+                errors={errors}
+                keyboardType="decimal-pad"
+              />
+            ),
           )}
-          {has('weightUnit') && <SelectField name="weightUnit" fieldKey="weightUnit" control={control} />}
-          {has('length') && (
-            <Field name="length" label={`${label('length')} *`} control={control} errors={errors} keyboardType="decimal-pad" />
-          )}
-          {has('width') && (
-            <Field name="width" label={`${label('width')} *`} control={control} errors={errors} keyboardType="decimal-pad" />
-          )}
-          {has('height') && (
-            <Field name="height" label={`${label('height')} *`} control={control} errors={errors} keyboardType="decimal-pad" />
-          )}
-          {has('lengthUnit') && <SelectField name="lengthUnit" fieldKey="lengthUnit" control={control} />}
-          {has('timeUnit') && <SelectField name="timeUnit" fieldKey="timeUnit" control={control} />}
         </View>
       )}
 
@@ -220,13 +299,16 @@ function LineTotalPreview({ control, fieldConfig }: { control: InvoiceLineFormCo
   // A shown-but-cleared Quantity previews as 0, not the calculator's "no
   // quantity field ⇒ 1" fallback — the line can't be saved that way (BUG-05).
   const hasQuantityField = fieldConfig.fields.some((field) => field.key === 'quantity');
+  const measurementMode = values.measurementMode === 'total' ? 'total' : 'calculate';
   const measurements = {
     quantity: toNum(values.quantity) ?? (hasQuantityField ? 0 : null),
     weight: toNum(values.weight),
     length: toNum(values.length),
     width: toNum(values.width),
     height: toNum(values.height),
-  };
+    measurementMode,
+    totalMeasurement: toNum(values.totalMeasurement),
+  } as const;
   const calc = calculateLineTotal(
     {
       ...measurements,
@@ -238,13 +320,20 @@ function LineTotalPreview({ control, fieldConfig }: { control: InvoiceLineFormCo
     },
     fieldConfig.invoiceTypeId,
   );
-  const quantityText = describeCalculatedQuantity(fieldConfig.invoiceTypeId, {
+  const withUnits = {
     ...measurements,
     unit: values.unit ?? null,
     weightUnit: values.weightUnit ?? null,
     lengthUnit: values.lengthUnit ?? null,
     timeUnit: values.timeUnit ?? null,
-  });
+  };
+  // AREA/VOLUME show their breakdown ("12 m × 12 m = 144 m²", or just "144 m²"
+  // for an entered total) — the same text the line list and PDF show; every
+  // other method shows its billable quantity as before.
+  const quantityText =
+    (usesSeparateTotalMeasurement(fieldConfig.invoiceTypeId)
+      ? describeLineMeasurement(fieldConfig.invoiceTypeId, withUnits)
+      : null) ?? describeCalculatedQuantity(fieldConfig.invoiceTypeId, withUnits);
 
   // Raw, not-yet-validated input can be far outside the app's limits (BUG-06).
   // Rather than preview exponent notation ("$1e+21") or totals that have
@@ -252,8 +341,14 @@ function LineTotalPreview({ control, fieldConfig }: { control: InvoiceLineFormCo
   // the field errors explain what to change.
   const textOverLimit = (value: unknown, limit: typeof MEASURE_LIMIT) =>
     typeof value === 'string' && decimalLimitMessage(value, limit, 'Value') !== null;
+  // Only the active measurement mode's inputs count (a stale, hidden dimension never blanks the preview).
+  const activeMeasureTexts =
+    measurementMode === 'total' && usesSeparateTotalMeasurement(fieldConfig.invoiceTypeId)
+      ? [values.quantity, values.weight]
+      : [values.quantity, values.weight, values.length, values.width, values.height];
   const outOfRange =
-    [values.quantity, values.weight, values.length, values.width, values.height].some((v) => textOverLimit(v, MEASURE_LIMIT)) ||
+    activeMeasureTexts.some((v) => textOverLimit(v, MEASURE_LIMIT)) ||
+    (measurementMode === 'total' && textOverLimit(values.totalMeasurement, TOTAL_MEASURE_LIMIT)) ||
     [values.unitPrice, values.totalPrice].some((v) => textOverLimit(v, PRICE_LIMIT)) ||
     !(calc.calculatedQuantity <= MAX_CALCULATED_QUANTITY) ||
     !isMoneyWithinLimit(calc.subtotal) ||
@@ -300,6 +395,86 @@ function LineTotalPreview({ control, fieldConfig }: { control: InvoiceLineFormCo
       </View>
     </View>
   );
+}
+
+/**
+ * Per-line Calculate / Enter Total switch — writes the real `measurementMode`
+ * form field. Switching to Enter Total prefills the total from the current
+ * calculated measurement when it's valid (AREA/VOLUME — the other methods
+ * reuse their single input, which already holds the total). Switching back
+ * never derives dimensions from a total: the earlier inputs are simply still
+ * in form state.
+ */
+function MeasurementModeField({ control, fieldConfig }: { control: InvoiceLineFormControl; fieldConfig: InvoiceFieldConfig }) {
+  const { field } = useController({ control, name: 'measurementMode' });
+  const { field: totalField } = useController({ control, name: 'totalMeasurement' });
+  const [length, width, height] = useWatch({ control, name: ['length', 'width', 'height'] });
+  const value = field.value === 'total' ? 'total' : 'calculate';
+
+  const handleChange = (next: 'calculate' | 'total') => {
+    if (next === 'total' && value !== 'total') {
+      const prefill = calculatedTotalForPrefill(fieldConfig.invoiceTypeId, { length, width, height });
+      if (prefill != null) {
+        totalField.onChange(String(prefill));
+      }
+    }
+    field.onChange(next);
+  };
+
+  return <MeasurementModeToggle value={value} onChange={handleChange} testID="field-measurementMode" />;
+}
+
+/** "Calculated area: 144 m²" under the Calculate-mode dimensions — shown once every dimension is a valid number. */
+function CalculatedMeasurement({ control, fieldConfig }: { control: InvoiceLineFormControl; fieldConfig: InvoiceFieldConfig }) {
+  const styles = useStyles();
+  const [length, width, height, lengthUnit] = useWatch({ control, name: ['length', 'width', 'height', 'lengthUnit'] });
+  const total = calculatedTotalForPrefill(fieldConfig.invoiceTypeId, { length, width, height });
+  if (total == null) {
+    return null;
+  }
+  const { calculationKind } = getInvoiceTypeDefinition(fieldConfig.invoiceTypeId);
+  const text = describeCalculatedQuantity(fieldConfig.invoiceTypeId, {
+    quantity: null,
+    weight: null,
+    length: Number(length),
+    width: Number(width),
+    height: height ? Number(height) : null,
+    lengthUnit: typeof lengthUnit === 'string' && lengthUnit ? lengthUnit : null,
+  });
+  return (
+    <Text style={styles.calculatedText} testID="measurement-calculated">
+      {`Calculated ${calculationKind}: ${text}`}
+    </Text>
+  );
+}
+
+/**
+ * The calculated AREA/VOLUME measurement from the current dimension text, or
+ * `null` when it isn't usable yet (a dimension missing, malformed, ≤ 0 or out
+ * of range) — rounded to the precision a total may be entered with, so a
+ * prefilled Enter Total value always passes that field's own validation.
+ */
+function calculatedTotalForPrefill(
+  pricingMethodId: InvoiceFieldConfig['invoiceTypeId'],
+  text: { length?: string | null; width?: string | null; height?: string | null },
+): number | null {
+  if (!usesSeparateTotalMeasurement(pricingMethodId)) {
+    return null;
+  }
+  const { calculationKind } = getInvoiceTypeDefinition(pricingMethodId);
+  const required = calculationKind === 'volume' ? [text.length, text.width, text.height] : [text.length, text.width];
+  if (!required.every((value) => isValidDecimalText(value, MEASURE_LIMIT) && Number(value) > 0)) {
+    return null;
+  }
+  const total = derivePricingQuantity(pricingMethodId, {
+    quantity: null,
+    weight: null,
+    length: Number(text.length),
+    width: Number(text.width),
+    height: text.height ? Number(text.height) : null,
+  });
+  const rounded = roundMeasure(total);
+  return rounded > 0 && rounded <= TOTAL_MEASURE_LIMIT.max ? rounded : null;
 }
 
 /** Per-line Unit Price / Total Item Price switch — writes the real `priceMode` form field. Both prices stay in form state, so toggling never loses what was typed. */
@@ -479,26 +654,41 @@ function SelectField({
   name,
   fieldKey,
   control,
+  errors,
+  labelSuffix,
 }: {
   name: keyof InvoiceLineFormValues;
   fieldKey: 'unit' | 'weightUnit' | 'lengthUnit' | 'timeUnit';
   control: InvoiceLineFormControl;
+  errors?: Record<string, { message?: string } | undefined>;
+  /** `'²'`/`'³'` for an AREA/VOLUME total: same stored length unit, labelled "m²"/"m³". */
+  labelSuffix?: string;
 }) {
+  const styles = useStyles();
   const definition = getFieldDefinition(fieldKey);
   const kind: UnitFieldKind =
     fieldKey === 'unit' ? 'generic' : fieldKey === 'weightUnit' ? 'weight' : fieldKey === 'lengthUnit' ? 'length' : 'time';
+  const error = errors?.[name]?.message;
   return (
     <Controller
       control={control}
       name={name}
       render={({ field: { value, onChange } }) => (
-        <UnitOptionPicker
-          label={definition.label}
-          kind={kind}
-          value={typeof value === 'string' ? value : ''}
-          onChange={onChange}
-          testID={`field-${name}`}
-        />
+        <View style={styles.fieldGroup}>
+          <UnitOptionPicker
+            label={labelSuffix ? 'Unit' : definition.label}
+            kind={kind}
+            value={typeof value === 'string' ? value : ''}
+            onChange={onChange}
+            testID={`field-${name}`}
+            labelSuffix={labelSuffix}
+          />
+          {!!error && (
+            <Text style={styles.errorText} testID={`field-${name}-error`}>
+              {error}
+            </Text>
+          )}
+        </View>
       )}
     />
   );
@@ -525,6 +715,8 @@ const useStyles = makeStyles((colors) => ({
 
   fieldGroup: { gap: 6 },
   label: { fontSize: 13, fontWeight: '600', color: colors.text },
+  calculatedText: { fontSize: 13, fontWeight: '600', color: colors.textMuted },
+  errorText: { fontSize: 12, color: colors.danger },
   pressed: { opacity: 0.75 },
 
   stepperRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },

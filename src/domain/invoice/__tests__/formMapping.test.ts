@@ -43,6 +43,8 @@ describe('invoiceLineToFormDefaults', () => {
       height: '',
       lengthUnit: '',
       timeUnit: '',
+      measurementMode: 'calculate',
+      totalMeasurement: '',
       priceMode: 'unit',
       totalPrice: '',
       unitPrice: '12.5',

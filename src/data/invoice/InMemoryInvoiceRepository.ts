@@ -10,6 +10,7 @@ import {
   type InvoiceItemInput,
   type InvoiceItemSnapshot,
   type InvoiceUpdateInput,
+  normalizeMeasurementMode,
   normalizePriceMode,
 } from '@/domain/invoice/types';
 import type { InvoiceTypeId } from '@/domain/invoiceType/invoiceTypeRegistry';
@@ -30,6 +31,7 @@ function buildLineSnapshots(lines: InvoiceItemInput[], pricingMethodId: InvoiceT
   return lines.map((line) => {
     const calc = calculateLineTotal(toLineCalcInput(line), pricingMethodId);
     const priceMode = normalizePriceMode(line.priceMode);
+    const measurementMode = normalizeMeasurementMode(line.measurementMode);
     return {
       id: generateLocalId('line_'),
       itemId: line.itemId,
@@ -45,6 +47,8 @@ function buildLineSnapshots(lines: InvoiceItemInput[], pricingMethodId: InvoiceT
       height: line.height,
       lengthUnit: line.lengthUnit,
       timeUnit: line.timeUnit,
+      measurementMode,
+      totalMeasurement: measurementMode === 'total' ? (line.totalMeasurement ?? null) : null,
       priceMode,
       unitPrice: priceMode === 'total' ? 0 : line.unitPrice,
       totalPrice: priceMode === 'total' ? calc.subtotal : null,

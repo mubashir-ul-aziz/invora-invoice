@@ -1,0 +1,49 @@
+import React from 'react';
+import { Pressable, Text, View } from 'react-native';
+
+import { makeStyles } from '@/theme/theme';
+
+interface Props<T extends string> {
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+  /** Buttons get `${testID}-${value}`. */
+  testID: string;
+}
+
+/**
+ * The two-option tab switch behind both the Unit Price / Total Item Price
+ * toggle and the Calculate / Enter Total measurement toggle — one component,
+ * so the two controls always look and behave identically.
+ */
+export function SegmentedToggle<T extends string>({ options, value, onChange, testID }: Props<T>) {
+  const styles = useStyles();
+  return (
+    <View style={styles.toggle} testID={testID}>
+      {options.map((option) => {
+        const selected = value === option.value;
+        return (
+          <Pressable
+            key={option.value}
+            accessibilityRole="button"
+            accessibilityLabel={option.label}
+            accessibilityState={{ selected }}
+            testID={`${testID}-${option.value}`}
+            onPress={() => onChange(option.value)}
+            style={[styles.option, selected && styles.optionSelected]}
+          >
+            <Text style={[styles.optionText, selected && styles.optionTextSelected]}>{option.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+const useStyles = makeStyles((colors) => ({
+  toggle: { flexDirection: 'row', backgroundColor: colors.background, borderRadius: 10, padding: 3, gap: 3 },
+  option: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 9, borderRadius: 8 },
+  optionSelected: { backgroundColor: colors.primary },
+  optionText: { fontSize: 13, fontWeight: '600', color: colors.text },
+  optionTextSelected: { color: colors.primaryText },
+}));

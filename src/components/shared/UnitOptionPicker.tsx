@@ -18,6 +18,13 @@ interface Props {
   value: string;
   onChange: (value: string) => void;
   testID?: string;
+  /**
+   * Appended to every option's label, without changing its stored value —
+   * e.g. `'²'` so an AREA total's length-unit picker reads "m²"/"ft²". When
+   * set, "+ Add custom unit" is hidden: a new unit typed here would be saved
+   * as a *length* unit, which the powered label would misrepresent.
+   */
+  labelSuffix?: string;
 }
 
 /**
@@ -29,7 +36,7 @@ interface Props {
  * time, for every field of this kind — see `BusinessRepository.addCustomUnit`)
  * and immediately selects it.
  */
-export function UnitOptionPicker({ label, kind, value, onChange, testID }: Props) {
+export function UnitOptionPicker({ label, kind, value, onChange, testID, labelSuffix }: Props) {
   const styles = useStyles();
   const { units, load, addUnit } = useCustomUnitsStore();
   const [modalOpen, setModalOpen] = useState(false);
@@ -74,7 +81,11 @@ export function UnitOptionPicker({ label, kind, value, onChange, testID }: Props
     <>
       <DropdownPicker
         label={label}
-        options={[...options, { value: ADD_CUSTOM_UNIT, label: '+ Add custom unit' }]}
+        options={
+          labelSuffix
+            ? options.map((option) => ({ value: option.value, label: `${option.label}${labelSuffix}` }))
+            : [...options, { value: ADD_CUSTOM_UNIT, label: '+ Add custom unit' }]
+        }
         value={value}
         onChange={handleChange}
         testID={testID}

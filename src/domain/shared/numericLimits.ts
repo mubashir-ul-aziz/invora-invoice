@@ -32,8 +32,33 @@ export const MONEY_LIMIT: DecimalLimit = { max: 9_999_999_999.99, decimals: 2 };
 export const PRICE_LIMIT: DecimalLimit = { max: 9_999_999_999.99, decimals: 4 };
 export const MEASURE_LIMIT: DecimalLimit = { max: 99_999_999, decimals: 6 };
 export const MAX_CALCULATED_QUANTITY = 999_999_999_999;
+/**
+ * A directly-entered AREA/VOLUME total ("Enter Total" measurement mode): the
+ * same ceiling a calculated area/volume may reach (`MAX_CALCULATED_QUANTITY`)
+ * — so any value Calculate mode can produce can also be entered — with the
+ * measure precision every other measurement uses.
+ */
+export const TOTAL_MEASURE_LIMIT: DecimalLimit = { max: MAX_CALCULATED_QUANTITY, decimals: MEASURE_LIMIT.decimals };
 
 const DECIMAL_PATTERN = /^\d+(\.\d+)?$/;
+
+/** Whether `text` is well-formed decimal text within `limit` — the same rule the form schemas apply, for code that must decide whether a value is usable without raising a field error. */
+export function isValidDecimalText(text: string | null | undefined, limit: DecimalLimit): boolean {
+  if (typeof text !== 'string') return false;
+  const trimmed = text.trim();
+  return DECIMAL_PATTERN.test(trimmed) && decimalLimitMessage(trimmed, limit, 'Value') === null;
+}
+
+/**
+ * Rounds a calculated measurement to the precision a measurement may be
+ * entered with (`MEASURE_LIMIT.decimals`) — used to prefill the "Enter Total"
+ * field from a calculated area/volume, so the prefilled text always passes
+ * that field's own validation (e.g. 1.234567 × 2.5 = 3.0864175 → "3.086418").
+ */
+export function roundMeasure(value: number): number {
+  const factor = 10 ** MEASURE_LIMIT.decimals;
+  return Math.round((value + Number.EPSILON) * factor) / factor;
+}
 
 /** `9999999999.99` → `"9,999,999,999.99"`; `99999999` → `"99,999,999"` — for messages only. */
 export function formatLimit(value: number): string {

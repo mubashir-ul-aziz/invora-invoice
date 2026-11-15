@@ -1,7 +1,7 @@
 import { derivePricingQuantity } from '@/domain/invoiceType/calculators';
 import type { InvoiceTypeId } from '@/domain/invoiceType/invoiceTypeRegistry';
 
-import type { InvoiceItemInput, PriceMode } from './types';
+import type { InvoiceItemInput, MeasurementMode, PriceMode } from './types';
 
 /**
  * The **only** place invoice line/total arithmetic is implemented. Per the
@@ -32,6 +32,9 @@ export interface LineCalcInput {
   length?: number | null;
   width?: number | null;
   height?: number | null;
+  /** Absent means `'calculate'`. In `'total'` mode AREA/VOLUME price `totalMeasurement` instead of multiplying dimensions (see `derivePricingQuantity`). */
+  measurementMode?: MeasurementMode;
+  totalMeasurement?: number | null;
   /** Absent means `'unit'` — every caller that predates the Total Item Price feature keeps quantity × price. */
   priceMode?: PriceMode;
   unitPrice: number;
@@ -89,6 +92,10 @@ function round2(value: number): number {
  * subtotal directly — the calculated quantity is still derived (so it can be
  * shown) but is deliberately **not** part of the subtotal. Discount and tax
  * apply on top of either.
+ *
+ * The measurement mode is independent of the price mode: it only decides
+ * *which* billable measurement is derived (calculated or entered directly);
+ * everything from the subtotal down is identical for both.
  */
 export function calculateLineTotal(
   input: LineCalcInput,
@@ -100,6 +107,8 @@ export function calculateLineTotal(
     length: input.length ?? null,
     width: input.width ?? null,
     height: input.height ?? null,
+    measurementMode: input.measurementMode,
+    totalMeasurement: input.totalMeasurement ?? null,
   });
   const subtotal =
     input.priceMode === 'total' ? round2(input.totalPrice ?? 0) : round2(calculatedQuantity * input.unitPrice);
@@ -121,7 +130,18 @@ export function calculateLineTotal(
 export function toLineCalcInput(
   line: Pick<
     InvoiceItemInput,
-    'quantity' | 'weight' | 'length' | 'width' | 'height' | 'priceMode' | 'unitPrice' | 'totalPrice' | 'discountPercent' | 'taxPercent'
+    | 'quantity'
+    | 'weight'
+    | 'length'
+    | 'width'
+    | 'height'
+    | 'measurementMode'
+    | 'totalMeasurement'
+    | 'priceMode'
+    | 'unitPrice'
+    | 'totalPrice'
+    | 'discountPercent'
+    | 'taxPercent'
   >,
 ): LineCalcInput {
   return {
@@ -130,6 +150,8 @@ export function toLineCalcInput(
     length: line.length,
     width: line.width,
     height: line.height,
+    measurementMode: line.measurementMode,
+    totalMeasurement: line.totalMeasurement,
     priceMode: line.priceMode,
     unitPrice: line.unitPrice,
     totalPrice: line.totalPrice,

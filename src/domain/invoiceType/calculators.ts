@@ -1,3 +1,6 @@
+import type { MeasurementMode } from '@/domain/invoice/types';
+
+import type { FieldKey } from './fieldCatalog';
 import { getInvoiceTypeDefinition, type InvoiceTypeId } from './invoiceTypeRegistry';
 
 function fmt(value: number | null): string {
@@ -5,13 +8,73 @@ function fmt(value: number | null): string {
   return Number.isInteger(value) ? String(value) : value.toFixed(2);
 }
 
+/** `"12 m"` — or just `"12"` when no unit is set. */
+function withUnit(value: number | null, unit: string | null | undefined): string {
+  return unit ? `${fmt(value)} ${unit}` : fmt(value);
+}
+
+/** The unit suffix of an AREA/VOLUME measurement: the length unit squared/cubed (`m` → `m²`), or `''` when none is set. */
+function poweredUnit(lengthUnit: string | null | undefined, kind: 'area' | 'volume'): string {
+  if (!lengthUnit) return '';
+  return `${lengthUnit}${kind === 'area' ? '²' : '³'}`;
+}
+
 /**
- * A short, method-aware description of a line's measurement — e.g. "20 m²"
- * for an AREA line, "25 kg" for a WEIGHT line, "5 hour" for TIME — used
- * anywhere a line is listed (Create Invoice Items, Review, Invoice Detail)
- * so the calculation itself is visible, not just the resulting total. Falls
- * back to a plain "quantity unit" reading for the quantity-priced methods,
- * matching the app's pre-existing row copy.
+ * Whether this method's "Enter Total" measurement mode needs its own input
+ * (`InvoiceItemSnapshot.totalMeasurement`). Only AREA and VOLUME derive their
+ * billable measurement from several inputs; every other method already has a
+ * single measurement input (quantity, weight, length or duration), which the
+ * Enter Total mode simply reuses — so there is never a second calculation.
+ */
+export function usesSeparateTotalMeasurement(pricingMethodId: InvoiceTypeId): boolean {
+  const { calculationKind } = getInvoiceTypeDefinition(pricingMethodId);
+  return calculationKind === 'area' || calculationKind === 'volume';
+}
+
+/** Whether a line's billable measurement is its directly-entered `totalMeasurement` (AREA/VOLUME in Enter Total mode) rather than calculated from its inputs. */
+export function isDirectTotalMeasurement(
+  pricingMethodId: InvoiceTypeId,
+  measurements: Pick<PricingMeasurements, 'measurementMode'>,
+): boolean {
+  return measurements.measurementMode === 'total' && usesSeparateTotalMeasurement(pricingMethodId);
+}
+
+/**
+ * Which line fields make up a method's billable measurement (Calculate mode)
+ * and which field holds its unit — the inputs the measurement-mode tabs
+ * switch between. Reads the same `calculationKind` dispatch as
+ * `derivePricingQuantity`, so the two can never disagree.
+ */
+export function getMeasurementFieldKeys(pricingMethodId: InvoiceTypeId): {
+  inputs: FieldKey[];
+  unit: 'unit' | 'weightUnit' | 'lengthUnit' | 'timeUnit';
+} {
+  const { calculationKind } = getInvoiceTypeDefinition(pricingMethodId);
+  switch (calculationKind) {
+    case 'weight':
+      return { inputs: ['weight'], unit: 'weightUnit' };
+    case 'length':
+      return { inputs: ['length'], unit: 'lengthUnit' };
+    case 'area':
+      return { inputs: ['length', 'width'], unit: 'lengthUnit' };
+    case 'volume':
+      return { inputs: ['length', 'width', 'height'], unit: 'lengthUnit' };
+    case 'time':
+      return { inputs: ['quantity'], unit: 'timeUnit' };
+    case 'quantityTimesPrice':
+    default:
+      return { inputs: ['quantity'], unit: 'unit' };
+  }
+}
+
+/**
+ * A short, method-aware description of a line's measurement — e.g.
+ * "5 m × 4 m = 20 m²" for a calculated AREA line, "20 m²" for a directly
+ * entered one, "25 kg" for WEIGHT, "5 hour" for TIME — used anywhere a line
+ * is listed (Create Invoice Items, Review, Invoice Detail, the PDF) so the
+ * calculation itself is visible, not just the resulting total. A directly
+ * entered total shows only that total: never its (possibly stale) dimensions.
+ * Falls back to a plain "quantity unit" reading for the quantity-priced methods.
  */
 export function describeLineMeasurement(
   pricingMethodId: InvoiceTypeId,
@@ -20,26 +83,29 @@ export function describeLineMeasurement(
   const { calculationKind } = getInvoiceTypeDefinition(pricingMethodId);
   switch (calculationKind) {
     case 'weight':
-      return measurements.weight != null ? `${fmt(measurements.weight)} ${measurements.weightUnit ?? ''}`.trim() : null;
+      return measurements.weight != null ? withUnit(measurements.weight, measurements.weightUnit) : null;
     case 'length':
-      return measurements.length != null ? `${fmt(measurements.length)} ${measurements.lengthUnit ?? ''}`.trim() : null;
-    case 'area': {
-      if (measurements.length == null || measurements.width == null) return null;
-      const unit = measurements.lengthUnit ?? '';
-      const area = derivePricingQuantity(pricingMethodId, measurements);
-      return `${fmt(measurements.length)}${unit} × ${fmt(measurements.width)}${unit} (${fmt(area)} ${unit}²)`;
-    }
+      return measurements.length != null ? withUnit(measurements.length, measurements.lengthUnit) : null;
+    case 'area':
     case 'volume': {
-      if (measurements.length == null || measurements.width == null || measurements.height == null) return null;
       const unit = measurements.lengthUnit ?? '';
-      const volume = derivePricingQuantity(pricingMethodId, measurements);
-      return `${fmt(measurements.length)} × ${fmt(measurements.width)} × ${fmt(measurements.height)}${unit} (${fmt(volume)} ${unit}³)`;
+      const resultUnit = poweredUnit(unit, calculationKind);
+      if (isDirectTotalMeasurement(pricingMethodId, measurements)) {
+        return measurements.totalMeasurement != null ? withUnit(measurements.totalMeasurement, resultUnit) : null;
+      }
+      const dims =
+        calculationKind === 'area'
+          ? [measurements.length, measurements.width]
+          : [measurements.length, measurements.width, measurements.height];
+      if (dims.some((value) => value == null)) return null;
+      const result = derivePricingQuantity(pricingMethodId, measurements);
+      return `${dims.map((value) => withUnit(value, unit)).join(' × ')} = ${withUnit(result, resultUnit)}`;
     }
     case 'time':
-      return measurements.quantity != null ? `${fmt(measurements.quantity)} ${measurements.timeUnit ?? ''}`.trim() : null;
+      return measurements.quantity != null ? withUnit(measurements.quantity, measurements.timeUnit) : null;
     case 'quantityTimesPrice':
     default:
-      return measurements.quantity != null ? `${fmt(measurements.quantity)}${measurements.unit ? ` ${measurements.unit}` : ''}` : null;
+      return measurements.quantity != null ? withUnit(measurements.quantity, measurements.unit) : null;
   }
 }
 
@@ -96,6 +162,10 @@ export interface PricingMeasurements {
   length: number | null;
   width: number | null;
   height: number | null;
+  /** Absent means `'calculate'` — every caller that predates the measurement-mode tabs keeps its formula. */
+  measurementMode?: MeasurementMode;
+  /** The directly-entered AREA/VOLUME measurement; only read in `'total'` mode (see `isDirectTotalMeasurement`). */
+  totalMeasurement?: number | null;
 }
 
 /**
@@ -114,6 +184,10 @@ export interface PricingMeasurements {
  * - TIME: the duration value (carried in the `quantity` field, labelled
  *   "Duration" for this method — see `fieldLabelOverrides`).
  *
+ * In the "Enter Total" measurement mode, AREA/VOLUME use the entered
+ * `totalMeasurement` instead of multiplying dimensions; every other method's
+ * single input already is its total, so its formula is unchanged.
+ *
  * Missing required measurements resolve to 0 (never silently to 1 for a
  * physical measurement — an AREA line with no width entered yet has no area,
  * not "1 unit" worth) so an incomplete line previews as £0 rather than a
@@ -124,6 +198,11 @@ export function derivePricingQuantity(
   measurements: PricingMeasurements,
 ): number {
   const { calculationKind } = getInvoiceTypeDefinition(pricingMethodId);
+  if (isDirectTotalMeasurement(pricingMethodId, measurements)) {
+    // Enter Total: the entered value *is* the billable measurement — stale
+    // length/width/height kept for switching back are never multiplied in.
+    return measurements.totalMeasurement ?? 0;
+  }
   switch (calculationKind) {
     case 'weight':
       return measurements.weight ?? 0;

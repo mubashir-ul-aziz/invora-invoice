@@ -12,6 +12,7 @@ import m0007 from './0007_clear_spencer_smythe.sql';
 import m0008 from './0008_milky_maggott.sql';
 import m0009 from './0009_motionless_masked_marvel.sql';
 import m0010 from './0010_real_blur.sql';
+import m0011 from './0011_lean_lily_hollister.sql';
 
   export default {
     journal,
@@ -26,7 +27,8 @@ m0006,
 m0007,
 m0008,
 m0009,
-m0010
+m0010,
+m0011
     }
   }
   

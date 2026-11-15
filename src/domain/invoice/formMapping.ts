@@ -1,3 +1,4 @@
+import { usesSeparateTotalMeasurement } from '@/domain/invoiceType/calculators';
 import type { FieldKey } from '@/domain/invoiceType/fieldCatalog';
 import type { InvoiceFieldConfig } from '@/domain/invoiceType/types';
 import { todayLocalIso } from '@/domain/shared/localDate';
@@ -25,6 +26,8 @@ export function invoiceLineToFormDefaults(line: InvoiceItemInput | null) {
     height: input.height != null ? String(input.height) : '',
     lengthUnit: input.lengthUnit ?? '',
     timeUnit: input.timeUnit ?? '',
+    measurementMode: input.measurementMode ?? 'calculate',
+    totalMeasurement: input.totalMeasurement != null ? String(input.totalMeasurement) : '',
     priceMode: input.priceMode ?? 'unit',
     // A total-priced line has no unit price to show (it's stored as 0), so leave it blank for when the user switches back to Unit Price.
     unitPrice: input.priceMode === 'total' ? '' : String(input.unitPrice ?? 0),
@@ -43,10 +46,12 @@ export function invoiceLineToFormDefaults(line: InvoiceItemInput | null) {
  * switching a field off can never linger in storage.
  */
 export function formValuesToInvoiceLineInput(
-  values: InvoiceLineFormOutput,
+  values: Omit<InvoiceLineFormOutput, 'measurementMode' | 'totalMeasurement'> &
+    Partial<Pick<InvoiceLineFormOutput, 'measurementMode' | 'totalMeasurement'>>,
   itemId: string | null,
   fieldConfig: InvoiceFieldConfig,
 ): InvoiceItemInput {
+  const measurementMode = values.measurementMode ?? 'calculate';
   return {
     itemId,
     pricingMethodId: fieldConfig.invoiceTypeId,
@@ -64,6 +69,15 @@ export function formValuesToInvoiceLineInput(
     height: has(fieldConfig, 'height') ? values.height : null,
     lengthUnit: has(fieldConfig, 'lengthUnit') ? values.lengthUnit : null,
     timeUnit: has(fieldConfig, 'timeUnit') ? values.timeUnit : null,
+    measurementMode,
+    // Only an AREA/VOLUME line in Enter Total mode has a separate total; every
+    // other line's total is its own single measurement input, already kept above.
+    // (Calculate-mode inputs typed earlier stay above too, for switching back —
+    // they are never priced or shown while the line is in Enter Total mode.)
+    totalMeasurement:
+      measurementMode === 'total' && usesSeparateTotalMeasurement(fieldConfig.invoiceTypeId)
+        ? (values.totalMeasurement ?? null)
+        : null,
     priceMode: values.priceMode,
     // Only the active mode's price is kept — the other is zeroed/nulled so it can never linger and be misread later.
     unitPrice: values.priceMode === 'total' ? 0 : (values.unitPrice ?? 0),

@@ -123,6 +123,8 @@ export function realisticBackupTables(): BackupTables {
         height: null,
         lengthUnit: 'm',
         timeUnit: null,
+        measurementMode: 'calculate',
+        totalMeasurement: null,
         priceMode: 'unit',
         unitPrice: 10,
         discountPercent: null,

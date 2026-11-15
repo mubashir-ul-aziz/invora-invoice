@@ -64,6 +64,8 @@ export interface InvoiceTypeDefinition {
   fieldLabelOverrides?: Partial<Record<FieldKey, string>>;
   /** One line shown next to the calculation preview, e.g. "5m × 4m × price/m²" — purely descriptive. */
   formulaHint: string;
+  /** Label of the single input shown in the "Enter Total" measurement mode, e.g. "Total Area". */
+  totalMeasurementLabel: string;
 }
 
 /**
@@ -85,6 +87,7 @@ export const INVOICE_TYPE_REGISTRY: InvoiceTypeDefinition[] = [
     fields: ['itemName', 'description', 'sku', 'quantity', 'unit', 'unitPrice', 'discount', 'tax'],
     calculationKind: 'quantityTimesPrice',
     formulaHint: 'quantity × unit price',
+    totalMeasurementLabel: 'Total Quantity',
   },
   {
     id: 'quantity',
@@ -93,6 +96,7 @@ export const INVOICE_TYPE_REGISTRY: InvoiceTypeDefinition[] = [
     fields: ['itemName', 'description', 'sku', 'quantity', 'unit', 'unitPrice', 'discount', 'tax'],
     calculationKind: 'quantityTimesPrice',
     formulaHint: 'quantity × unit price',
+    totalMeasurementLabel: 'Total Quantity',
   },
   {
     id: 'weight',
@@ -104,6 +108,7 @@ export const INVOICE_TYPE_REGISTRY: InvoiceTypeDefinition[] = [
     defaultUnit: DEFAULT_WEIGHT_UNIT,
     fieldLabelOverrides: { unitPrice: 'Price per weight unit' },
     formulaHint: 'weight × price per weight unit',
+    totalMeasurementLabel: 'Total Weight',
   },
   {
     id: 'length',
@@ -115,6 +120,7 @@ export const INVOICE_TYPE_REGISTRY: InvoiceTypeDefinition[] = [
     defaultUnit: DEFAULT_LENGTH_UNIT,
     fieldLabelOverrides: { unitPrice: 'Price per length unit' },
     formulaHint: 'length × price per length unit',
+    totalMeasurementLabel: 'Total Length',
   },
   {
     id: 'area',
@@ -126,6 +132,7 @@ export const INVOICE_TYPE_REGISTRY: InvoiceTypeDefinition[] = [
     defaultUnit: DEFAULT_LENGTH_UNIT,
     fieldLabelOverrides: { unitPrice: 'Price per area unit' },
     formulaHint: 'length × width × price per area unit',
+    totalMeasurementLabel: 'Total Area',
   },
   {
     id: 'volume',
@@ -148,6 +155,7 @@ export const INVOICE_TYPE_REGISTRY: InvoiceTypeDefinition[] = [
     defaultUnit: DEFAULT_LENGTH_UNIT,
     fieldLabelOverrides: { unitPrice: 'Price per volume unit' },
     formulaHint: 'length × width × height × price per volume unit',
+    totalMeasurementLabel: 'Total Volume',
   },
   {
     id: 'time',
@@ -159,6 +167,7 @@ export const INVOICE_TYPE_REGISTRY: InvoiceTypeDefinition[] = [
     defaultUnit: DEFAULT_TIME_UNIT,
     fieldLabelOverrides: { quantity: 'Duration', unitPrice: 'Rate per time unit' },
     formulaHint: 'duration × rate per time unit',
+    totalMeasurementLabel: 'Total Duration',
   },
   {
     id: 'service',
@@ -168,6 +177,7 @@ export const INVOICE_TYPE_REGISTRY: InvoiceTypeDefinition[] = [
     calculationKind: 'quantityTimesPrice',
     fieldLabelOverrides: { itemName: 'Service name', unitPrice: 'Service price' },
     formulaHint: 'quantity × service price',
+    totalMeasurementLabel: 'Total Quantity',
   },
   {
     id: 'custom',
@@ -176,6 +186,7 @@ export const INVOICE_TYPE_REGISTRY: InvoiceTypeDefinition[] = [
     fields: null,
     calculationKind: 'quantityTimesPrice',
     formulaHint: 'quantity × unit price',
+    totalMeasurementLabel: 'Total Quantity',
   },
 ];
 

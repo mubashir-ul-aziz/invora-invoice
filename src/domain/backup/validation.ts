@@ -150,6 +150,9 @@ const invoiceItemRow = z.object({
   height: optNumber,
   lengthUnit: optText,
   timeUnit: optText,
+  // Additive (measurement-mode tabs): absent in older backups, which then restore with today's calculation behaviour.
+  measurementMode: z.enum(['calculate', 'total']).default('calculate'),
+  totalMeasurement: z.number().min(0).nullable().optional().transform((v) => v ?? null),
   priceMode: z.enum(['unit', 'total']).default('unit'),
   unitPrice: z.number(),
   discountPercent: optNumber,

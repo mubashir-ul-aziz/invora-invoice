@@ -38,12 +38,19 @@ describe('getPdfItemColumns', () => {
     expect(getPdfItemColumns(withWeight).some((c) => c.key === 'weight')).toBe(true);
   });
 
-  it('adds Length/Width/Height columns only for the Volume method ("dimensions when applicable")', () => {
-    const config = resolveInvoiceFieldConfig({ invoiceTypeId: 'volume', customFieldKeys: [] });
-    const keys = getPdfItemColumns(config).map((c) => c.key);
-    expect(keys).toEqual(
-      expect.arrayContaining(['length', 'width', 'height']),
-    );
+  it('shows Area/Volume dimensions in one measurement column, not separate Length/Width/Height columns', () => {
+    for (const invoiceTypeId of ['area', 'volume'] as const) {
+      const config = resolveInvoiceFieldConfig({ invoiceTypeId, customFieldKeys: [] });
+      const keys = getPdfItemColumns(config).map((c) => c.key);
+      expect(keys).toEqual(['itemName', 'sku', 'measurement', 'discount', 'tax', 'unitPrice', 'total']);
+    }
+  });
+
+  it('keeps the Length column for the Length method, and Custom dimension fields as their own columns', () => {
+    const length = resolveInvoiceFieldConfig({ invoiceTypeId: 'length', customFieldKeys: [] });
+    expect(getPdfItemColumns(length).map((c) => c.key)).toContain('length');
+    const custom = resolveInvoiceFieldConfig({ invoiceTypeId: 'custom', customFieldKeys: ['itemName', 'unitPrice', 'length', 'width'] });
+    expect(getPdfItemColumns(custom).map((c) => c.key)).toEqual(['itemName', 'length', 'width', 'unitPrice', 'total']);
   });
 
   it('respects a Custom selection that only picked a subset of optional fields', () => {
