@@ -243,7 +243,7 @@ describe('renderInvoiceHtml dates (BUG-19)', () => {
 describe('renderInvoiceHtml word capitalization', () => {
   const templates: InvoiceTemplate[] = ['classic', 'modern', 'compact'];
 
-  it.each(templates)('prints title-cased business name, address and item names in the %s template only', (template) => {
+  it.each(templates)('prints title-cased business / customer names and addresses and item names in the %s template', (template) => {
     const base = buildData(template);
     const data = buildInvoicePdfData({
       template,
@@ -288,12 +288,12 @@ describe('renderInvoiceHtml word capitalization', () => {
     expect(html).toContain('<div class="business-name">Metriqo Trading &amp; Co</div>');
     expect(html).toContain('<div>Shop 12, Main Road, Karachi</div>');
     expect(html).toContain('<span class="item-name">Premium Cotton Fabric &lt;xl&gt;</span>');
-    // Untouched: contact details, invoice number, customer, description, notes.
+    // Untouched: contact details, invoice number, description, notes.
     expect(html).toContain('<div>sales@metriqo.test</div>');
     expect(html).toContain('<div>www.metriqo.test</div>');
     expect(html).toContain('<div>+92 300 1234567</div>');
     expect(html).toContain('<div class="invoice-number">inv-42</div>');
-    expect(html).toContain('<div class="customer-name">nuts &amp; bolts</div>');
+    expect(html).toContain('<div class="customer-name">Nuts &amp; Bolts</div>');
     expect(html).toContain('keep as typed');
     // No uppercase transform on these fields in any template.
     expect(html).not.toMatch(/\.(business-name|item-name|muted)[^{]*\{[^}]*text-transform/);

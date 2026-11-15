@@ -163,7 +163,7 @@ describe('buildInvoicePdfData', () => {
     });
 
     expect(data.business.businessName).toBe('Your Business');
-    expect(data.customer.name).toBe('Acme Corp (snapshot)');
+    expect(data.customer.name).toBe('Acme Corp (Snapshot)');
     expect(data.currency).toBe('USD');
     expect(data.payment.amountPaid).toBe(0);
     expect(data.payment.remaining).toBe(1000);
@@ -184,7 +184,7 @@ describe('buildInvoicePdfData', () => {
     });
     expect(data.items).toEqual([line]);
   });
-  it('capitalizes business name, business address and item names for print only — inputs and other fields untouched', () => {
+  it('capitalizes business / customer names and addresses and item names for print only — inputs and other fields untouched', () => {
     const rawLine: InvoiceItemSnapshot = { ...line, itemName: 'premium cotton fabric', description: 'soft weave', sku: 'sku-a1', unit: 'mtr' };
     const rawInvoice: Invoice = { ...invoice, invoiceNumber: 'inv-0042', items: [rawLine], notes: 'thanks', terms: 'net 30' };
     const rawBusiness: BusinessProfile = {
@@ -220,8 +220,11 @@ describe('buildInvoicePdfData', () => {
     expect(data.business.phone).toBe('+92 300 1234567');
     expect(data.business.taxId).toBe('ntn-1');
     expect(data.invoiceNumber).toBe('inv-0042');
-    expect(data.customer.name).toBe('acme corp');
-    expect(data.customer.address).toBe('456 side st');
+    expect(data.customer.name).toBe('Acme Corp');
+    expect(data.customer.address).toBe('456 Side St');
+    expect(data.customer.email).toBe('billing@acme.test');
+    expect(data.customer.phone).toBe('555-5678');
+    expect(data.customer.website).toBe('https://acme-corp.test');
     expect(data.items[0]).toEqual({ ...rawLine, itemName: 'Premium Cotton Fabric' });
     expect(data.totals).toBe(totals);
 

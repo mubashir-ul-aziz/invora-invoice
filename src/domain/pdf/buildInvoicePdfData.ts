@@ -45,7 +45,7 @@ export function buildInvoicePdfData(args: BuildInvoicePdfDataArgs): InvoicePdfDa
   return {
     template: args.template,
     business: {
-      // Business name, business address and item names are title-cased for print only (`capitalizeWords`);
+      // Business/customer names and addresses and item names are title-cased for print only (`capitalizeWords`);
       // the stored values, forms and app screens keep exactly what the user typed.
       businessName: capitalizeWords(seller?.businessName) || 'Your Business',
       address: capitalizeWords(seller?.address ?? null),
@@ -56,11 +56,11 @@ export function buildInvoicePdfData(args: BuildInvoicePdfDataArgs): InvoicePdfDa
     },
     logoDataUri: args.logoDataUri,
     customer: {
-      name: buyer?.name || invoice.customerName,
+      name: capitalizeWords(buyer?.name || invoice.customerName),
       phone: buyer?.phone ?? null,
       email: buyer?.email ?? null,
       website: buyer?.website ?? null,
-      address: buyer?.address ?? null,
+      address: capitalizeWords(buyer?.address ?? null),
     },
     recipientEmail: customer?.email ?? buyer?.email ?? null,
     invoiceNumber: invoice.invoiceNumber,
