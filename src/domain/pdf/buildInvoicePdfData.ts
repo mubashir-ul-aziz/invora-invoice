@@ -8,6 +8,7 @@ import type { InvoiceFieldConfig } from '@/domain/invoiceType/types';
 import { summarizeInvoicePayments } from '@/domain/payment/calculations';
 import { PAYMENT_METHOD_LABELS } from '@/domain/payment/types';
 import type { Payment } from '@/domain/payment/types';
+import { capitalizeWords } from '@/domain/shared/capitalizeWords';
 
 import type { InvoicePdfData } from './types';
 
@@ -44,8 +45,10 @@ export function buildInvoicePdfData(args: BuildInvoicePdfDataArgs): InvoicePdfDa
   return {
     template: args.template,
     business: {
-      businessName: seller?.businessName || 'Your Business',
-      address: seller?.address ?? null,
+      // Business name, business address and item names are title-cased for print only (`capitalizeWords`);
+      // the stored values, forms and app screens keep exactly what the user typed.
+      businessName: capitalizeWords(seller?.businessName) || 'Your Business',
+      address: capitalizeWords(seller?.address ?? null),
       phone: seller?.phone ?? null,
       email: seller?.email ?? null,
       website: seller?.website ?? null,
@@ -68,7 +71,7 @@ export function buildInvoicePdfData(args: BuildInvoicePdfDataArgs): InvoicePdfDa
     // The invoice's own saved currency; the business's only for invoices saved before `Invoice.currency` existed.
     currency: invoice.currency || args.business?.currency || 'USD',
     fieldConfig: args.fieldConfig,
-    items: invoice.items,
+    items: invoice.items.map((item) => ({ ...item, itemName: capitalizeWords(item.itemName) })),
     totals: args.totals,
     payment: summarizeInvoicePayments(args.totals.grandTotal, args.payments),
     payments: [...args.payments]

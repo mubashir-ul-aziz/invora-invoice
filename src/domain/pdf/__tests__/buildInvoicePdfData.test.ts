@@ -102,7 +102,7 @@ describe('buildInvoicePdfData', () => {
     expect(data.customer.website).toBe('https://acme-corp.test');
     expect(data.invoiceNumber).toBe('INV-1');
     expect(data.statusLabel).toBe('Partial');
-    expect(data.items).toBe(invoice.items);
+    expect(data.items).toEqual(invoice.items);
     expect(data.payments).toEqual([
       { paymentDate: '2026-01-05', methodLabel: 'Cash', reference: null, amount: 300 },
       { paymentDate: '2026-01-10', methodLabel: 'Card', reference: null, amount: 200 },
@@ -169,7 +169,7 @@ describe('buildInvoicePdfData', () => {
     expect(data.payment.remaining).toBe(1000);
   });
 
-  it('never re-derives the invoice items — passes the same frozen snapshot array through untouched', () => {
+  it('never re-derives the invoice items — prints the frozen snapshot values (already-capitalized names stay as-is)', () => {
     const totals = sumInvoiceTotals([line]);
     const data = buildInvoicePdfData({
       template: 'compact',
@@ -183,5 +183,66 @@ describe('buildInvoicePdfData', () => {
       logoDataUri: null,
     });
     expect(data.items).toEqual([line]);
+  });
+  it('capitalizes business name, business address and item names for print only — inputs and other fields untouched', () => {
+    const rawLine: InvoiceItemSnapshot = { ...line, itemName: 'premium cotton fabric', description: 'soft weave', sku: 'sku-a1', unit: 'mtr' };
+    const rawInvoice: Invoice = { ...invoice, invoiceNumber: 'inv-0042', items: [rawLine], notes: 'thanks', terms: 'net 30' };
+    const rawBusiness: BusinessProfile = {
+      ...business,
+      businessName: 'metriqo trading',
+      address: 'shop 12, main road, karachi',
+      email: 'sales@metriqo.test',
+      website: 'www.metriqo.test',
+      phone: '+92 300 1234567',
+      taxId: 'ntn-1',
+    };
+    const before = JSON.stringify({ rawInvoice, rawBusiness, customer });
+    const totals = sumInvoiceTotals([rawLine]);
+    const data = buildInvoicePdfData({
+      template: 'modern',
+      invoice: rawInvoice,
+      totals,
+      status: 'unpaid',
+      payments: [],
+      business: rawBusiness,
+      customer: { ...customer, name: 'acme corp', address: '456 side st' },
+      fieldConfig,
+      logoDataUri: null,
+    });
+
+    expect(data.business.businessName).toBe('Metriqo Trading');
+    expect(data.business.address).toBe('Shop 12, Main Road, Karachi');
+    expect(data.items[0].itemName).toBe('Premium Cotton Fabric');
+
+    // Everything else is exactly as stored.
+    expect(data.business.email).toBe('sales@metriqo.test');
+    expect(data.business.website).toBe('www.metriqo.test');
+    expect(data.business.phone).toBe('+92 300 1234567');
+    expect(data.business.taxId).toBe('ntn-1');
+    expect(data.invoiceNumber).toBe('inv-0042');
+    expect(data.customer.name).toBe('acme corp');
+    expect(data.customer.address).toBe('456 side st');
+    expect(data.items[0]).toEqual({ ...rawLine, itemName: 'Premium Cotton Fabric' });
+    expect(data.totals).toBe(totals);
+
+    // The source records (what SQLite/forms/screens hold) are never mutated.
+    expect(JSON.stringify({ rawInvoice, rawBusiness, customer })).toBe(before);
+  });
+
+  it('keeps a missing business address null and still falls back for an empty business name', () => {
+    const totals = sumInvoiceTotals([line]);
+    const data = buildInvoicePdfData({
+      template: 'classic',
+      invoice,
+      totals,
+      status: 'unpaid',
+      payments: [],
+      business: { ...business, businessName: '', address: null },
+      customer,
+      fieldConfig,
+      logoDataUri: null,
+    });
+    expect(data.business.businessName).toBe('Your Business');
+    expect(data.business.address).toBeNull();
   });
 });

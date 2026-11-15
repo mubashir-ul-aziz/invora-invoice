@@ -239,3 +239,63 @@ describe('renderInvoiceHtml dates (BUG-19)', () => {
   });
 });
 
+
+describe('renderInvoiceHtml word capitalization', () => {
+  const templates: InvoiceTemplate[] = ['classic', 'modern', 'compact'];
+
+  it.each(templates)('prints title-cased business name, address and item names in the %s template only', (template) => {
+    const base = buildData(template);
+    const data = buildInvoicePdfData({
+      template,
+      invoice: {
+        id: 'inv-1',
+        invoiceNumber: 'inv-42',
+        customerId: 'cust-1',
+        customerName: 'nuts & bolts',
+        invoiceTypeId: 'custom',
+        issueDate: '2026-02-01',
+        dueDate: null,
+        notes: 'keep as typed',
+        terms: null,
+        items: [{ ...weightLine, itemName: 'premium cotton fabric <xl>', description: 'soft weave' }],
+        createdAt: '',
+        updatedAt: '',
+      },
+      totals: base.totals,
+      status: 'unpaid',
+      payments: [],
+      business: {
+        id: 'default',
+        businessName: 'metriqo trading & co',
+        logoUri: null,
+        address: 'shop 12, main road, karachi',
+        phone: '+92 300 1234567',
+        email: 'sales@metriqo.test',
+        website: 'www.metriqo.test',
+        currency: 'USD',
+        taxId: null,
+        businessCode: '483920',
+        invoicePrefix: 'INV-',
+        nextInvoiceNumber: 43,
+        updatedAt: '',
+      },
+      customer: null,
+      fieldConfig: base.fieldConfig,
+      logoDataUri: null,
+    });
+    const html = renderInvoiceHtml(data);
+
+    expect(html).toContain('<div class="business-name">Metriqo Trading &amp; Co</div>');
+    expect(html).toContain('<div>Shop 12, Main Road, Karachi</div>');
+    expect(html).toContain('<span class="item-name">Premium Cotton Fabric &lt;xl&gt;</span>');
+    // Untouched: contact details, invoice number, customer, description, notes.
+    expect(html).toContain('<div>sales@metriqo.test</div>');
+    expect(html).toContain('<div>www.metriqo.test</div>');
+    expect(html).toContain('<div>+92 300 1234567</div>');
+    expect(html).toContain('<div class="invoice-number">inv-42</div>');
+    expect(html).toContain('<div class="customer-name">nuts &amp; bolts</div>');
+    expect(html).toContain('keep as typed');
+    // No uppercase transform on these fields in any template.
+    expect(html).not.toMatch(/\.(business-name|item-name|muted)[^{]*\{[^}]*text-transform/);
+  });
+});
