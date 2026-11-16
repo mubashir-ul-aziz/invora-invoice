@@ -33,6 +33,7 @@ export function AppLockGate({ children }: Props) {
     status: securityStatus,
     settings,
     biometricSupported,
+    error: securityError,
     load: loadSecuritySettings,
   } = useSecurityStore();
 
@@ -76,6 +77,33 @@ export function AppLockGate({ children }: Props) {
       autoUnlockAttempted.current = false;
     }
   }, [status, settings, biometricSupported, unlock]);
+
+  // Log why the settings couldn't be read — the store keeps the message but nothing else surfaces it.
+  useEffect(() => {
+    if (status === 'checking' && securityStatus === 'error' && securityError) {
+      console.error('[AppLockGate] Could not load security settings:', securityError);
+    }
+  }, [status, securityStatus, securityError]);
+
+  // The lock setting couldn't be read, so `applyInitialState` never runs. Without this the
+  // spinner below would spin forever. Stays closed (no way past it but a successful read),
+  // so a read failure can never skip App Lock.
+  if (status === 'checking' && securityStatus === 'error') {
+    return (
+      <View style={styles.centered} testID="app-lock-load-error">
+        <Text style={styles.title}>Couldn't load your settings</Text>
+        <Text style={styles.subtitle}>
+          Metriqo couldn't read its saved settings. If the app is open in another browser tab, close that tab, then try again.
+        </Text>
+        <ActionButton
+          label="Try again"
+          variant="primary"
+          onPress={() => loadSecuritySettings()}
+          testID="app-lock-retry"
+        />
+      </View>
+    );
+  }
 
   if (status === 'checking') {
     return (

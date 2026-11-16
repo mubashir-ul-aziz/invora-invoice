@@ -26,9 +26,21 @@ http.ServerResponse.prototype.writeHead = function (...args) {
 // expo-secure-store has no web implementation, so on web only, route it to a
 // localStorage-backed dev shim. Native platforms resolve the real module.
 const secureStoreWebShim = path.resolve(__dirname, 'src/lib/secureStoreWebShim.ts');
+// expo-sqlite 57.0.4's web worker truncates every synchronous reply of 256+ bytes (it writes the
+// length into one byte), so Drizzle reads of bigger rows fail with "Unexpected end of JSON input".
+// Replace its `web/WorkerChannel.ts` with a fixed full copy — see the shim's header comment. Matched
+// by folder, not file: Metro caches resolutions per importing folder.
+const expoSqliteWorkerChannelFix = path.resolve(__dirname, 'src/lib/expoSqliteWorkerChannelWebFix.ts');
+const expoSqliteWebDir = path.join('node_modules', 'expo-sqlite', 'web');
 config.resolver.resolveRequest = (context, moduleName, platform) => {
   if (platform === 'web' && moduleName === 'expo-secure-store') {
     return { type: 'sourceFile', filePath: secureStoreWebShim };
+  }
+  if (
+    moduleName === './WorkerChannel' &&
+    path.dirname(path.normalize(context.originModulePath)).endsWith(expoSqliteWebDir)
+  ) {
+    return { type: 'sourceFile', filePath: expoSqliteWorkerChannelFix };
   }
   // pdf-lib's tslib resolves to its `modules/index.js` ESM wrapper on web,
   // which crashes under Metro's CJS interop ("Cannot destructure '__extends'
