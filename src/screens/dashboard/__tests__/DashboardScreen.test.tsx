@@ -4,6 +4,7 @@ import { StyleSheet } from 'react-native';
 
 import { InMemoryBusinessRepository } from '@/data/business/InMemoryBusinessRepository';
 import { InMemoryDashboardRepository } from '@/data/dashboard/InMemoryDashboardRepository';
+import { VALID_BUSINESS_PROFILE_INPUT } from '@/domain/business/testFixtures';
 import type { Invoice } from '@/domain/invoice/types';
 import { createBusinessProfileStore } from '@/state/businessProfileStore';
 import { createDashboardStore } from '@/state/dashboardStore';
@@ -193,16 +194,56 @@ describe('DashboardScreen', () => {
   });
 
   it('"Create invoice" seeds the draft and opens the customer picker', async () => {
+    const business = new InMemoryBusinessRepository();
+    await business.saveProfile(VALID_BUSINESS_PROFILE_INPUT);
+    mockBusinessProfileStore = createBusinessProfileStore(business);
     mockDashboardStore = createDashboardStore(new InMemoryDashboardRepository());
     const view = await renderScreen();
 
     await waitFor(() => expect(view.getByTestId('action-create-invoice')).toBeTruthy());
+    await waitFor(() => expect(mockBusinessProfileStore.getState().status).toBe('ready'));
     fireEvent.press(view.getByTestId('action-create-invoice'));
 
     expect(useInvoiceDraftStore.getState().mode).toBe('create');
     expect(navigation.navigate).toHaveBeenCalledWith('CustomerList', {
       onSelectCustomer: expect.any(Function),
     });
+    expect(navigation.navigate).not.toHaveBeenCalledWith('EditBusiness', expect.anything());
+  });
+
+  it('"Create invoice" with no business saved opens the Business form first, then continues once it is saved', async () => {
+    mockDashboardStore = createDashboardStore(new InMemoryDashboardRepository());
+    const view = await renderScreen();
+
+    await waitFor(() => expect(view.getByTestId('action-create-invoice')).toBeTruthy());
+    await waitFor(() => expect(mockBusinessProfileStore.getState().status).toBe('ready'));
+    fireEvent.press(view.getByTestId('action-create-invoice'));
+
+    expect(navigation.navigate).toHaveBeenCalledWith('EditBusiness', { onSaved: expect.any(Function) });
+    // Nothing is started until the business is saved — backing out of the form leaves no invoice behind.
+    expect(navigation.navigate).not.toHaveBeenCalledWith('CustomerList', expect.anything());
+    expect(useInvoiceDraftStore.getState().mode).not.toBe('create');
+
+    const { onSaved } = (navigation.navigate as jest.Mock).mock.calls.find(([route]) => route === 'EditBusiness')![1];
+    onSaved();
+
+    expect(useInvoiceDraftStore.getState().mode).toBe('create');
+    expect(navigation.navigate).toHaveBeenCalledWith('CustomerList', { onSelectCustomer: expect.any(Function) });
+  });
+
+  it('"Create invoice" treats a saved business with a blank name as missing', async () => {
+    const business = new InMemoryBusinessRepository();
+    await business.saveProfile({ ...VALID_BUSINESS_PROFILE_INPUT, businessName: '   ' });
+    mockBusinessProfileStore = createBusinessProfileStore(business);
+    mockDashboardStore = createDashboardStore(new InMemoryDashboardRepository());
+    const view = await renderScreen();
+
+    await waitFor(() => expect(view.getByTestId('action-create-invoice')).toBeTruthy());
+    await waitFor(() => expect(mockBusinessProfileStore.getState().status).toBe('ready'));
+    fireEvent.press(view.getByTestId('action-create-invoice'));
+
+    expect(navigation.navigate).toHaveBeenCalledWith('EditBusiness', { onSaved: expect.any(Function) });
+    expect(navigation.navigate).not.toHaveBeenCalledWith('CustomerList', expect.anything());
   });
 
   it('"Add customer" navigates to Create Customer', async () => {

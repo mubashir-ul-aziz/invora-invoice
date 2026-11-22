@@ -1,6 +1,9 @@
 import { render, waitFor, fireEvent } from '@testing-library/react-native';
 import React from 'react';
 
+import { VALID_BUSINESS_PROFILE } from '@/domain/business/testFixtures';
+import { useBusinessProfileStore } from '@/state/businessProfileStore';
+
 import { InMemoryBusinessRepository } from '@/data/business/InMemoryBusinessRepository';
 import { InMemoryInvoiceRepository } from '@/data/invoice/InMemoryInvoiceRepository';
 import { ZeroPaymentTotalsRepository } from '@/data/paymentTotals/ZeroPaymentTotalsRepository';
@@ -81,6 +84,11 @@ async function boot(options: { plan?: Parameters<typeof activeInfo>[0]; invoices
 }
 
 const renderScreen = () => render(<InvoiceListScreen navigation={navigation as never} route={{} as never} />);
+
+// Creating an invoice requires a saved business (see `useRequireBusinessProfile`).
+beforeEach(() => {
+  useBusinessProfileStore.setState({ status: 'ready', profile: VALID_BUSINESS_PROFILE });
+});
 
 describe('InvoiceListScreen — subscription behaviour', () => {
   beforeEach(() => {

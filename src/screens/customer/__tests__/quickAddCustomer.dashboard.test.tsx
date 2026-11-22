@@ -4,6 +4,7 @@ import { InMemoryBusinessRepository } from '@/data/business/InMemoryBusinessRepo
 import { InMemoryCustomerActivityRepository } from '@/data/customerActivity/InMemoryCustomerActivityRepository';
 import { InMemoryCustomerRepository } from '@/data/customer/InMemoryCustomerRepository';
 import { InMemoryDashboardRepository } from '@/data/dashboard/InMemoryDashboardRepository';
+import { VALID_BUSINESS_PROFILE_INPUT } from '@/domain/business/testFixtures';
 import { EMPTY_INVOICE_SETTINGS_INPUT } from '@/domain/business/types';
 import { createBusinessProfileStore } from '@/state/businessProfileStore';
 import { createCustomerBalancesStore } from '@/state/customerBalancesStore';
@@ -56,6 +57,7 @@ describe('Quick-add customer from Dashboard → New Invoice (BUG-02)', () => {
   it('saves the customer once, selects it, keeps the draft and continues straight to the Items step', async () => {
     const business = new InMemoryBusinessRepository();
     await business.saveInvoiceSettings({ ...EMPTY_INVOICE_SETTINGS_INPUT, defaultPaymentTermsDays: 7 });
+    await business.saveProfile(VALID_BUSINESS_PROFILE_INPUT);
     const customers = new InMemoryCustomerRepository();
     mockDashboardStore = createDashboardStore(new InMemoryDashboardRepository());
     mockBusinessProfileStore = createBusinessProfileStore(business);

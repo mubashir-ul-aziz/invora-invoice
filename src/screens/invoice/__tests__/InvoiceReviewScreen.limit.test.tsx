@@ -3,6 +3,7 @@ import React from 'react';
 import { Alert } from 'react-native';
 
 import { InMemoryBusinessRepository } from '@/data/business/InMemoryBusinessRepository';
+import { VALID_BUSINESS_PROFILE_INPUT } from '@/domain/business/testFixtures';
 import { InMemoryInvoiceRepository } from '@/data/invoice/InMemoryInvoiceRepository';
 import { ZeroPaymentTotalsRepository } from '@/data/paymentTotals/ZeroPaymentTotalsRepository';
 import type { Customer } from '@/domain/customer/types';
@@ -54,6 +55,7 @@ describe('InvoiceReviewScreen save at the monthly invoice limit', () => {
   it('saves nothing, keeps the draft, shows the InvoiceLimitModal, and its CTA sends the user to Pricing', async () => {
     jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const businessRepo = new InMemoryBusinessRepository();
+    await businessRepo.saveProfile(VALID_BUSINESS_PROFILE_INPUT);
     mockBusinessProfileStore = createBusinessProfileStore(businessRepo);
     const invoiceRepo = new InMemoryInvoiceRepository();
     const usage = computeInvoiceUsage('free', 8, getUsagePeriod(Date.now()));

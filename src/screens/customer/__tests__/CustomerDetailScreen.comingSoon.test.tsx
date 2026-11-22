@@ -1,6 +1,9 @@
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import React from 'react';
 
+import { VALID_BUSINESS_PROFILE } from '@/domain/business/testFixtures';
+import { useBusinessProfileStore } from '@/state/businessProfileStore';
+
 import { createCustomerStore } from '@/state/customerStore';
 import { createCustomerActivityStore } from '@/state/customerActivityStore';
 import { createInvoiceStore } from '@/state/invoiceStore';
@@ -50,6 +53,11 @@ import { CustomerDetailScreen } from '../CustomerDetailScreen';
 const navigation = { navigate: jest.fn(), goBack: jest.fn() };
 
 /** One render per file — see the note in `CustomerDetailScreen.test.tsx`. */
+// Creating an invoice requires a saved business (see `useRequireBusinessProfile`).
+beforeEach(() => {
+  useBusinessProfileStore.setState({ status: 'ready', profile: VALID_BUSINESS_PROFILE });
+});
+
 describe('CustomerDetailScreen coming-soon actions', () => {
   it('Record Payment now navigates to the invoice picker (Phase 7) instead of alerting', async () => {
     mockActivityStore = createCustomerActivityStore(new InMemoryCustomerActivityRepository());

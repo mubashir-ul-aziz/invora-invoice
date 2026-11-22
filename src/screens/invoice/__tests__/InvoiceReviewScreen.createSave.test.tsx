@@ -2,6 +2,7 @@ import { render, waitFor, fireEvent } from '@testing-library/react-native';
 import React from 'react';
 
 import { InMemoryBusinessRepository } from '@/data/business/InMemoryBusinessRepository';
+import { VALID_BUSINESS_PROFILE_INPUT } from '@/domain/business/testFixtures';
 import { InMemoryInvoiceRepository } from '@/data/invoice/InMemoryInvoiceRepository';
 import { ZeroPaymentTotalsRepository } from '@/data/paymentTotals/ZeroPaymentTotalsRepository';
 import type { Customer } from '@/domain/customer/types';
@@ -53,6 +54,7 @@ describe('InvoiceReviewScreen save (create)', () => {
   it('creates the invoice, reserving a number, then navigates to Invoice Detail', async () => {
     const toastSpy = jest.spyOn(toast, 'show');
     const businessRepo = new InMemoryBusinessRepository();
+    await businessRepo.saveProfile(VALID_BUSINESS_PROFILE_INPUT);
     mockBusinessProfileStore = createBusinessProfileStore(businessRepo);
     const invoiceRepo = new InMemoryInvoiceRepository();
     mockInvoiceStore = createInvoiceStore(invoiceRepo, businessRepo, new ZeroPaymentTotalsRepository());

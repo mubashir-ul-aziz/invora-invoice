@@ -2,9 +2,9 @@ import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import React from 'react';
 
 import { InMemoryBusinessRepository } from '@/data/business/InMemoryBusinessRepository';
+import { VALID_BUSINESS_PROFILE_INPUT } from '@/domain/business/testFixtures';
 import { InMemoryInvoiceRepository } from '@/data/invoice/InMemoryInvoiceRepository';
 import { ZeroPaymentTotalsRepository } from '@/data/paymentTotals/ZeroPaymentTotalsRepository';
-import { EMPTY_BUSINESS_PROFILE_INPUT } from '@/domain/business/types';
 import type { Customer } from '@/domain/customer/types';
 import { EMPTY_INVOICE_ITEM_INPUT } from '@/domain/invoice/types';
 import { INVOICE_TOTAL_LIMIT_MESSAGE } from '@/domain/shared/numericLimits';
@@ -55,7 +55,7 @@ describe('InvoiceReviewScreen save over the money limit (BUG-06)', () => {
   it('saves nothing, keeps the draft and invoice number, and explains the limit instead of "Please try again"', async () => {
     const toastSpy = jest.spyOn(toast, 'error');
     const businessRepo = new InMemoryBusinessRepository();
-    await businessRepo.saveProfile({ ...EMPTY_BUSINESS_PROFILE_INPUT, nextInvoiceNumber: 3 });
+    await businessRepo.saveProfile({ ...VALID_BUSINESS_PROFILE_INPUT, nextInvoiceNumber: 3 });
     mockBusinessProfileStore = createBusinessProfileStore(businessRepo);
     const invoiceRepo = new InMemoryInvoiceRepository();
     mockInvoiceStore = createInvoiceStore(invoiceRepo, businessRepo, new ZeroPaymentTotalsRepository());

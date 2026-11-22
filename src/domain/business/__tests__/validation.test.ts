@@ -1,4 +1,4 @@
-import { businessProfileFormSchema, invoiceSettingsFormSchema } from '../validation';
+import { businessProfileFormSchema, hasValidBusinessProfile, invoiceSettingsFormSchema } from '../validation';
 
 describe('businessProfileFormSchema', () => {
   const base = {
@@ -126,5 +126,15 @@ describe('invoiceSettingsFormSchema', () => {
   it('accepts the "custom" invoice type as an entry-point selection', () => {
     const result = invoiceSettingsFormSchema.safeParse({ ...base, invoiceType: 'custom' });
     expect(result.success).toBe(true);
+  });
+});
+
+describe('hasValidBusinessProfile', () => {
+  it('requires a saved profile with a non-blank business name', () => {
+    expect(hasValidBusinessProfile(null)).toBe(false);
+    expect(hasValidBusinessProfile(undefined)).toBe(false);
+    expect(hasValidBusinessProfile({ businessName: '' })).toBe(false);
+    expect(hasValidBusinessProfile({ businessName: '   ' })).toBe(false);
+    expect(hasValidBusinessProfile({ businessName: 'Acme Studio' })).toBe(true);
   });
 });

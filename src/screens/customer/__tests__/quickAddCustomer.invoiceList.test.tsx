@@ -5,6 +5,8 @@ import { InMemoryCustomerActivityRepository } from '@/data/customerActivity/InMe
 import { InMemoryCustomerRepository } from '@/data/customer/InMemoryCustomerRepository';
 import { InMemoryInvoiceRepository } from '@/data/invoice/InMemoryInvoiceRepository';
 import { ZeroPaymentTotalsRepository } from '@/data/paymentTotals/ZeroPaymentTotalsRepository';
+import { VALID_BUSINESS_PROFILE } from '@/domain/business/testFixtures';
+import { useBusinessProfileStore } from '@/state/businessProfileStore';
 import { createCustomerBalancesStore } from '@/state/customerBalancesStore';
 import { createCustomerStore } from '@/state/customerStore';
 import { useInvoiceDraftStore } from '@/state/invoiceDraftStore';
@@ -46,6 +48,11 @@ import { CustomerListScreen } from '../CustomerListScreen';
 import { renderFlow, stackRouteNames } from '@/navigation/realStackTestHarness';
 
 /** One rendered flow per file. */
+// Creating an invoice requires a saved business (see `useRequireBusinessProfile`).
+beforeEach(() => {
+  useBusinessProfileStore.setState({ status: 'ready', profile: VALID_BUSINESS_PROFILE });
+});
+
 describe('Quick-add customer from Invoice List → New Invoice (BUG-02)', () => {
   it('Cancel returns to the picker without creating anything; Save continues to Items with the new customer', async () => {
     const business = new InMemoryBusinessRepository();

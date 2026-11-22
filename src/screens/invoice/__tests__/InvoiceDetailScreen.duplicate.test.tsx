@@ -1,6 +1,9 @@
 import { render, waitFor, fireEvent } from '@testing-library/react-native';
 import React from 'react';
 
+import { VALID_BUSINESS_PROFILE } from '@/domain/business/testFixtures';
+import { useBusinessProfileStore } from '@/state/businessProfileStore';
+
 import { InMemoryBusinessRepository } from '@/data/business/InMemoryBusinessRepository';
 import { InMemoryCustomerRepository } from '@/data/customer/InMemoryCustomerRepository';
 import { InMemoryInvoiceRepository } from '@/data/invoice/InMemoryInvoiceRepository';
@@ -61,6 +64,11 @@ function makeInput(overrides: Partial<InvoiceInput> = {}): InvoiceInput {
     ...overrides,
   };
 }
+
+// Creating an invoice requires a saved business (see `useRequireBusinessProfile`).
+beforeEach(() => {
+  useBusinessProfileStore.setState({ status: 'ready', profile: VALID_BUSINESS_PROFILE });
+});
 
 describe('InvoiceDetailScreen duplicate', () => {
   beforeEach(() => {
