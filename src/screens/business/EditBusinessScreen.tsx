@@ -43,7 +43,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'EditBusiness' | 'EditBu
  * Brand Identity & Logo, Business Details, Financial & Tax, Social Links &
  * Maps — with every existing field/testID unchanged.
  */
-export function EditBusinessScreen({ navigation }: Props) {
+export function EditBusinessScreen({ navigation, route }: Props) {
   const { colors } = useTheme();
   const styles = useStyles();
   // Neither store is loaded here — same convention the two screens this
@@ -88,6 +88,8 @@ export function EditBusinessScreen({ navigation }: Props) {
       await cardStore.save(businessFormToCardInput(values));
       toast.success('Business details saved');
       navigation.goBack();
+      // Set only when this form was opened to set up the business before a first invoice.
+      route?.params?.onSaved?.();
     } catch {
       toast.error({ title: "Couldn't save", message: 'Your changes could not be saved. Please try again.' });
     }

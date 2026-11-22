@@ -165,11 +165,11 @@ export function CreateCustomerScreen({ navigation, route }: Props) {
           name="name"
           render={({ field: { value, onChange, onBlur } }) => (
             <FormField
-              label="Full or Company Name *"
+              label="Full Name or Business Name *"
               value={typeof value === 'string' ? value : ''}
               onChangeText={onChange}
               onBlur={onBlur}
-              placeholder="e.g. Acme Construction Ltd or John Smith"
+              placeholder="e.g. John Smith or Acme Ltd"
               error={errors.name?.message}
               testID="field-name"
             />

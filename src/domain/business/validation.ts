@@ -92,3 +92,12 @@ export const invoiceSettingsFormSchema = z.object({
 
 export type InvoiceSettingsFormValues = z.input<typeof invoiceSettingsFormSchema>;
 export type InvoiceSettingsFormOutput = z.output<typeof invoiceSettingsFormSchema>;
+
+/**
+ * Whether a saved business profile is complete enough to issue an invoice
+ * from: it exists and its business name passes the same rule the Business
+ * form enforces. Used to require business setup before the first invoice.
+ */
+export function hasValidBusinessProfile(profile: { businessName: string } | null | undefined): boolean {
+  return profile != null && businessProfileFormSchema.shape.businessName.safeParse(profile.businessName).success;
+}

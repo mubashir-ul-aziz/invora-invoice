@@ -5,6 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Pressable, Text, View } from 'react-native';
 
+import { useRequireBusinessProfile } from '@/components/business/useRequireBusinessProfile';
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { InvoiceDetailsFormFields } from '@/components/invoice/InvoiceDetailsFormFields';
 import { InvoiceLineRow } from '@/components/invoice/InvoiceLineRow';
@@ -55,6 +56,7 @@ export function InvoiceReviewScreen({ navigation }: Props) {
   const draft = useInvoiceDraftStore();
   const { create, update, getById } = useInvoiceStore();
   const { profile, load: loadProfile } = useBusinessProfileStore();
+  const requireBusiness = useRequireBusinessProfile(navigation);
   const formatMoney = useInvoiceFormatMoney(draft.currency);
   const [existingInvoiceNumber, setExistingInvoiceNumber] = useState<string | null>(null);
   const [notesOpen, setNotesOpen] = useState(true);
@@ -132,6 +134,16 @@ export function InvoiceReviewScreen({ navigation }: Props) {
     }
   });
 
+  // A new invoice (create/duplicate) needs saved business details — the same check every "create invoice" entry
+  // point makes, repeated here so reaching this screen another way can't skip it. Editing an existing invoice doesn't.
+  const handleSave = () => {
+    if (draft.mode === 'edit') {
+      void onSubmit();
+      return;
+    }
+    requireBusiness(() => void onSubmit());
+  };
+
   return (
     <InvoiceCurrencyProvider currency={draft.currency}>
     <KeyboardAvoidingScreen
@@ -143,7 +155,7 @@ export function InvoiceReviewScreen({ navigation }: Props) {
           primary={{
             label: isSubmitting ? 'Saving…' : `Save & Issue Invoice (${formatMoney(totals.grandTotal)})`,
             icon: 'send',
-            onPress: onSubmit,
+            onPress: handleSave,
             disabled: isSubmitting,
             testID: 'save-invoice',
           }}

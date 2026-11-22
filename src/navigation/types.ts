@@ -11,7 +11,13 @@ export type RootStackParamList = {
   QRCode: undefined;
   ShareCard: undefined;
   Business: undefined;
-  EditBusiness: undefined;
+  /**
+   * `onSaved`, when provided, is the "business details required before the
+   * first invoice" hook (`useRequireBusinessProfile`): called after a
+   * successful save, once the form has navigated back, to continue starting
+   * the invoice. Undefined (every other entry point) is the plain form.
+   */
+  EditBusiness: { onSaved?: () => void } | undefined;
   BusinessSettings: undefined;
   InvoiceSettings: undefined;
   InvoiceTypeSelection: undefined;

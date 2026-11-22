@@ -1,11 +1,12 @@
 import React, { useCallback, useState } from 'react';
 
+import { useRequireBusinessProfile, type BusinessSetupNavigation } from '@/components/business/useRequireBusinessProfile';
 import { useSubscription } from '@/state/useSubscription';
 
 import { InvoiceLimitModal } from './InvoiceLimitModal';
 
 interface PricingNavigation {
-  navigate: (screen: 'Pricing') => void;
+  navigate: ((screen: 'Pricing') => void) & BusinessSetupNavigation['navigate'];
 }
 
 /**
@@ -15,18 +16,22 @@ interface PricingNavigation {
  * screen re-implements the modal's open/close state or re-checks the limit
  * itself (see rule against duplicating `if (plan === ...)`-style logic).
  *
+ * It also requires saved business details first (`useRequireBusinessProfile`):
+ * with none, the Business form opens and the new invoice starts once it's saved.
+ *
  * Usage: `const { guard, modal } = useInvoiceLimitGuard(navigation); guard(startCreateInvoice);`
  * then render `{modal}` once, anywhere in the screen's JSX.
  */
 export function useInvoiceLimitGuard(navigation: PricingNavigation) {
   const subscription = useSubscription();
+  const requireBusiness = useRequireBusinessProfile(navigation);
   const [visible, setVisible] = useState(false);
 
   const guard = useCallback(
     (proceed: () => void) => {
-      subscription.guardInvoiceCreation(navigation, proceed, () => setVisible(true));
+      requireBusiness(() => subscription.guardInvoiceCreation(navigation, proceed, () => setVisible(true)));
     },
-    [subscription, navigation],
+    [requireBusiness, subscription, navigation],
   );
 
   const modal = (

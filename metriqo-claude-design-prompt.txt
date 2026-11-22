@@ -315,7 +315,7 @@ For each screen, design the default state plus the states listed. Common states:
     - **Picker mode ("Select Customer"):** step 1 of New Invoice, also with "create new" (the new customer is selected automatically).
     - Empty state.
 13. **Create Customer:**
-    - Full or Company Name*, Phone Number, Billing Email, Website.
+    - Full Name or Business Name*, Phone Number, Billing Email, Website.
     - Address entry: Street and Number, City / Town, Postcode / ZIP, State / County, Country. These are **combined into one stored address**.
     - Notes, up to 500 characters with a counter.
     - Cancel / Save Customer.

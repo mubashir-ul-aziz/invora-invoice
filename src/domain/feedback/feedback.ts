@@ -69,12 +69,12 @@ export function buildFeedbackEmail(
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
- * Metriqo's support address from `EXPO_PUBLIC_SUPPORT_EMAIL` (must stay a
+ * Metriqo's support address from `App_SUPPORT_EMAIL` (must stay a
  * literal `process.env.EXPO_PUBLIC_…` access so Expo inlines it). There is no
  * built-in default: unset/invalid means the screen says support email isn't
  * set up yet instead of guessing an address.
  */
-export function getSupportEmail(value: string | undefined = process.env.EXPO_PUBLIC_SUPPORT_EMAIL): string | undefined {
+export function getSupportEmail(value: string | undefined = process.env.App_SUPPORT_EMAIL): string | undefined {
   const trimmed = value?.trim();
   return trimmed && EMAIL_PATTERN.test(trimmed) ? trimmed : undefined;
 }

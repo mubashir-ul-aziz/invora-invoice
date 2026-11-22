@@ -1,10 +1,11 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Constants from 'expo-constants';
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { SettingsRow } from '@/components/business/SettingsRow';
+import { HelpSupportModal } from '@/components/help/HelpSupportModal';
 import { ThemePreferencePicker } from '@/components/settings/ThemePreferencePicker';
 import { getReviewService } from '@/data/container';
 import { INVOICE_TEMPLATE_OPTIONS } from '@/domain/business/types';
@@ -58,6 +59,9 @@ export function SettingsScreen({ navigation }: Props) {
   const styles = useStyles();
   const { profile, load: loadProfile } = useBusinessProfileStore();
   const { settings, load: loadInvoiceSettings } = useInvoiceSettingsStore();
+  // Help & Feedback opens the Help & Support popup. The older `HelpFeedback`
+  // screen is kept (still registered in the navigator) but no longer linked here.
+  const [isHelpSupportOpen, setHelpSupportOpen] = useState(false);
 
   useEffect(() => {
     loadProfile();
@@ -233,8 +237,8 @@ export function SettingsScreen({ navigation }: Props) {
         <SettingsRow
           icon="message-circle"
           label="Help & Feedback"
-          description="Report a problem, suggest a feature, or contact support"
-          onPress={() => navigation.navigate('HelpFeedback')}
+          description="Ask a question, report a problem, or suggest a feature"
+          onPress={() => setHelpSupportOpen(true)}
           testID="settings-row-help-feedback"
         />
         <SettingsRow
@@ -249,6 +253,8 @@ export function SettingsScreen({ navigation }: Props) {
       <Text style={styles.versionText} testID="settings-app-version">
         Version {Constants.expoConfig?.version ?? '1.0.0'}
       </Text>
+
+      <HelpSupportModal visible={isHelpSupportOpen} onClose={() => setHelpSupportOpen(false)} />
     </ScrollView>
   );
 }
