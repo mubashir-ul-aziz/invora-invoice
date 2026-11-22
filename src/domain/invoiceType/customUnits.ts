@@ -61,6 +61,64 @@ export function mergeUnitOptions(
   return merged;
 }
 
+export interface UnitOptionGroup {
+  kind: UnitFieldKind;
+  /** The pricing methods that use this unit list, e.g. "Length, Area & Volume". */
+  title: string;
+  options: { value: string; label: string }[];
+}
+
+export interface UnitDropdownSections {
+  /** Section 1: the current pricing method's own units (base + business-added). */
+  current: { value: string; label: string }[];
+  /** Section 2 ("All Units"): every other unit list, grouped by pricing method, with no unit repeated. */
+  others: UnitOptionGroup[];
+}
+
+/** Measurement families first, so "kg"/"m"/"hr" stay grouped under Weight/Length/Time rather than General. */
+const ALL_UNITS_GROUP_ORDER: { kind: UnitFieldKind; title: string }[] = [
+  { kind: 'weight', title: 'Weight' },
+  { kind: 'length', title: 'Length, Area & Volume' },
+  { kind: 'time', title: 'Time' },
+  { kind: 'generic', title: 'General, Quantity & Service' },
+];
+
+/**
+ * Builds the sectioned unit dropdown for one field: its own units first, then
+ * every other existing unit list (base + business-added) grouped by pricing
+ * method. Reuses `baseUnitOptionsFor`/`mergeUnitOptions` — no new unit data.
+ * A unit already listed (same value or same label, case-insensitive — e.g.
+ * generic "hr" and time "hour"/"hr") is never shown twice.
+ *
+ * Every unit is selectable on every field, the same way a custom unit is: a
+ * unit is only a label on the line (quantity × price per that unit), never
+ * converted, so picking one never changes the calculation.
+ */
+export function buildUnitDropdownSections(kind: UnitFieldKind, customUnits: CustomUnitsMap): UnitDropdownSections {
+  const current = mergeUnitOptions(baseUnitOptionsFor(kind), customUnits[kind] ?? []);
+  const seen = new Set<string>();
+  const remember = (option: { value: string; label: string }) => {
+    seen.add(option.value.trim().toLowerCase());
+    seen.add(option.label.trim().toLowerCase());
+  };
+  current.forEach(remember);
+
+  const others: UnitOptionGroup[] = [];
+  for (const group of ALL_UNITS_GROUP_ORDER) {
+    if (group.kind === kind) {
+      continue;
+    }
+    const options = mergeUnitOptions(baseUnitOptionsFor(group.kind), customUnits[group.kind] ?? []).filter(
+      (option) => !seen.has(option.value.trim().toLowerCase()) && !seen.has(option.label.trim().toLowerCase()),
+    );
+    options.forEach(remember);
+    if (options.length > 0) {
+      others.push({ kind: group.kind, title: group.title, options });
+    }
+  }
+  return { current, others };
+}
+
 /**
  * Adds one new custom unit to a kind's existing list, trimming whitespace and
  * skipping it (returning `existing` unchanged) when it's blank or already

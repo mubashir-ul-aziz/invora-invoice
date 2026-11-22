@@ -4,7 +4,9 @@ import React from 'react';
 
 import { InMemoryBusinessRepository } from '@/data/business/InMemoryBusinessRepository';
 import type { Customer } from '@/domain/customer/types';
+import { invoiceLineFromItem } from '@/domain/invoice/snapshot';
 import { EMPTY_INVOICE_ITEM_INPUT, type Invoice } from '@/domain/invoice/types';
+import { resolveInvoiceFieldConfig } from '@/domain/invoiceType/types';
 import type { Item } from '@/domain/item/types';
 import { createInvoiceTypeStore } from '@/state/invoiceTypeStore';
 import { useInvoiceDraftStore } from '@/state/invoiceDraftStore';
@@ -103,27 +105,34 @@ describe('CreateInvoiceItemsScreen', () => {
     expect(view.getByTestId('invoice-items-empty')).toBeTruthy();
   });
 
-  it('adding a catalog item via the picker adds a defaulted line without extra navigation', async () => {
+  it.each(['general', 'quantity', 'service', 'weight', 'length', 'area', 'volume', 'time'] as const)(
+    'hides the catalog "Add Line Item" button and shows only the custom-line button, labelled "Add Line Item" (%s)',
+    async (invoiceTypeId) => {
+      useInvoiceDraftStore.getState().startCreate({ invoiceTypeId });
+      useInvoiceDraftStore.getState().setCustomer(CUSTOMER);
+      const view = await renderScreen();
+
+      await waitFor(() => expect(view.getByTestId('action-add-manual-line')).toBeTruthy());
+      expect(view.queryByTestId('action-add-item')).toBeNull();
+      expect(view.queryByText('Add custom line')).toBeNull();
+      expect(view.getAllByText('Add Line Item')).toHaveLength(1);
+      expect(view.getByTestId('action-add-manual-line').props.accessibilityLabel).toBe('Add Line Item');
+    },
+  );
+
+  it('the catalog flow is kept intact: a picked catalog item still becomes a defaulted line', () => {
+    // The button is hidden, but `invoiceLineFromItem` (what its handler calls) still works unchanged.
     useInvoiceDraftStore.getState().startCreate({ invoiceTypeId: 'general' });
-    useInvoiceDraftStore.getState().setCustomer(CUSTOMER);
-    const view = await renderScreen();
-
-    await waitFor(() => expect(view.getByTestId('action-add-item')).toBeTruthy());
-    fireEvent.press(view.getByTestId('action-add-item'));
-
-    expect(navigation.navigate).toHaveBeenCalledWith('ItemList', {
-      onSelectItem: expect.any(Function),
-      requiredPricingMethodId: 'general',
-    });
-    const { onSelectItem } = (navigation.navigate as jest.Mock).mock.calls[0][1];
-    onSelectItem(ITEM);
+    useInvoiceDraftStore
+      .getState()
+      .addLine(invoiceLineFromItem(ITEM, resolveInvoiceFieldConfig({ invoiceTypeId: 'general', customFieldKeys: [] }), null));
 
     expect(useInvoiceDraftStore.getState().items).toHaveLength(1);
     expect(useInvoiceDraftStore.getState().items[0].itemName).toBe('Steel Pipe');
     expect(useInvoiceDraftStore.getState().items[0].unitPrice).toBe(25);
   });
 
-  it('"+ Add custom line" navigates to EditInvoiceLine with a null index', async () => {
+  it('"Add Line Item" (the custom-line flow) navigates to EditInvoiceLine with a null index', async () => {
     useInvoiceDraftStore.getState().startCreate({ invoiceTypeId: 'general' });
     useInvoiceDraftStore.getState().setCustomer(CUSTOMER);
     const view = await renderScreen();

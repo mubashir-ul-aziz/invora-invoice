@@ -234,13 +234,13 @@ describe('validation', () => {
     expect(errorPaths(schema.safeParse(form({ length: '', width: '12' })))).toContain('length');
   });
 
-  it('rejects a unit from another measurement family, but keeps accepting business-added units', () => {
-    expect(errorPaths(schema.safeParse(form({ measurementMode: 'total', totalMeasurement: '144', lengthUnit: 'kg' })))).toContain(
+  it('accepts any unit picked from "All Units" (another family) as well as business-added units — units are labels only', () => {
+    expect(errorPaths(schema.safeParse(form({ measurementMode: 'total', totalMeasurement: '144', lengthUnit: 'kg' })))).not.toContain(
       'lengthUnit',
     );
     expect(schema.safeParse(form({ measurementMode: 'total', totalMeasurement: '144', lengthUnit: 'rod' })).success).toBe(true);
     const weight = invoiceLineFormSchemaForPricingMethod('weight');
-    expect(weight.safeParse({ ...form({}), lengthUnit: '', weight: '5', weightUnit: 'm' }).success).toBe(false);
+    expect(weight.safeParse({ ...form({}), lengthUnit: '', weight: '5', weightUnit: 'm' }).success).toBe(true);
     expect(weight.safeParse({ ...form({}), lengthUnit: '', weight: '5', weightUnit: 'kg' }).success).toBe(true);
   });
 

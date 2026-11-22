@@ -1,9 +1,8 @@
 import { z } from 'zod';
 
-import { getMeasurementFieldKeys, usesSeparateTotalMeasurement } from '@/domain/invoiceType/calculators';
+import { usesSeparateTotalMeasurement } from '@/domain/invoiceType/calculators';
 import { getInvoiceTypeDefinition, type InvoiceTypeId } from '@/domain/invoiceType/invoiceTypeRegistry';
 import { resolveInvoiceFieldConfig, type InvoiceFieldConfig } from '@/domain/invoiceType/types';
-import { LENGTH_UNITS, TIME_UNITS, WEIGHT_UNITS } from '@/domain/invoiceType/units';
 import {
   decimalLimitMessage,
   formatLimit,
@@ -192,7 +191,6 @@ export function invoiceLineFormSchemaForPricingMethod(pricingMethodId: InvoiceTy
   const directTotal = usesSeparateTotalMeasurement(pricingMethodId);
   const schema = buildBaseInvoiceLineFormSchema(quantityLabel, definition.totalMeasurementLabel.toLowerCase())
     .superRefine(priceModeRules)
-    .superRefine(measurementUnitRule(pricingMethodId))
     .superRefine((values, ctx) => {
     const positive = (value: number | null, field: keyof typeof values, message: string) => {
       if (value === null || value <= 0) {
@@ -268,35 +266,6 @@ function dropInactiveMeasurementInputs(pricingMethodId: InvoiceTypeId) {
       }
     }
     return values;
-  };
-}
-
-/** Built-in units per measurement family — used to reject a unit from the wrong family (e.g. "kg" as a length unit). */
-const UNIT_FAMILIES = {
-  weightUnit: { own: WEIGHT_UNITS as { value: string }[], label: 'weight' },
-  lengthUnit: { own: LENGTH_UNITS as { value: string }[], label: 'length' },
-  timeUnit: { own: TIME_UNITS as { value: string }[], label: 'time' },
-} as const;
-const ALL_MEASURED_UNIT_VALUES = new Set<string>(
-  [...WEIGHT_UNITS, ...LENGTH_UNITS, ...TIME_UNITS].map((unit) => unit.value as string),
-);
-
-/**
- * Rejects an incompatible measurement unit — a built-in unit of a *different*
- * family (a weight unit on a length/area/volume line, etc.). Business-added
- * custom units are free text and stay accepted, as before. The generic `unit`
- * field is deliberately unchecked: its built-in list already mixes "kg", "m"
- * and "hr". Changing a unit never converts the value — same as before.
- */
-function measurementUnitRule(pricingMethodId: InvoiceTypeId) {
-  const unitKey = getMeasurementFieldKeys(pricingMethodId).unit;
-  return (values: LineFormOutputValues, ctx: z.RefinementCtx) => {
-    if (unitKey === 'unit') return;
-    const value = values[unitKey];
-    const family = UNIT_FAMILIES[unitKey];
-    if (value && ALL_MEASURED_UNIT_VALUES.has(value) && !family.own.some((unit) => unit.value === value)) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: [unitKey], message: `Choose a ${family.label} unit.` });
-    }
   };
 }
 

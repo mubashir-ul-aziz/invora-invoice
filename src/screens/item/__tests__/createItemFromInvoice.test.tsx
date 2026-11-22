@@ -15,6 +15,9 @@ let mockItemStore: ReturnType<typeof createItemStore>;
 let mockInvoiceTypeStore: ReturnType<typeof createInvoiceTypeStore>;
 let mockInvoiceSettingsStore: ReturnType<typeof createInvoiceSettingsStore>;
 
+// The catalog button is hidden in the app (`invoiceItemsVisibility`); re-enable it here to keep
+// proving the saved-item flow still works end to end.
+jest.mock('@/screens/invoice/invoiceItemsVisibility', () => ({ SHOW_CATALOG_ADD_BUTTON: true }));
 jest.mock('@/state/itemStore', () => ({
   ...jest.requireActual('@/state/itemStore'),
   useItemStore: (...args: unknown[]) => (mockItemStore as any)(...args),

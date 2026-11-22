@@ -682,6 +682,7 @@ function SelectField({
             onChange={onChange}
             testID={`field-${name}`}
             labelSuffix={labelSuffix}
+            showAllUnits
           />
           {!!error && (
             <Text style={styles.errorText} testID={`field-${name}-error`}>

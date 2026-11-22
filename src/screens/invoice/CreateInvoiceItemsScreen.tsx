@@ -26,6 +26,8 @@ import { useInvoiceTypeStore } from '@/state/invoiceTypeStore';
 import { toast } from '@/state/toastStore';
 import { makeStyles, useTheme } from '@/theme/theme';
 
+import { SHOW_CATALOG_ADD_BUTTON } from './invoiceItemsVisibility';
+
 type Props = NativeStackScreenProps<RootStackParamList, 'CreateInvoiceItems'>;
 
 /**
@@ -263,7 +265,7 @@ export function CreateInvoiceItemsScreen({ navigation }: Props) {
                 <Text style={styles.emptyTitle} testID="invoice-items-empty">
                   No items added yet
                 </Text>
-                <Text style={styles.emptySubtitle}>Tap below to add catalog items or enter custom services.</Text>
+                <Text style={styles.emptySubtitle}>Tap "Add Line Item" below to add what you sold.</Text>
               </View>
             )}
 
@@ -287,25 +289,29 @@ export function CreateInvoiceItemsScreen({ navigation }: Props) {
               );
             })}
 
+            {SHOW_CATALOG_ADD_BUTTON && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Add Line Item"
+                testID="action-add-item"
+                onPress={handleAddFromCatalog}
+                style={({ pressed }) => [styles.addItemButton, pressed && styles.pressed]}
+              >
+                <Feather name="plus-circle" size={18} color={colors.primary} />
+                <Text style={styles.addItemButtonText}>Add Line Item</Text>
+              </Pressable>
+            )}
+            {/* The custom-line flow, now the one visible way to add a line — labelled
+                simply "Add Line Item" and styled as the primary add button. */}
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Add Line Item"
-              testID="action-add-item"
-              onPress={handleAddFromCatalog}
+              testID="action-add-manual-line"
+              onPress={handleAddManualLine}
               style={({ pressed }) => [styles.addItemButton, pressed && styles.pressed]}
             >
               <Feather name="plus-circle" size={18} color={colors.primary} />
               <Text style={styles.addItemButtonText}>Add Line Item</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Add custom line"
-              testID="action-add-manual-line"
-              onPress={handleAddManualLine}
-              style={({ pressed }) => [styles.addManualButton, pressed && styles.pressed]}
-            >
-              <Feather name="edit-3" size={15} color={colors.textMuted} />
-              <Text style={styles.addManualButtonText}>Add custom line</Text>
             </Pressable>
           </View>
         </KeyboardAvoidingScreen>
@@ -396,13 +402,4 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.surface,
   },
   addItemButtonText: { fontSize: 14, fontWeight: '700', color: colors.primary },
-  addManualButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    height: 40,
-    borderRadius: 10,
-  },
-  addManualButtonText: { fontSize: 12, fontWeight: '600', color: colors.textMuted },
 }));
