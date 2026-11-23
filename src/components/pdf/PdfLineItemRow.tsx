@@ -22,6 +22,19 @@ export const PDF_ITEM_NAME_CELL_WIDTH = PDF_ITEM_CELL_WIDTH * 1.7;
 export const PDF_ROW_NUMBER_CELL_WIDTH = 32;
 
 /**
+ * AREA/VOLUME's measurement column holds a whole formula ("10.5 ft × 8.25 ft = 86.625 ft²"), which a standard cell
+ * cut off mid-text on a phone ("12 r", QA BUG-09); it gets twice the width.
+ */
+export const PDF_MEASUREMENT_CELL_WIDTH = PDF_ITEM_CELL_WIDTH * 2;
+
+/** The cell width for a column, shared by the header row and every body row so they always line up. */
+export function pdfItemCellWidth(column: Pick<PdfItemColumn, 'key'>): number {
+  if (column.key === 'itemName') return PDF_ITEM_NAME_CELL_WIDTH;
+  if (column.key === 'measurement') return PDF_MEASUREMENT_CELL_WIDTH;
+  return PDF_ITEM_CELL_WIDTH;
+}
+
+/**
  * One line of the in-app PDF preview's item table — renders exactly the
  * columns `getPdfItemColumns()` resolved for this invoice's field config
  * (see the "when applicable" requirement on Weight/Dimensions), so the
@@ -39,7 +52,7 @@ export function PdfLineItemRow({ item, columns, currency, testID }: Props) {
       {columns.map((column) => (
         <View
           key={column.key}
-          style={[styles.cell, column.key === 'itemName' && styles.cellWide]}
+          style={[styles.cell, { width: pdfItemCellWidth(column) }]}
         >
           <Text
             style={[styles.cellValue, column.align === 'right' && styles.cellValueRight]}
@@ -62,7 +75,6 @@ const useStyles = makeStyles((colors) => ({
     borderBottomColor: colors.border,
   },
   cell: { width: PDF_ITEM_CELL_WIDTH, paddingLeft: 3, paddingRight: 8, justifyContent: 'center' },
-  cellWide: { width: PDF_ITEM_NAME_CELL_WIDTH },
   cellValue: { fontSize: 13, color: colors.text },
   cellValueRight: { textAlign: 'right' },
 }));

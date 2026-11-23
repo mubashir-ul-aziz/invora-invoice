@@ -408,8 +408,8 @@ function LineTotalPreview({ control, fieldConfig }: { control: InvoiceLineFormCo
             : outOfRange
               ? 'Amounts are too large to preview'
               : calc.taxAmount > 0
-                ? `+${formatMoney(calc.taxAmount)} VAT`
-                : 'No VAT'}
+                ? `+${formatMoney(calc.taxAmount)} tax`
+                : 'No tax'}
         </Text>
       </View>
       <View style={styles.previewGrossRow}>

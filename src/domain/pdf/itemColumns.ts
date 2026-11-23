@@ -102,13 +102,17 @@ const ITEM_NAME_COLUMN: PdfItemColumn = {
   width: 2.6,
 };
 
+/** Printed in the Unit price column of a Total Item Price line: its Total is the entered price, not quantity × price. */
+export const TOTAL_PRICE_LABEL = 'Total price';
+
 const UNIT_PRICE_COLUMN: PdfItemColumn = {
   key: 'unitPrice',
   label: 'Unit price',
   align: 'right',
-  // A Total Item Price line has no unit price (stored as 0) — show a dash rather than a misleading "$0.00".
+  // A Total Item Price line has no unit price (stored as 0): label it, as the app's own rows do ("Total item price"),
+  // rather than a misleading "$0.00" or an unexplained dash (QA BUG-07).
   // A unit price keeps its up-to-4 decimals so the printed line multiplies out to its total (QA BUG-03).
-  render: (item, currency) => (item.priceMode === 'total' ? '—' : formatUnitPrice(item.unitPrice, currency)),
+  render: (item, currency) => (item.priceMode === 'total' ? TOTAL_PRICE_LABEL : formatUnitPrice(item.unitPrice, currency)),
   width: 1.5,
 };
 

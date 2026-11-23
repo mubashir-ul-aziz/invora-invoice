@@ -12,6 +12,7 @@ import {
   type UnitFieldKind,
 } from '@/domain/invoiceType/customUnits';
 import { useCustomUnitsStore } from '@/state/customUnitsStore';
+import { toast } from '@/state/toastStore';
 import { MIN_TOUCH_TARGET } from '@/theme/colors';
 import { makeStyles, useTheme } from '@/theme/theme';
 
@@ -89,9 +90,28 @@ export function UnitOptionPicker({ label, kind, value, onChange, testID, labelSu
       setDraftError('Enter a unit name.');
       return;
     }
+    // "ROLL" when "roll" already exists (or "KG" for kg): select the existing unit, as typed in the list, instead
+    // of putting a second spelling on the line (QA BUG-08), and say so.
+    const existing = findExistingUnit(trimmed);
+    if (existing) {
+      onChange(existing.value);
+      closeModal();
+      toast.info({ title: 'Unit already exists', message: `"${existing.label}" was selected.` });
+      return;
+    }
     await addUnit(kind, trimmed);
     onChange(trimmed);
     closeModal();
+  };
+
+  const findExistingUnit = (name: string) => {
+    const wanted = name.toLowerCase();
+    const candidates = [...options, ...(showAllUnits ? buildUnitDropdownSections(kind, units).others.flatMap((group) => group.options) : [])];
+    return candidates.find(
+      (option) =>
+        option.value !== ADD_CUSTOM_UNIT &&
+        (option.value.trim().toLowerCase() === wanted || option.label.trim().toLowerCase() === wanted),
+    );
   };
 
   const sections = showAllUnits ? buildUnitDropdownSections(kind, units) : null;

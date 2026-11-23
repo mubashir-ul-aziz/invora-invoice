@@ -341,7 +341,7 @@ describe('PDF unit-price column', () => {
     expect(unitPriceColumn.render(snapshot, 'USD')).toContain('8');
   });
 
-  it('a total-priced line prints a dash instead of a misleading $0.00, and its total is the entered price', () => {
+  it('a total-priced line is labelled "Total price" instead of a misleading $0.00 (QA BUG-07), and its total is the entered price', () => {
     const totalLine: InvoiceItemSnapshot = {
       ...snapshot,
       priceMode: 'total',
@@ -350,7 +350,8 @@ describe('PDF unit-price column', () => {
       subtotal: 900,
       lineTotal: 900,
     };
-    expect(unitPriceColumn.render(totalLine, 'USD')).toBe('—');
+    expect(unitPriceColumn.render(totalLine, 'USD')).toBe('Total price');
+    expect(unitPriceColumn.render(totalLine, 'USD')).not.toContain('0.00');
     expect(totalColumn.render(totalLine, 'USD')).toContain('900');
   });
 });

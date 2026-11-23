@@ -9,8 +9,8 @@ import { useStatusColors } from '@/components/invoice/InvoiceStatusBadge';
 import {
   PdfLineItemRow,
   PDF_ITEM_CELL_WIDTH,
-  PDF_ITEM_NAME_CELL_WIDTH,
   PDF_ROW_NUMBER_CELL_WIDTH,
+  pdfItemCellWidth,
 } from '@/components/pdf/PdfLineItemRow';
 import { PaymentSummaryCard } from '@/components/payment/PaymentSummaryCard';
 import { TemplatePreview } from '@/components/settings/TemplateCard';
@@ -225,6 +225,10 @@ export function InvoicePdfPreviewScreen({ navigation, route }: Props) {
 
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>Items</Text>
+              {/* Unit price and total sit to the right of the visible columns on a phone (QA BUG-09). */}
+              <Text style={styles.scrollHint} testID="pdf-preview-items-scroll-hint">
+                Swipe the table sideways to see prices and totals.
+              </Text>
               <View style={styles.itemsTableRow}>
                 {/*
                   Row numbers live outside the horizontal ScrollView below, so
@@ -260,7 +264,7 @@ export function InvoicePdfPreviewScreen({ navigation, route }: Props) {
                           key={column.key}
                           style={[
                             styles.itemsHeaderCell,
-                            column.key === 'itemName' && styles.itemsHeaderCellWide,
+                            { width: pdfItemCellWidth(column) },
                             column.align === 'right' && styles.itemsHeaderCellRight,
                           ]}
                         >
@@ -523,7 +527,7 @@ const useStyles = makeStyles((colors) => ({
     color: colors.textMuted,
     textTransform: 'uppercase',
   },
-  itemsHeaderCellWide: { width: PDF_ITEM_NAME_CELL_WIDTH },
+  scrollHint: { fontSize: 12, color: colors.textMuted, marginBottom: 4 },
   itemsHeaderCellRight: { textAlign: 'right' },
   textBlock: { gap: 4, marginTop: 6 },
 
