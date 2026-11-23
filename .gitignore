@@ -46,3 +46,6 @@ drizzle/meta/_journal.json.bak
 
 # jest / coverage
 coverage/
+
+# QA test evidence (local only)
+QA_INVOICE_TEST_EVIDENCE/
