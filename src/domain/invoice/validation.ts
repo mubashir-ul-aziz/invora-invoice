@@ -35,20 +35,61 @@ const optionalTrimmed = () =>
     .nullable()
     .transform((value) => (value ? value : null));
 
-/** A well-formed decimal within `limit` (see `domain/shared/numericLimits.ts`) — out-of-range input is rejected with a message, never clamped (BUG-06). */
-const optionalDecimalField = (label: string, limit: DecimalLimit) =>
-  optionalTrimmed()
-    .refine((value) => value === null || /^\d+(\.\d+)?$/.test(value), {
-      message: `Enter a valid ${label}.`,
-    })
+const WELL_FORMED_DECIMAL = /^\d+(\.\d+)?$/;
+const NEGATIVE_DECIMAL = /^-\s*\d+(\.\d+)?$/;
+
+/**
+ * A well-formed decimal within `limit` (see `domain/shared/numericLimits.ts`) — out-of-range input is rejected with a
+ * message, never clamped (BUG-06). Exactly one message per problem: a negative number says so, anything else
+ * malformed (`1..5`, `abc`, `1,000`) is "Enter a valid …", and only well-formed text is checked against the limit.
+ */
+const optionalDecimalField = (label: string, limit: DecimalLimit) => {
+  const capitalized = label.charAt(0).toUpperCase() + label.slice(1);
+  return optionalTrimmed()
     .superRefine((value, ctx) => {
-      const message =
-        value === null ? null : decimalLimitMessage(value, limit, label.charAt(0).toUpperCase() + label.slice(1));
+      if (value === null) {
+        return;
+      }
+      if (!WELL_FORMED_DECIMAL.test(value)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: NEGATIVE_DECIMAL.test(value) ? `${capitalized} can't be negative.` : `Enter a valid ${label}.`,
+        });
+        return;
+      }
+      const message = decimalLimitMessage(value, limit, capitalized);
       if (message) {
         ctx.addIssue({ code: z.ZodIssueCode.custom, message });
       }
     })
     .transform((value) => (value === null ? null : Number(value)));
+};
+
+/**
+ * Whether every numeric field reached its parsed form (a finite number, or null for blank). A field that failed its
+ * own validation is left as its raw text (Zod skips that field's transform), and its error is already reported —
+ * so line-level rules must not read it: `Number('abc')` is NaN and a `-5` quantity gives a negative total, which
+ * used to surface as a second, wrong "This line's total can't be more than …" error (QA BUG-02).
+ */
+const NUMERIC_LINE_FIELDS = [
+  'quantity',
+  'weight',
+  'length',
+  'width',
+  'height',
+  'totalMeasurement',
+  'unitPrice',
+  'totalPrice',
+  'discountPercent',
+  'taxPercent',
+] as const;
+
+function allNumericFieldsParsed(values: Record<(typeof NUMERIC_LINE_FIELDS)[number], unknown>): boolean {
+  return NUMERIC_LINE_FIELDS.every((key) => {
+    const value = values[key];
+    return value === null || (typeof value === 'number' && Number.isFinite(value));
+  });
+}
 
 const optionalPercentField = optionalTrimmed()
   .refine((value) => value === null || (/^\d+(\.\d+)?$/.test(value) && Number(value) <= 100), {
@@ -124,6 +165,11 @@ type LineFormOutputValues = z.output<typeof baseInvoiceLineFormSchema>;
  */
 const calculatedLimitRules =
   (pricingMethodId: InvoiceTypeId) => (values: LineFormOutputValues, ctx: z.RefinementCtx) => {
+    if (!allNumericFieldsParsed(values)) {
+      // Another field is invalid and already has its own error; the line can't be saved either way. The
+      // calculated limits are checked again once every input is valid.
+      return;
+    }
     const { calculationKind } = getInvoiceTypeDefinition(pricingMethodId);
     const calc = calculateLineTotal(
       {
@@ -193,6 +239,10 @@ export function invoiceLineFormSchemaForPricingMethod(pricingMethodId: InvoiceTy
     .superRefine(priceModeRules)
     .superRefine((values, ctx) => {
     const positive = (value: number | null, field: keyof typeof values, message: string) => {
+      if (value !== null && typeof value !== 'number') {
+        // Unparsed text: the field's own format error ("… can't be negative." / "Enter a valid …") already says what's wrong.
+        return;
+      }
       if (value === null || value <= 0) {
         ctx.addIssue({ code: z.ZodIssueCode.custom, path: [field], message });
       }

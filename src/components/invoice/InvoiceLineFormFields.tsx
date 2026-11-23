@@ -353,7 +353,19 @@ function LineTotalPreview({ control, fieldConfig }: { control: InvoiceLineFormCo
     !(calc.calculatedQuantity <= MAX_CALCULATED_QUANTITY) ||
     !isMoneyWithinLimit(calc.subtotal) ||
     !isMoneyWithinLimit(calc.lineTotal);
-  const money = (amount: number) => (outOfRange ? '—' : formatMoney(amount));
+  // Malformed or negative input (`-5`, `1..5`, `abc`, `1,000`, a 101% discount) isn't "too large" — it's invalid,
+  // and its field error says why (QA BUG-02). Checked before the limits so the preview never blames the amount.
+  const malformed = (value: unknown) =>
+    typeof value === 'string' && value.trim() !== '' && !/^\d+(\.\d+)?$/.test(value.trim());
+  const invalidPercent = (value: unknown) => malformed(value) || (typeof value === 'string' && Number(value) > 100);
+  const invalidInput =
+    activeMeasureTexts.some(malformed) ||
+    (measurementMode === 'total' && usesSeparateTotalMeasurement(fieldConfig.invoiceTypeId) && malformed(values.totalMeasurement)) ||
+    malformed(isTotalMode ? values.totalPrice : values.unitPrice) ||
+    invalidPercent(values.discountPercent) ||
+    invalidPercent(values.taxPercent);
+  const hidden = invalidInput || outOfRange;
+  const money = (amount: number) => (hidden ? '—' : formatMoney(amount));
 
   return (
     <View style={styles.previewCard} testID="invoice-line-total-preview">
@@ -365,7 +377,7 @@ function LineTotalPreview({ control, fieldConfig }: { control: InvoiceLineFormCo
       </View>
       <View style={styles.previewRow}>
         <Text style={styles.previewRowLabel}>Quantity</Text>
-        <Text style={styles.previewRowValue} testID="invoice-line-preview-quantity">{outOfRange ? '—' : quantityText}</Text>
+        <Text style={styles.previewRowValue} testID="invoice-line-preview-quantity">{hidden ? '—' : quantityText}</Text>
       </View>
       {isTotalMode ? (
         <View style={styles.previewRow}>
@@ -378,15 +390,24 @@ function LineTotalPreview({ control, fieldConfig }: { control: InvoiceLineFormCo
           <Text style={styles.previewRowValue} testID="invoice-line-preview-subtotal">{money(calc.subtotal)}</Text>
         </View>
       )}
-      {!outOfRange && calc.discountAmount > 0 && (
+      {!hidden && calc.discountAmount > 0 && (
         <View style={styles.previewRow}>
           <Text style={styles.previewRowLabel}>Discount</Text>
           <Text style={styles.previewRowValue}>-{formatMoney(calc.discountAmount)}</Text>
         </View>
       )}
       <View style={styles.previewRow}>
-        <Text style={styles.previewRowLabel} testID={outOfRange ? 'invoice-line-preview-out-of-range' : undefined}>
-          {outOfRange ? 'Amounts are too large to preview' : calc.taxAmount > 0 ? `+${formatMoney(calc.taxAmount)} VAT` : 'No VAT'}
+        <Text
+          style={styles.previewRowLabel}
+          testID={invalidInput ? 'invoice-line-preview-invalid' : outOfRange ? 'invoice-line-preview-out-of-range' : undefined}
+        >
+          {invalidInput
+            ? 'Fix the highlighted fields to see the total'
+            : outOfRange
+              ? 'Amounts are too large to preview'
+              : calc.taxAmount > 0
+                ? `+${formatMoney(calc.taxAmount)} VAT`
+                : 'No VAT'}
         </Text>
       </View>
       <View style={styles.previewGrossRow}>
