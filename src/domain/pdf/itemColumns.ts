@@ -1,4 +1,6 @@
+import { formatUnitPrice } from '@/domain/business/currency';
 import type { FieldKey } from '@/domain/invoiceType/fieldCatalog';
+import { formatMeasure } from '@/domain/shared/numberDisplay';
 import type { InvoiceItemSnapshot } from '@/domain/invoice/types';
 import { describeLineMeasurement } from '@/domain/invoiceType/calculators';
 import { getInvoiceTypeDefinition } from '@/domain/invoiceType/invoiceTypeRegistry';
@@ -26,7 +28,7 @@ export interface PdfItemColumn {
 /** Appends a unit suffix to a formatted measurement, e.g. `withUnit('25', 'kg') === '25 kg'` — `''` when there's nothing to show yet. */
 function withUnit(value: number | null, unit: string | null | undefined): string {
   if (value == null) return '';
-  return unit ? `${value} ${unit}` : value.toString();
+  return unit ? `${formatMeasure(value)} ${unit}` : formatMeasure(value);
 }
 
 /**
@@ -44,7 +46,7 @@ const OPTIONAL_COLUMNS: Record<
     key: 'quantity',
     label: 'Qty',
     align: 'right',
-    render: (item) => `${(item.quantity ?? 1).toString()}${item.timeUnit ? ` ${item.timeUnit}` : ''}`,
+    render: (item) => `${formatMeasure(item.quantity ?? 1)}${item.timeUnit ? ` ${item.timeUnit}` : ''}`,
     width: 0.8,
   },
   unit: { key: 'unit', label: 'Unit', align: 'left', render: (item) => item.unit ?? '', width: 0.7 },
@@ -105,7 +107,8 @@ const UNIT_PRICE_COLUMN: PdfItemColumn = {
   label: 'Unit price',
   align: 'right',
   // A Total Item Price line has no unit price (stored as 0) — show a dash rather than a misleading "$0.00".
-  render: (item, currency) => (item.priceMode === 'total' ? '—' : formatMoney(item.unitPrice, currency)),
+  // A unit price keeps its up-to-4 decimals so the printed line multiplies out to its total (QA BUG-03).
+  render: (item, currency) => (item.priceMode === 'total' ? '—' : formatUnitPrice(item.unitPrice, currency)),
   width: 1.5,
 };
 

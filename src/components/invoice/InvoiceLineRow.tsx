@@ -2,8 +2,10 @@ import { Feather } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import { formatUnitPrice } from '@/domain/business/currency';
 import type { PriceMode } from '@/domain/invoice/types';
-import { useFormatMoney } from '@/state/currencyContext';
+import { formatMeasure } from '@/domain/shared/numberDisplay';
+import { useCurrencyCode, useFormatMoney } from '@/state/currencyContext';
 import { MIN_TOUCH_TARGET, spacing } from '@/theme/colors';
 import { makeStyles, useTheme } from '@/theme/theme';
 
@@ -60,6 +62,9 @@ export function InvoiceLineRow({
   const { colors } = useTheme();
   const styles = useStyles();
   const formatMoney = useFormatMoney();
+  // A unit price keeps its up-to-4 decimals ("× $1.1234"), so the row multiplies out to its total (QA BUG-03).
+  const currencyCode = useCurrencyCode();
+  const formatPrice = (amount: number) => formatUnitPrice(amount, currencyCode);
   const quantityLabel = measurementLabel ?? (quantity != null ? `${formatNumber(quantity)}${unit ? ` ${unit}` : ''}` : null);
   const subtitle =
     priceMode === 'total'
@@ -67,8 +72,8 @@ export function InvoiceLineRow({
         ? `${quantityLabel} · Total item price`
         : 'Total item price'
       : quantityLabel
-        ? `${quantityLabel} × ${formatMoney(unitPrice)}`
-        : `${formatMoney(unitPrice)} each`;
+        ? `${quantityLabel} × ${formatPrice(unitPrice)}`
+        : `${formatPrice(unitPrice)} each`;
 
   return (
     <Pressable
@@ -122,8 +127,9 @@ export function InvoiceLineRow({
   );
 }
 
+/** Full precision (QA BUG-03) — the line is priced from this exact quantity, so it must be shown as such. */
 function formatNumber(value: number): string {
-  return Number.isInteger(value) ? String(value) : value.toFixed(2);
+  return formatMeasure(value);
 }
 
 const useStyles = makeStyles((colors) => ({

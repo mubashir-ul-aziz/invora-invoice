@@ -31,7 +31,8 @@ import type { UnitFieldKind } from '@/domain/invoiceType/customUnits';
 import { getFieldDefinition, type FieldKey } from '@/domain/invoiceType/fieldCatalog';
 import { PRICING_METHOD_OPTIONS, getInvoiceTypeDefinition, type InvoiceTypeId } from '@/domain/invoiceType/invoiceTypeRegistry';
 import { getFieldLabel, type InvoiceFieldConfig } from '@/domain/invoiceType/types';
-import { useCurrencySymbol, useFormatMoney } from '@/state/currencyContext';
+import { formatUnitPrice } from '@/domain/business/currency';
+import { useCurrencyCode, useCurrencySymbol, useFormatMoney } from '@/state/currencyContext';
 import { CurrencyIcon } from '@/components/shared/CurrencyIcon';
 import { MIN_TOUCH_TARGET } from '@/theme/colors';
 import { makeStyles, useTheme } from '@/theme/theme';
@@ -289,6 +290,7 @@ function LineTotalPreview({ control, fieldConfig }: { control: InvoiceLineFormCo
   const styles = useStyles();
   const values = useWatch({ control });
   const formatMoney = useFormatMoney();
+  const currencyCode = useCurrencyCode();
   const toNum = (v: unknown): number | null => {
     if (typeof v !== 'string' || v.trim() === '') return null;
     const n = Number(v);
@@ -386,7 +388,7 @@ function LineTotalPreview({ control, fieldConfig }: { control: InvoiceLineFormCo
         </View>
       ) : (
         <View style={styles.previewRow}>
-          <Text style={styles.previewRowLabel}>{`× ${money(toNum(values.unitPrice) ?? 0)} unit price`}</Text>
+          <Text style={styles.previewRowLabel}>{`× ${hidden ? '—' : formatUnitPrice(toNum(values.unitPrice) ?? 0, currencyCode)} unit price`}</Text>
           <Text style={styles.previewRowValue} testID="invoice-line-preview-subtotal">{money(calc.subtotal)}</Text>
         </View>
       )}

@@ -1,11 +1,13 @@
 import type { MeasurementMode } from '@/domain/invoice/types';
+import { formatMeasure } from '@/domain/shared/numberDisplay';
 
 import type { FieldKey } from './fieldCatalog';
 import { getInvoiceTypeDefinition, type InvoiceTypeId } from './invoiceTypeRegistry';
 
+/** Full-precision display of a measurement (QA BUG-03): "86.625", never a 2-decimal "86.63" — see `formatMeasure`. */
 function fmt(value: number | null): string {
   if (value == null) return '0';
-  return Number.isInteger(value) ? String(value) : value.toFixed(2);
+  return formatMeasure(value);
 }
 
 /** `"12 m"` — or just `"12"` when no unit is set. */
