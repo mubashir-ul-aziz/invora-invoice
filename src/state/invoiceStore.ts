@@ -24,6 +24,27 @@ import { toBusinessSnapshot } from '@/domain/invoice/partySnapshot';
 import type { InvoiceTypeId } from '@/domain/invoiceType/invoiceTypeRegistry';
 import { resolveCustomFieldKeys } from '@/domain/invoiceType/types';
 import { INVOICE_TOTAL_LIMIT_MESSAGE, isMoneyWithinLimit, NumericLimitError } from '@/domain/shared/numericLimits';
+import { InvoiceCancelledError } from '@/domain/invoice/errors';
+import { logInvoiceSaveFailure, type InvoiceSaveStage } from '@/domain/invoice/saveDiagnostics';
+import { InvoiceLimitError } from '@/domain/subscription/invoiceAccess';
+
+/** Refusals the save screen explains to the user itself (limit reached, too large, cancelled), not failures to log. */
+function isExpectedSaveOutcome(error: unknown): boolean {
+  return error instanceof InvoiceLimitError || error instanceof NumericLimitError || error instanceof InvoiceCancelledError;
+}
+
+/**
+ * The invoice saved under `invoiceNumber`, if its insert committed. Invoice numbers are unique (`invoice_number_idx`)
+ * and each reservation is used once, so a match can only be this save's own row. A failed lookup counts as "not saved".
+ */
+async function findCommittedInvoice(repository: InvoiceRepository, invoiceNumber: string): Promise<Invoice | null> {
+  try {
+    const matches = await repository.list({ ...EMPTY_INVOICE_FILTER, searchText: invoiceNumber });
+    return matches.find((candidate) => candidate.invoiceNumber === invoiceNumber) ?? null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Rejects a save whose calculated totals would exceed the app's money limit
@@ -170,27 +191,51 @@ export function createInvoiceStore(
 
     create: (input) => {
       const run = async () => {
-        assertInvoiceWithinLimits(input.items, input.invoiceTypeId);
-        await creationGate?.assertCanCreate();
-        const invoiceNumber = await businessRepository.reserveNextInvoiceNumber();
-        const [profile, typeSelection] = await Promise.all([
-          businessRepository.getProfile(),
-          businessRepository.getInvoiceTypeSelection(),
-        ]);
-        // Freeze what the invoice shows, so later edits to the business can't change it (see `partySnapshot.ts`).
-        const created = await invoiceRepository.create(invoiceNumber, {
-          ...input,
-          currency: input.currency ?? profile?.currency ?? null,
-          businessSnapshot: profile ? toBusinessSnapshot(profile) : null,
-          customFieldKeys: input.invoiceTypeId === 'custom' ? resolveCustomFieldKeys(typeSelection) : null,
-        });
+        let stage: InvoiceSaveStage = 'limits';
         try {
-          await creationGate?.recordCreated();
-        } catch {
-          // The invoice is saved; a failed counter bump must never fail the save.
+          assertInvoiceWithinLimits(input.items, input.invoiceTypeId);
+          stage = 'entitlement';
+          await creationGate?.assertCanCreate();
+          stage = 'reserve-number';
+          const invoiceNumber = await businessRepository.reserveNextInvoiceNumber();
+          stage = 'load-business';
+          const [profile, typeSelection] = await Promise.all([
+            businessRepository.getProfile(),
+            businessRepository.getInvoiceTypeSelection(),
+          ]);
+          stage = 'insert';
+          let created: Invoice;
+          try {
+            // Freeze what the invoice shows, so later edits to the business can't change it (see `partySnapshot.ts`).
+            created = await invoiceRepository.create(invoiceNumber, {
+              ...input,
+              currency: input.currency ?? profile?.currency ?? null,
+              businessSnapshot: profile ? toBusinessSnapshot(profile) : null,
+              customFieldKeys: input.invoiceTypeId === 'custom' ? resolveCustomFieldKeys(typeSelection) : null,
+            });
+          } catch (error) {
+            // The insert is one transaction, but reading it back is a separate step. If the row did commit,
+            // report the save as done; otherwise the user's retry would issue the same invoice twice.
+            const committed = await findCommittedInvoice(invoiceRepository, invoiceNumber);
+            if (!committed) {
+              throw error;
+            }
+            logInvoiceSaveFailure('insert', error);
+            created = committed;
+          }
+          try {
+            await creationGate?.recordCreated();
+          } catch {
+            // The invoice is saved; a failed counter bump must never fail the save.
+          }
+          await get().load();
+          return created;
+        } catch (error) {
+          if (!isExpectedSaveOutcome(error)) {
+            logInvoiceSaveFailure(stage, error);
+          }
+          throw error;
         }
-        await get().load();
-        return created;
       };
       const result = createQueue.then(run, run);
       createQueue = result.catch(() => undefined);
@@ -198,13 +243,20 @@ export function createInvoiceStore(
     },
 
     update: async (id, input) => {
-      const existing = await invoiceRepository.getById(id);
-      if (existing) {
-        assertInvoiceWithinLimits(input.items, existing.invoiceTypeId);
+      try {
+        const existing = await invoiceRepository.getById(id);
+        if (existing) {
+          assertInvoiceWithinLimits(input.items, existing.invoiceTypeId);
+        }
+        const updated = await invoiceRepository.update(id, input);
+        await get().load();
+        return updated;
+      } catch (error) {
+        if (!isExpectedSaveOutcome(error)) {
+          logInvoiceSaveFailure('update', error);
+        }
+        throw error;
       }
-      const updated = await invoiceRepository.update(id, input);
-      await get().load();
-      return updated;
     },
 
     cancel: async (id) => {

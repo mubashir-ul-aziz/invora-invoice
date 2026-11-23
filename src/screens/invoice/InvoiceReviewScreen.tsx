@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Pressable, Text, View } from 'react-native';
 
@@ -17,6 +17,7 @@ import { previewNextInvoiceNumber } from '@/domain/business/types';
 import { calculateInvoiceTotals, calculateLineTotal, toLineCalcInput } from '@/domain/invoice/calculations';
 import { InvoiceCancelledError } from '@/domain/invoice/errors';
 import { NumericLimitError } from '@/domain/shared/numericLimits';
+import { logInvoiceSaveFailure } from '@/domain/invoice/saveDiagnostics';
 import { formValuesToInvoiceDetails, invoiceToDetailsFormDefaults } from '@/domain/invoice/formMapping';
 import {
   invoiceDetailsFormSchema,
@@ -88,14 +89,23 @@ export function InvoiceReviewScreen({ navigation }: Props) {
         ? previewNextInvoiceNumber(profile.invoicePrefix, profile.businessCode, profile.nextInvoiceNumber)
         : null;
 
+  // `isSubmitting` only disables the button after a re-render; two taps in the same frame would both start a save.
+  // This ref blocks the second one synchronously, so a quick double tap can't issue the invoice twice.
+  const savingRef = useRef(false);
+
   const onSubmit = handleSubmit(async (values) => {
     const details = formValuesToInvoiceDetails(values);
     if (!draft.customer) {
       toast.error({ title: "Couldn't save", message: 'No customer is selected for this invoice.' });
       return;
     }
+    if (savingRef.current) {
+      return;
+    }
+    savingRef.current = true;
+    let saved: Awaited<ReturnType<typeof create>>;
     try {
-      const saved =
+      saved =
         draft.mode === 'edit' && draft.editingInvoiceId
           ? await update(draft.editingInvoiceId, { ...details, items: draft.items })
           : await create({
@@ -108,13 +118,8 @@ export function InvoiceReviewScreen({ navigation }: Props) {
               currency: draft.currency ?? undefined,
               items: draft.items,
             });
-      toast.success(
-        draft.mode === 'edit' ? `Invoice ${saved.invoiceNumber} updated` : `Invoice ${saved.invoiceNumber} created`,
-      );
-      draft.reset();
-      navigation.popToTop();
-      navigation.navigate('InvoiceDetail', { invoiceId: saved.id });
     } catch (error) {
+      savingRef.current = false;
       if (error instanceof InvoiceLimitError) {
         // The authoritative monthly-limit check (see `invoiceStore.create`). Nothing was saved and no invoice
         // number was used; the draft is kept, so after upgrading the user can come back and save it.
@@ -130,7 +135,24 @@ export function InvoiceReviewScreen({ navigation }: Props) {
         toast.error({ title: 'Amount too large', message: error.message });
         return;
       }
-      toast.error({ title: "Couldn't save", message: 'This invoice could not be saved. Please try again.' });
+      // The cause is logged by the store (`logInvoiceSaveFailure`) without any invoice or customer details.
+      toast.error({
+        title: "Couldn't save",
+        message: 'This invoice could not be saved. Your items are still here, so you can try again.',
+      });
+      return;
+    }
+    // Saved. Everything below is navigation only and must never report the save as failed: a "Couldn't save"
+    // here would invite a retry that issues the same invoice twice.
+    const wasEdit = draft.mode === 'edit';
+    draft.reset();
+    savingRef.current = false;
+    toast.success(wasEdit ? `Invoice ${saved.invoiceNumber} updated` : `Invoice ${saved.invoiceNumber} created`);
+    try {
+      navigation.popToTop();
+      navigation.navigate('InvoiceDetail', { invoiceId: saved.id });
+    } catch (error) {
+      logInvoiceSaveFailure('after-save', error);
     }
   });
 
