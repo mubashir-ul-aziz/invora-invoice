@@ -4,6 +4,8 @@
  * The email contains only what the user typed plus the app version: never
  * customer, invoice or business data, and no device details.
  */
+import Constants from 'expo-constants';
+
 export type FeedbackCategory = 'problem' | 'feature' | 'support';
 
 export interface FeedbackCategoryOption {
@@ -69,12 +71,14 @@ export function buildFeedbackEmail(
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
- * Metriqo's support address from `App_SUPPORT_EMAIL` (must stay a
- * literal `process.env.EXPO_PUBLIC_…` access so Expo inlines it). There is no
- * built-in default: unset/invalid means the screen says support email isn't
- * set up yet instead of guessing an address.
+ * Metriqo's support address from `METRIQO_SUPPORT_EMAIL`. Expo only exposes
+ * `EXPO_PUBLIC_*` variables to app code, so app.config.js passes it through as
+ * `extra.supportEmail`. There is no built-in default: unset/invalid means the
+ * screen says support email isn't set up yet instead of guessing an address.
  */
-export function getSupportEmail(value: string | undefined = process.env.App_SUPPORT_EMAIL): string | undefined {
+export function getSupportEmail(
+  value: string | undefined = Constants.expoConfig?.extra?.supportEmail,
+): string | undefined {
   const trimmed = value?.trim();
   return trimmed && EMAIL_PATTERN.test(trimmed) ? trimmed : undefined;
 }

@@ -10,7 +10,7 @@ import { makeStyles, useTheme } from '@/theme/theme';
 interface Props {
   visible: boolean;
   onClose: () => void;
-  /** Test seams — default to `App_SUPPORT_EMAIL` and `Linking.openURL`. */
+  /** Test seams — default to `METRIQO_SUPPORT_EMAIL` and `Linking.openURL`. */
   supportEmail?: string;
   openUrl?: (url: string) => Promise<unknown>;
 }
@@ -18,7 +18,7 @@ interface Props {
 /**
  * "Help & Support" popup shown from Settings → Help & Feedback. Email
  * Support opens the device's email app via `mailto:` addressed to
- * `App_SUPPORT_EMAIL` (if that isn't set yet, the email app still
+ * `METRIQO_SUPPORT_EMAIL` (if that isn't set yet, the email app still
  * opens, just without a recipient).
  *
  * The older `HelpFeedbackScreen` is intentionally kept (and still

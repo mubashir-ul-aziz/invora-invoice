@@ -21,7 +21,7 @@ import { toast } from '@/state/toastStore';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'HelpFeedback'> & {
-  /** Test seams — default to `App_SUPPORT_EMAIL` and the device's email app. */
+  /** Test seams — default to `METRIQO_SUPPORT_EMAIL` and the device's email app. */
   supportEmail?: string;
   emailClient?: FeedbackEmailClient;
 };
