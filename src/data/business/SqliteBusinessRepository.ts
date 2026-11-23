@@ -34,6 +34,15 @@ import type { BusinessRepository } from './BusinessRepository';
 const BUSINESS_ID = 'default';
 
 /**
+ * The value to write to `business_code` on an UPDATE: the stored code when there is one, otherwise `code`.
+ * A business code is assigned once and is part of every invoice number the business issues, so no write may
+ * replace it, including one racing a lazy backfill. Same `coalesce` rule as `reserveNextInvoiceNumber`.
+ */
+function fillBusinessCodeOnly(code: string) {
+  return sql<string>`coalesce(nullif(${business.businessCode}, ''), ${code})`;
+}
+
+/**
  * `row.businessCode` must already be resolved (non-null) by the caller —
  * either a freshly-generated code for a brand-new row, the existing row's
  * stored code, or a lazily-backfilled one via `ensureBusinessCode()` below —
@@ -126,9 +135,17 @@ export class SqliteBusinessRepository implements BusinessRepository {
       return row.businessCode;
     }
     const db = getDrizzle();
-    const code = generateBusinessCode();
-    await db.update(business).set({ businessCode: code }).where(eq(business.id, row.id));
-    return code;
+    // Fill-only and read back in one statement: if another read backfilled it first, that code is kept and
+    // returned, so two concurrent reads can never hand out two different codes.
+    const [updated] = await db
+      .update(business)
+      .set({ businessCode: fillBusinessCodeOnly(generateBusinessCode()) })
+      .where(eq(business.id, row.id))
+      .returning({ businessCode: business.businessCode });
+    if (!updated?.businessCode) {
+      throw new Error('Could not assign a business code.');
+    }
+    return updated.businessCode;
   }
 
   async getProfile(): Promise<BusinessProfile | null> {
@@ -160,7 +177,7 @@ export class SqliteBusinessRepository implements BusinessRepository {
 
     const shareSlug = existing[0]?.shareSlug ?? generateLocalId();
     const createdAt = existing[0]?.createdAt ?? now;
-    const businessCode = existing[0]?.businessCode ?? generateBusinessCode();
+    const businessCode = existing[0]?.businessCode || generateBusinessCode();
 
     const values = {
       id: BUSINESS_ID,
@@ -181,7 +198,7 @@ export class SqliteBusinessRepository implements BusinessRepository {
     };
 
     if (existing[0]) {
-      await db.update(business).set(values).where(eq(business.id, BUSINESS_ID));
+      await db.update(business).set({ ...values, businessCode: fillBusinessCodeOnly(values.businessCode) }).where(eq(business.id, BUSINESS_ID));
     } else {
       await db.insert(business).values(values);
     }
@@ -224,7 +241,7 @@ export class SqliteBusinessRepository implements BusinessRepository {
     const shareSlug = existing[0]?.shareSlug ?? generateLocalId();
     const createdAt = existing[0]?.createdAt ?? now;
     const name = existing[0]?.name ?? '';
-    const businessCode = existing[0]?.businessCode ?? generateBusinessCode();
+    const businessCode = existing[0]?.businessCode || generateBusinessCode();
 
     const values = {
       id: BUSINESS_ID,
@@ -243,7 +260,7 @@ export class SqliteBusinessRepository implements BusinessRepository {
     };
 
     if (existing[0]) {
-      await db.update(business).set(values).where(eq(business.id, BUSINESS_ID));
+      await db.update(business).set({ ...values, businessCode: fillBusinessCodeOnly(values.businessCode) }).where(eq(business.id, BUSINESS_ID));
     } else {
       await db.insert(business).values(values);
     }
@@ -282,7 +299,7 @@ export class SqliteBusinessRepository implements BusinessRepository {
     const shareSlug = existing[0]?.shareSlug ?? generateLocalId();
     const createdAt = existing[0]?.createdAt ?? now;
     const name = existing[0]?.name ?? '';
-    const businessCode = existing[0]?.businessCode ?? generateBusinessCode();
+    const businessCode = existing[0]?.businessCode || generateBusinessCode();
 
     const values = {
       id: BUSINESS_ID,
@@ -299,7 +316,7 @@ export class SqliteBusinessRepository implements BusinessRepository {
     };
 
     if (existing[0]) {
-      await db.update(business).set(values).where(eq(business.id, BUSINESS_ID));
+      await db.update(business).set({ ...values, businessCode: fillBusinessCodeOnly(values.businessCode) }).where(eq(business.id, BUSINESS_ID));
     } else {
       await db.insert(business).values(values);
     }
@@ -341,7 +358,7 @@ export class SqliteBusinessRepository implements BusinessRepository {
     const shareSlug = existing[0]?.shareSlug ?? generateLocalId();
     const createdAt = existing[0]?.createdAt ?? now;
     const name = existing[0]?.name ?? '';
-    const businessCode = existing[0]?.businessCode ?? generateBusinessCode();
+    const businessCode = existing[0]?.businessCode || generateBusinessCode();
 
     const current = toCustomUnits(existing[0]);
     const updated: CustomUnitsMap = {
@@ -360,7 +377,7 @@ export class SqliteBusinessRepository implements BusinessRepository {
     };
 
     if (existing[0]) {
-      await db.update(business).set(values).where(eq(business.id, BUSINESS_ID));
+      await db.update(business).set({ ...values, businessCode: fillBusinessCodeOnly(values.businessCode) }).where(eq(business.id, BUSINESS_ID));
     } else {
       await db.insert(business).values(values);
     }
@@ -400,7 +417,7 @@ export class SqliteBusinessRepository implements BusinessRepository {
       .update(business)
       .set({
         nextInvoiceNumber: sql`${business.nextInvoiceNumber} + 1`,
-        businessCode: sql`coalesce(${business.businessCode}, ${generateBusinessCode()})`,
+        businessCode: fillBusinessCodeOnly(generateBusinessCode()),
         updatedAt: now,
       })
       .where(eq(business.id, BUSINESS_ID))
