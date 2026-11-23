@@ -56,7 +56,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Dashboard'>;
 export function DashboardScreen({ navigation }: Props) {
   const { colors } = useTheme();
   const styles = useStyles();
-  const { status, summary, error, load } = useDashboardStore();
+  const { status, summary, error, load, setCurrency } = useDashboardStore();
   const { selection: invoiceTypeSelection, load: loadInvoiceType } = useInvoiceTypeStore();
   const { settings: invoiceSettings, load: loadInvoiceSettings } = useInvoiceSettingsStore();
   const { profile: businessProfile, load: loadBusinessProfile } = useBusinessProfileStore();
@@ -72,6 +72,12 @@ export function DashboardScreen({ navigation }: Props) {
     return unsubscribe;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigation]);
+
+  // Money totals are shown in the business currency, so only invoices in that currency are added up.
+  const businessCurrency = businessProfile?.currency ?? null;
+  useEffect(() => {
+    setCurrency(businessCurrency);
+  }, [businessCurrency, setCurrency]);
 
   const handleCreateInvoice = () => {
     // Early feedback only: at the monthly limit, show the InvoiceLimitModal. The real limit is enforced when the invoice is saved.
@@ -145,6 +151,13 @@ export function DashboardScreen({ navigation }: Props) {
         )}
 
         <DashboardSummaryCard summary={summary} testID="dashboard-summary" />
+        {summary.otherCurrencyCount > 0 && (
+          <Text style={styles.currencyNote} testID="dashboard-other-currency-note">
+            {`Totals are in ${businessCurrency ?? 'your business currency'}. ${summary.otherCurrencyCount} ${
+              summary.otherCurrencyCount === 1 ? 'invoice' : 'invoices'
+            } in other currencies ${summary.otherCurrencyCount === 1 ? "isn't" : "aren't"} included.`}
+          </Text>
+        )}
 
         <DashboardStatusBreakdown summary={summary} testID="dashboard-status-breakdown" />
 
@@ -223,4 +236,5 @@ const useStyles = makeStyles((colors) => ({
   seeAllText: { fontSize: 13, fontWeight: '600', color: colors.primary },
   recentList: { gap: 8 },
   emptyText: { color: colors.textMuted },
+  currencyNote: { color: colors.textMuted, fontSize: 12, marginTop: -4 },
 }));

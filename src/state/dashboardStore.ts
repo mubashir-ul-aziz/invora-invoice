@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { getDashboardRepository } from '@/data/container';
 import type { DashboardRepository } from '@/data/dashboard/DashboardRepository';
 import { summarizeDashboard } from '@/domain/dashboard/calculations';
-import { EMPTY_DASHBOARD_SUMMARY, type DashboardSummary } from '@/domain/dashboard/types';
+import { EMPTY_DASHBOARD_SUMMARY, type DashboardInvoiceEntry, type DashboardSummary } from '@/domain/dashboard/types';
 
 export type DashboardStatus = 'idle' | 'loading' | 'ready' | 'error';
 
@@ -11,7 +11,11 @@ interface DashboardState {
   status: DashboardStatus;
   summary: DashboardSummary;
   error: string | null;
+  /** The business currency the money figures are totalled in; null until the business profile is known. */
+  currency: string | null;
   load: () => Promise<void>;
+  /** Re-totals the loaded invoices in `currency` (the business's), so invoices in another currency are never added in. */
+  setCurrency: (currency: string | null) => void;
 }
 
 /**
@@ -25,19 +29,32 @@ interface DashboardState {
  * anything itself.
  */
 export function createDashboardStore(dashboardRepository: DashboardRepository = getDashboardRepository()) {
-  return create<DashboardState>((set) => ({
+  let entries: DashboardInvoiceEntry[] = [];
+
+  return create<DashboardState>((set, get) => ({
     status: 'idle',
     summary: EMPTY_DASHBOARD_SUMMARY,
     error: null,
+    currency: null,
 
     load: async () => {
       set({ status: 'loading', error: null });
       try {
-        const entries = await dashboardRepository.getInvoiceEntries();
-        set({ summary: summarizeDashboard(entries), status: 'ready' });
+        entries = await dashboardRepository.getInvoiceEntries();
+        set({ summary: summarizeDashboard(entries, { currency: get().currency }), status: 'ready' });
       } catch (err) {
         set({ status: 'error', error: err instanceof Error ? err.message : String(err) });
       }
+    },
+
+    setCurrency: (currency) => {
+      if (currency === get().currency) {
+        return;
+      }
+      set((state) => ({
+        currency,
+        summary: state.status === 'ready' ? summarizeDashboard(entries, { currency }) : state.summary,
+      }));
     },
   }));
 }

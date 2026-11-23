@@ -33,6 +33,19 @@ export interface SummarizeDashboardOptions {
    * `recentInvoices` below.
    */
   recentLimit?: number;
+  /**
+   * The business's currency, the one the dashboard's money figures are shown in. When given, only invoices in that
+   * currency count toward the money totals: adding a USD invoice to a EUR one would produce a meaningless number
+   * shown with the wrong symbol. Invoices saved before `Invoice.currency` existed (no currency) count as the
+   * business's currency, as they are displayed. Other invoices are still counted and listed, and reported in
+   * `otherCurrencyCount`. Omitted or null: every invoice counts (nothing to compare against).
+   */
+  currency?: string | null;
+}
+
+function normalizeCurrency(code: string | null | undefined): string | null {
+  const trimmed = code?.trim().toUpperCase();
+  return trimmed ? trimmed : null;
 }
 
 /** Rounds to the nearest cent — every value this module produces goes through this once, at the point it's computed. */
@@ -76,6 +89,12 @@ export function summarizeDashboard(
   let pendingCount = 0;
   let overdueCount = 0;
   let activeCount = 0;
+  let otherCurrencyCount = 0;
+  const totalsCurrency = normalizeCurrency(options.currency);
+  const countsTowardTotals = (entry: DashboardInvoiceEntry) => {
+    const entryCurrency = normalizeCurrency(entry.currency);
+    return totalsCurrency === null || entryCurrency === null || entryCurrency === totalsCurrency;
+  };
 
   const withStatus = entries.map((entry) => {
     const status = computeInvoiceStatus({
@@ -93,12 +112,19 @@ export function summarizeDashboard(
     }
     activeCount += 1;
     const remaining = remainingBalance(entry.grandTotal, entry.amountPaid);
+    const inTotals = countsTowardTotals(entry);
 
-    totalSales = round2(totalSales + entry.grandTotal);
-    totalPaid = round2(totalPaid + entry.amountPaid);
-    totalOutstanding = round2(totalOutstanding + remaining);
+    if (inTotals) {
+      totalSales = round2(totalSales + entry.grandTotal);
+      totalPaid = round2(totalPaid + entry.amountPaid);
+      totalOutstanding = round2(totalOutstanding + remaining);
+    } else {
+      otherCurrencyCount += 1;
+    }
     if (status === 'overdue') {
-      totalOverdue = round2(totalOverdue + remaining);
+      if (inTotals) {
+        totalOverdue = round2(totalOverdue + remaining);
+      }
       overdueCount += 1;
     } else if (status === 'paid') {
       paidCount += 1;
@@ -139,6 +165,7 @@ export function summarizeDashboard(
     paidCount,
     pendingCount,
     overdueCount,
+    otherCurrencyCount,
     recentInvoices,
   };
 }
