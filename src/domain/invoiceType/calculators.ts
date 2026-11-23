@@ -199,25 +199,39 @@ export function derivePricingQuantity(
   pricingMethodId: InvoiceTypeId,
   measurements: PricingMeasurements,
 ): number {
+  // Left to right from 1, so the double is identical to multiplying the inputs directly (l × w × h).
+  return pricingQuantityFactors(pricingMethodId, measurements).reduce((product, factor) => product * factor, 1);
+}
+
+/**
+ * The inputs whose product is the billable quantity (`derivePricingQuantity` is exactly their product): one
+ * factor for most methods, `[length, width]` for AREA, `[length, width, height]` for VOLUME, and the entered total
+ * in Enter Total mode. `calculateLineTotal` multiplies these with the unit price as exact decimals, so a line's
+ * price never depends on binary rounding of an intermediate area or volume.
+ */
+export function pricingQuantityFactors(
+  pricingMethodId: InvoiceTypeId,
+  measurements: PricingMeasurements,
+): number[] {
   const { calculationKind } = getInvoiceTypeDefinition(pricingMethodId);
   if (isDirectTotalMeasurement(pricingMethodId, measurements)) {
     // Enter Total: the entered value *is* the billable measurement — stale
     // length/width/height kept for switching back are never multiplied in.
-    return measurements.totalMeasurement ?? 0;
+    return [measurements.totalMeasurement ?? 0];
   }
   switch (calculationKind) {
     case 'weight':
-      return measurements.weight ?? 0;
+      return [measurements.weight ?? 0];
     case 'length':
-      return measurements.length ?? 0;
+      return [measurements.length ?? 0];
     case 'area':
-      return (measurements.length ?? 0) * (measurements.width ?? 0);
+      return [measurements.length ?? 0, measurements.width ?? 0];
     case 'volume':
-      return (measurements.length ?? 0) * (measurements.width ?? 0) * (measurements.height ?? 0);
+      return [measurements.length ?? 0, measurements.width ?? 0, measurements.height ?? 0];
     case 'time':
-      return measurements.quantity ?? 0;
+      return [measurements.quantity ?? 0];
     case 'quantityTimesPrice':
     default:
-      return measurements.quantity ?? 1;
+      return [measurements.quantity ?? 1];
   }
 }

@@ -1,5 +1,6 @@
-import { derivePricingQuantity } from '@/domain/invoiceType/calculators';
+import { derivePricingQuantity, pricingQuantityFactors } from '@/domain/invoiceType/calculators';
 import type { InvoiceTypeId } from '@/domain/invoiceType/invoiceTypeRegistry';
+import { amountToCents, centsToAmount, percentOfCents, productInCents } from '@/domain/shared/exactDecimal';
 
 import type { InvoiceItemInput, MeasurementMode, PriceMode } from './types';
 
@@ -69,9 +70,28 @@ export const EMPTY_INVOICE_TOTALS: InvoiceTotals = {
   grandTotal: 0,
 };
 
-/** Rounds to the nearest cent — every value this module produces goes through this once, at the point it's computed. */
-function round2(value: number): number {
-  return Math.round((value + Number.EPSILON) * 100) / 100;
+/** Adds amounts that are each a whole number of cents (line values), exactly, in integer cents. */
+function addCents(a: number, b: number): number {
+  if (!Number.isFinite(a) || !Number.isFinite(b)) {
+    return a + b;
+  }
+  return centsToAmount(amountToCents(a) + amountToCents(b));
+}
+
+/** Whether every number the line is priced from is finite — always true for a line that passed validation. */
+function isPriceable(input: LineCalcInput, calculatedQuantity: number): boolean {
+  return [calculatedQuantity, input.unitPrice, input.totalPrice ?? 0, input.discountPercent ?? 0, input.taxPercent ?? 0].every(
+    Number.isFinite,
+  );
+}
+
+/** The plain floating-point formula, kept only for non-finite preview input so the preview can show "too large". */
+function floatLineTotal(input: LineCalcInput, calculatedQuantity: number): LineCalcResult {
+  const round = (value: number) => Math.round(value * 100) / 100;
+  const subtotal = input.priceMode === 'total' ? round(input.totalPrice ?? 0) : round(calculatedQuantity * input.unitPrice);
+  const discountAmount = round(subtotal * ((input.discountPercent ?? 0) / 100));
+  const taxAmount = round((subtotal - discountAmount) * ((input.taxPercent ?? 0) / 100));
+  return { calculatedQuantity, subtotal, discountAmount, taxAmount, lineTotal: round(subtotal - discountAmount + taxAmount) };
 }
 
 /**
@@ -101,7 +121,7 @@ export function calculateLineTotal(
   input: LineCalcInput,
   pricingMethodId: InvoiceTypeId = 'general',
 ): LineCalcResult {
-  const calculatedQuantity = derivePricingQuantity(pricingMethodId, {
+  const measurements = {
     quantity: input.quantity,
     weight: input.weight ?? null,
     length: input.length ?? null,
@@ -109,14 +129,27 @@ export function calculateLineTotal(
     height: input.height ?? null,
     measurementMode: input.measurementMode,
     totalMeasurement: input.totalMeasurement ?? null,
-  });
-  const subtotal =
-    input.priceMode === 'total' ? round2(input.totalPrice ?? 0) : round2(calculatedQuantity * input.unitPrice);
-  const discountAmount = round2(subtotal * ((input.discountPercent ?? 0) / 100));
-  const taxableAmount = subtotal - discountAmount;
-  const taxAmount = round2(taxableAmount * ((input.taxPercent ?? 0) / 100));
-  const lineTotal = round2(taxableAmount + taxAmount);
-  return { calculatedQuantity, subtotal, discountAmount, taxAmount, lineTotal };
+  };
+  const calculatedQuantity = derivePricingQuantity(pricingMethodId, measurements);
+  if (!isPriceable(input, calculatedQuantity)) {
+    // Not-yet-valid preview input (the line editor's schema never lets such a line be saved): keep the old
+    // floating-point behaviour, which yields NaN/Infinity for the preview to recognise as out of range.
+    return floatLineTotal(input, calculatedQuantity);
+  }
+  // Exact decimal arithmetic, rounded half-up to cents once per value (see `domain/shared/exactDecimal.ts`).
+  const subtotalCents =
+    input.priceMode === 'total'
+      ? productInCents([input.totalPrice ?? 0])
+      : productInCents([...pricingQuantityFactors(pricingMethodId, measurements), input.unitPrice]);
+  const discountCents = percentOfCents(subtotalCents, input.discountPercent ?? 0);
+  const taxCents = percentOfCents(subtotalCents - discountCents, input.taxPercent ?? 0);
+  return {
+    calculatedQuantity,
+    subtotal: centsToAmount(subtotalCents),
+    discountAmount: centsToAmount(discountCents),
+    taxAmount: centsToAmount(taxCents),
+    lineTotal: centsToAmount(subtotalCents - discountCents + taxCents),
+  };
 }
 
 /**
@@ -166,10 +199,10 @@ export function sumInvoiceTotals(
 ): InvoiceTotals {
   return lines.reduce(
     (totals, line) => ({
-      subtotal: round2(totals.subtotal + line.subtotal),
-      discountTotal: round2(totals.discountTotal + line.discountAmount),
-      taxTotal: round2(totals.taxTotal + line.taxAmount),
-      grandTotal: round2(totals.grandTotal + line.lineTotal),
+      subtotal: addCents(totals.subtotal, line.subtotal),
+      discountTotal: addCents(totals.discountTotal, line.discountAmount),
+      taxTotal: addCents(totals.taxTotal, line.taxAmount),
+      grandTotal: addCents(totals.grandTotal, line.lineTotal),
     }),
     { ...EMPTY_INVOICE_TOTALS },
   );
