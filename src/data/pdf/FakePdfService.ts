@@ -16,8 +16,12 @@ export class FakePdfService implements PdfService {
   emailAvailable = true;
   private counter = 0;
 
-  async generatePdf(html: string): Promise<string> {
+  /** The `fileName` each `generatePdf` call asked for (undefined when none was given). */
+  generatedFileNames: (string | undefined)[] = [];
+
+  async generatePdf(html: string, options?: { fileName?: string }): Promise<string> {
     this.generatedHtml.push(html);
+    this.generatedFileNames.push(options?.fileName);
     this.counter += 1;
     return `file://fake/invoice-${this.counter}.pdf`;
   }

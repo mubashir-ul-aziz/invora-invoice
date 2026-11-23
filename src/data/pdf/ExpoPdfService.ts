@@ -4,7 +4,7 @@ import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 
 import { PDF_FOOTER_RESERVE } from '@/domain/pdf/pageFooter';
-import { assertPdfUri } from '@/domain/pdf/pdfErrors';
+import { assertPdfUri, logPdfDiagnostic } from '@/domain/pdf/pdfErrors';
 
 import type { PdfService } from './PdfService';
 import { stampPageNumbers } from './stampPageNumbers';
@@ -16,7 +16,31 @@ import { stampPageNumbers } from './stampPageNumbers';
  * other functionality in this codebase.
  */
 export class ExpoPdfService implements PdfService {
-  async generatePdf(html: string): Promise<string> {
+  async generatePdf(html: string, options?: { fileName?: string }): Promise<string> {
+    const uri = await this.renderPdf(html);
+    return options?.fileName ? this.nameForSharing(uri, options.fileName) : uri;
+  }
+
+  /**
+   * Copies the rendered PDF to `<cache>/invoice-pdfs/<fileName>`, so WhatsApp, email and other share targets show
+   * "INV-483920-12.pdf" instead of the print engine's random cache name. Any failure keeps the original file: the
+   * name must never stop an invoice from being shared.
+   */
+  private async nameForSharing(uri: string, fileName: string): Promise<string> {
+    try {
+      const directory = `${FileSystem.cacheDirectory}invoice-pdfs/`;
+      await FileSystem.makeDirectoryAsync(directory, { intermediates: true });
+      const target = `${directory}${fileName}`;
+      await FileSystem.deleteAsync(target, { idempotent: true });
+      await FileSystem.copyAsync({ from: uri, to: target });
+      return target;
+    } catch (error) {
+      logPdfDiagnostic('Could not name the PDF for sharing; using the generated file', error);
+      return uri;
+    }
+  }
+
+  private async renderPdf(html: string): Promise<string> {
     const result = await Print.printToFileAsync({
       html,
       base64: true,
@@ -32,9 +56,10 @@ export class ExpoPdfService implements PdfService {
     try {
       const stamped = await stampPageNumbers(base64);
       await FileSystem.writeAsStringAsync(uri, stamped, { encoding: 'base64' });
-    } catch {
+    } catch (error) {
       // A page-number failure must never block the invoice PDF itself — the
       // unstamped file at `uri` is still a complete, valid invoice.
+      logPdfDiagnostic('Page numbers could not be added; sharing the PDF without them', error);
     }
     return uri;
   }

@@ -119,6 +119,14 @@ describe('pdfStore', () => {
     expect(pdfService.generatedHtml).toHaveLength(2);
   });
 
+  it('names the PDF after the invoice number for sharing, on load and on template change', async () => {
+    const { store, pdfService } = await buildStore();
+    await store.getState().loadForInvoice('inv_1');
+    await store.getState().setTemplate('compact');
+    const number = store.getState().invoice!.invoiceNumber;
+    expect(pdfService.generatedFileNames).toEqual([`${number}.pdf`, `${number}.pdf`]);
+  });
+
   it('assembles the brief\'s worked example — $1,000 invoice, $300 + $200 paid -> $500 remaining', async () => {
     const payments: Payment[] = [
       { id: 'p1', invoiceId: 'inv_1', invoiceNumber: 'INV-1', customerId: 'cust_1', customerName: 'Acme Corp', amount: 300, paymentDate: '2026-01-05', method: 'cash', reference: null, notes: null, createdAt: '', updatedAt: '' },

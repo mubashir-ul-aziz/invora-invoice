@@ -10,8 +10,12 @@
  * Jest-safe double every store/screen test injects instead.
  */
 export interface PdfService {
-  /** Renders an HTML string to a local PDF file and returns its `file://` URI. Purely local — no network call, per "PDF generation must work offline". */
-  generatePdf(html: string): Promise<string>;
+  /**
+   * Renders an HTML string to a local PDF file and returns its `file://` URI. Purely local — no network call, per
+   * "PDF generation must work offline". `fileName` (e.g. "INV-483920-12.pdf") is the name the file is shared under;
+   * without it, or if naming fails, the print engine's own (random) name is kept.
+   */
+  generatePdf(html: string, options?: { fileName?: string }): Promise<string>;
   /** Opens the OS's native print/preview UI for an already-generated PDF file — this **is** the "PDF preview" surface: the user sees the real, rendered PDF (with the OS's own Share/Print actions available from inside it), not an in-app re-implementation of a PDF renderer. */
   previewPdf(uri: string): Promise<void>;
   /** Opens the native share sheet for a PDF file — surfaces WhatsApp/Mail/Drive/etc. as OS-provided share targets, per "sharing should use native mobile sharing capabilities". */

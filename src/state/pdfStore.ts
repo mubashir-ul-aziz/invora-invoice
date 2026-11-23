@@ -19,6 +19,7 @@ import type { Invoice } from '@/domain/invoice/types';
 import { existingInvoiceCustomFieldKeys, resolveInvoiceFieldConfig } from '@/domain/invoiceType/types';
 import { sumPayments } from '@/domain/payment/calculations';
 import { buildInvoicePdfData } from '@/domain/pdf/buildInvoicePdfData';
+import { invoicePdfFileName } from '@/domain/pdf/fileName';
 import { assertPdfUri, logPdfDiagnostic, PDF_GENERATION_FAILED_MESSAGE } from '@/domain/pdf/pdfErrors';
 import { renderInvoiceHtml } from '@/domain/pdf/renderInvoiceHtml';
 import type { InvoicePdfData } from '@/domain/pdf/types';
@@ -158,7 +159,7 @@ export function createPdfStore(overrides: Partial<PdfStoreDeps> = {}) {
         const settings = await deps.businessRepository.getInvoiceSettings();
         const resolvedTemplate = template ?? settings?.defaultInvoiceTemplate ?? 'classic';
         const data = await buildData(deps, invoice, resolvedTemplate);
-        const pdfUri = assertPdfUri(await deps.pdfService.generatePdf(renderInvoiceHtml(data)));
+        const pdfUri = assertPdfUri(await deps.pdfService.generatePdf(renderInvoiceHtml(data), { fileName: invoicePdfFileName(invoice.invoiceNumber) }));
         set({ invoice, data, pdfUri, status: 'ready' });
       } catch (err) {
         set(fail('generating the invoice PDF failed', err));
@@ -174,7 +175,7 @@ export function createPdfStore(overrides: Partial<PdfStoreDeps> = {}) {
       set({ status: 'loading', error: null });
       try {
         const data = await buildData(deps, invoice, template);
-        const pdfUri = assertPdfUri(await deps.pdfService.generatePdf(renderInvoiceHtml(data)));
+        const pdfUri = assertPdfUri(await deps.pdfService.generatePdf(renderInvoiceHtml(data), { fileName: invoicePdfFileName(invoice.invoiceNumber) }));
         set({ data, pdfUri, status: 'ready' });
       } catch (err) {
         set(fail('regenerating the invoice PDF with a new template failed', err));
