@@ -85,7 +85,7 @@ describe('InvoiceReviewScreen save robustness (QA BUG-01)', () => {
     await waitFor(() => expect(warn).toHaveBeenCalledWith(expect.stringContaining('[InvoiceSave] failed at after-save')));
 
     expect(await invoiceRepo.list()).toHaveLength(1);
-    expect(toastSpy).toHaveBeenCalledWith('success', expect.stringMatching(/^Invoice INV-\d{6}-1 created$/));
+    expect(toastSpy).toHaveBeenCalledWith('success', 'Invoice INV-01 created');
     expect(toastSpy.mock.calls.filter(([type]) => type === 'error')).toHaveLength(0);
     expect(useInvoiceDraftStore.getState().items).toHaveLength(0);
     toastSpy.mockRestore();

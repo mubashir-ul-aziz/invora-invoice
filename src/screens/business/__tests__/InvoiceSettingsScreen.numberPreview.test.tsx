@@ -27,21 +27,19 @@ function renderScreen() {
 
 // Kept as its own describe block (defaults + validation-rejection only) —
 // see InvoiceSettingsScreen.save.test.tsx for the successful-save paths.
-// Splitting avoids the flows sharing a module/render lifecycle within one
-// test file (same reasoning as EditBusinessCardScreen's split in Phase 1).
-/** BUG-19 — the number preview never shows a malformed "INV--1". */
+/** The preview is `prefix + 2-digit sequence` (INV-01), never a malformed "INV--1", and never the business code. */
 describe('InvoiceSettingsScreen next-number preview', () => {
-  it('shows a placeholder before a business code exists', async () => {
+  it('shows INV-01 before anything is saved', async () => {
     mockStore = createInvoiceSettingsStore(new InMemoryBusinessRepository());
     const view = await renderScreen();
 
     await waitFor(() => expect(view.getByTestId('field-nextInvoiceNumber')).toBeTruthy());
-    const text = view.getByTestId('field-nextInvoiceNumber');
-    expect(JSON.stringify(text.props.children)).toContain('assigned when your first invoice is saved');
-    expect(JSON.stringify(text.props.children)).not.toContain('INV--');
+    const text = JSON.stringify(view.getByTestId('field-nextInvoiceNumber').props.children);
+    expect(text).toContain('INV-01');
+    expect(text).not.toContain('INV--');
   });
 
-  it('shows the real format once the business is set up', async () => {
+  it('shows the saved sequence, zero-padded, without the business code', async () => {
     const repo = new InMemoryBusinessRepository();
     const profile = await repo.saveProfile({ ...EMPTY_BUSINESS_PROFILE_INPUT, nextInvoiceNumber: 4 });
     mockStore = createInvoiceSettingsStore(repo);
@@ -49,9 +47,10 @@ describe('InvoiceSettingsScreen next-number preview', () => {
     const view = await renderScreen();
 
     await waitFor(() =>
-      expect(JSON.stringify(view.getByTestId('field-nextInvoiceNumber').props.children)).toContain(
-        `INV-${profile.businessCode}-4`,
-      ),
+      expect(JSON.stringify(view.getByTestId('field-nextInvoiceNumber').props.children)).toContain('INV-04'),
+    );
+    expect(JSON.stringify(view.getByTestId('field-nextInvoiceNumber').props.children)).not.toContain(
+      profile.businessCode,
     );
   });
 });

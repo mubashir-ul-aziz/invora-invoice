@@ -72,14 +72,13 @@ describe('InvoiceReviewScreen save (create)', () => {
     fireEvent.press(view.getByTestId('save-invoice'));
 
     await waitFor(() => expect(navigation.popToTop).toHaveBeenCalled());
-    expect(toastSpy).toHaveBeenCalledWith('success', expect.stringMatching(/^Invoice INV-\d{6}-1 created$/));
+    expect(toastSpy).toHaveBeenCalledWith('success', 'Invoice INV-01 created');
     expect(navigation.navigate).toHaveBeenCalledWith('InvoiceDetail', { invoiceId: expect.any(String) });
 
     const created = await invoiceRepo.list();
     expect(created).toHaveLength(1);
-    // The business code is generated, not hardcoded — assert the shape
-    // (prefix + 6-digit business id + sequence) rather than a literal value.
-    expect(created[0].invoiceNumber).toMatch(/^INV-\d{6}-1$/);
+    // Prefix + 2-digit padded sequence; the business code is no longer part of it.
+    expect(created[0].invoiceNumber).toBe('INV-01');
     expect(created[0].items[0].lineTotal).toBe(50);
     toastSpy.mockRestore();
   });

@@ -219,7 +219,7 @@ export class InMemoryBusinessRepository implements BusinessRepository {
     const businessCode = this.row?.businessCode ?? generateBusinessCode();
     const invoicePrefix = this.row?.invoicePrefix ?? 'INV-';
     const nextInvoiceNumber = this.row?.nextInvoiceNumber ?? 1;
-    const invoiceNumber = formatNextInvoiceNumber(invoicePrefix, businessCode, nextInvoiceNumber);
+    const invoiceNumber = formatNextInvoiceNumber(invoicePrefix, nextInvoiceNumber);
     this.row = {
       id: this.row?.id ?? generateLocalId('biz_'),
       businessCode,

@@ -54,6 +54,7 @@ export function getDatabase(): Promise<void> {
       await ensureCustomerColumns(sqliteConnection);
       await ensureSubscriptionStateColumns(sqliteConnection);
       await ensureBackupLogColumns(sqliteConnection);
+      await restartInvoiceNumberingOnce(sqliteConnection);
       // Must never stop the app opening. It only fills empty columns, so a failure just retries next launch.
       await backfillInvoiceSnapshots(sqliteConnection).catch(() => undefined);
       drizzleDb = drizzle(sqliteConnection, { schema });
@@ -201,6 +202,25 @@ async function ensureBackupLogColumns(db: SQLite.SQLiteDatabase): Promise<void> 
       await db.execAsync(`ALTER TABLE backup_log ADD COLUMN ${column} ${definition};`);
     }
   }
+}
+
+/** `PRAGMA user_version` once the invoice counter has been restarted for the `INV-01` format. */
+const INVOICE_NUMBER_RESTART_DB_VERSION = 1;
+
+/**
+ * One-time step for the switch from `INV-483920-12` to `INV-01` numbering: restarts the invoice counter at 1 so
+ * the next new invoice is `INV-01`. Runs once per database, marked by `PRAGMA user_version`, in one transaction so
+ * the reset and the marker land together. Existing invoices keep their stored numbers; a new number that an old
+ * invoice already uses is skipped by `SqliteBusinessRepository.reserveNextInvoiceNumber()`. A no-op on a fresh install.
+ */
+async function restartInvoiceNumberingOnce(db: SQLite.SQLiteDatabase): Promise<void> {
+  const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version;');
+  if ((row?.user_version ?? 0) >= INVOICE_NUMBER_RESTART_DB_VERSION) {
+    return;
+  }
+  await db.execAsync(
+    `BEGIN; UPDATE business SET next_invoice_number = 1; PRAGMA user_version = ${INVOICE_NUMBER_RESTART_DB_VERSION}; COMMIT;`,
+  );
 }
 
 /**

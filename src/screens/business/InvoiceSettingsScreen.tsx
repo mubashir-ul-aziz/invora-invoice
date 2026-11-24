@@ -14,7 +14,6 @@ import { KeyboardAvoidingScreen } from '@/components/shared/KeyboardAvoidingScre
 import { TemplatePreview } from '@/components/settings/TemplateCard';
 import { formValuesToSettingsInput, settingsToFormDefaults } from '@/domain/business/formMapping';
 import {
-  INVOICE_NUMBER_PENDING_LABEL,
   previewNextInvoiceNumber,
   INVOICE_TEMPLATE_OPTIONS,
   INVOICE_TYPE_OPTIONS,
@@ -146,11 +145,7 @@ export function InvoiceSettingsScreen({ navigation }: Props) {
             <Text style={styles.previewLabel}>Preview Reference</Text>
             <Text style={styles.previewValue} testID="field-nextInvoiceNumber">
               Next invoice:{' '}
-              {previewNextInvoiceNumber(
-                settings?.invoicePrefix ?? 'INV-',
-                settings?.businessCode,
-                settings?.nextInvoiceNumber ?? 1,
-              ) ?? INVOICE_NUMBER_PENDING_LABEL.toLowerCase()}
+              {previewNextInvoiceNumber(settings?.invoicePrefix ?? 'INV-', settings?.nextInvoiceNumber ?? 1)}
             </Text>
           </View>
         </View>

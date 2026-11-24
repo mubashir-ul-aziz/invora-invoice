@@ -59,8 +59,8 @@ export function businessCodeFromUuid(uuid: string): string {
 }
 
 /**
- * Generates a business's 6-digit business code, the fixed middle part of every invoice number it issues
- * (`INV-483920-1`, see `domain/business/types.ts`'s `formatNextInvoiceNumber`).
+ * Generates a business's 6-digit business code (its "Business ID"). It was the middle part of older invoice numbers
+ * (`INV-483920-1`); new invoice numbers are `prefix + sequence` (`INV-01`) without it.
  *
  * UUID-based: derived from a cryptographically random version-4 UUID (`randomUuid`), replacing the earlier
  * `Math.random()` number. The format is unchanged, so existing invoice numbers, invoice-number previews, backups and

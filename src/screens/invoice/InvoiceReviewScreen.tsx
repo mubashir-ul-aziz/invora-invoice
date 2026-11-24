@@ -86,7 +86,7 @@ export function InvoiceReviewScreen({ navigation }: Props) {
     draft.mode === 'edit'
       ? existingInvoiceNumber
       : profile
-        ? previewNextInvoiceNumber(profile.invoicePrefix, profile.businessCode, profile.nextInvoiceNumber)
+        ? previewNextInvoiceNumber(profile.invoicePrefix, profile.nextInvoiceNumber)
         : null;
 
   // `isSubmitting` only disables the button after a re-render; two taps in the same frame would both start a save.

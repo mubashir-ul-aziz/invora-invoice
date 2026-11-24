@@ -30,7 +30,7 @@ describe('SqliteBusinessRepository.reserveNextInvoiceNumber (real SQLite)', () =
 
     expect(new Set(numbers).size).toBe(20);
     expect([...numbers].sort((a, b) => Number(a.split('-').pop()) - Number(b.split('-').pop()))).toEqual(
-      Array.from({ length: 20 }, (_, i) => `INV-ABC123-${i + 5}`),
+      Array.from({ length: 20 }, (_, i) => `INV-${String(i + 5).padStart(2, '0')}`),
     );
     expect(businessRow()).toEqual([{ name: 'Acme', code: 'ABC123', prefix: 'INV-', next: 25 }]);
   });
@@ -44,7 +44,7 @@ describe('SqliteBusinessRepository.reserveNextInvoiceNumber (real SQLite)', () =
     expect(rows).toHaveLength(1);
     expect(rows[0].code).toMatch(/\S/);
     expect(new Set(numbers).size).toBe(5);
-    expect(numbers.sort()).toEqual([1, 2, 3, 4, 5].map((n) => `INV-${rows[0].code}-${n}`));
+    expect(numbers.sort()).toEqual(['INV-01', 'INV-02', 'INV-03', 'INV-04', 'INV-05']);
     expect(rows[0].next).toBe(6);
   });
 
@@ -60,8 +60,24 @@ describe('SqliteBusinessRepository.reserveNextInvoiceNumber (real SQLite)', () =
 
     const [row] = businessRow();
     expect(row.code).toMatch(/\S/);
-    expect(first).toBe(`QA-${row.code}-7`);
-    expect(second).toBe(`QA-${row.code}-8`);
+    expect(first).toBe('QA-07');
+    expect(second).toBe('QA-08');
     expect(row).toMatchObject({ name: 'Legacy Co', prefix: 'QA-', next: 9 });
+  });
+
+  it('skips a number an existing invoice already uses (e.g. an old INV-10 after the restart at 01)', async () => {
+    const db = getTestDatabase().sqlite;
+    db.exec(
+      `INSERT INTO business (id, name, share_slug, business_code, invoice_prefix, next_invoice_number, created_at, updated_at)
+       VALUES ('default', 'Acme', 'acme', '483920', 'INV-', 10, ${T}, ${T});
+       INSERT INTO customer (id, name, created_at, updated_at) VALUES ('c1', 'Client Co', ${T}, ${T});
+       INSERT INTO invoice (id, invoice_number, customer_id, customer_name, invoice_type, issue_date, created_at, updated_at)
+         VALUES ('old10', 'INV-10', 'c1', 'Client Co', 'general', '2026-01-01', ${T}, ${T}),
+                ('old11', 'INV-11', 'c1', 'Client Co', 'general', '2026-01-02', ${T}, ${T});`,
+    );
+    const repo = new SqliteBusinessRepository();
+
+    expect(await repo.reserveNextInvoiceNumber()).toBe('INV-12');
+    expect(businessRow()[0].next).toBe(13);
   });
 });

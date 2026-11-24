@@ -41,7 +41,8 @@ describe('SqliteBusinessRepository business code stability (real SQLite)', () =>
     await repo.addCustomUnit('generic', 'roll');
     const number = await repo.reserveNextInvoiceNumber();
 
-    expect(number).toBe(`BILL-${code}-1`);
+    // The code stays an internal Business ID; new invoice numbers no longer contain it.
+    expect(number).toBe('BILL-01');
     expect(storedCode()).toBe(code);
 
     // "Restart": a fresh repository instance reading the same database.
@@ -60,7 +61,7 @@ describe('SqliteBusinessRepository business code stability (real SQLite)', () =>
     expect((await repo.getProfile())?.businessCode).toBe(legacy);
     await repo.saveProfile(VALID_BUSINESS_PROFILE_INPUT);
     await repo.addCustomUnit('weight', 'stone');
-    expect((await repo.reserveNextInvoiceNumber()).split('-')[1]).toBe(legacy);
+    expect(await repo.reserveNextInvoiceNumber()).toBe('INV-01');
     expect(storedCode()).toBe(legacy);
   });
 
@@ -81,7 +82,7 @@ describe('SqliteBusinessRepository business code stability (real SQLite)', () =>
     const code = storedCode();
     expect(code).toMatch(/^[1-9]\d{5}$/);
     expect(results.map((result) => result?.businessCode)).toEqual([code, code, code, code]);
-    expect((await repo.reserveNextInvoiceNumber()).split('-')[1]).toBe(code);
+    await repo.reserveNextInvoiceNumber();
     expect(storedCode()).toBe(code);
   });
 });

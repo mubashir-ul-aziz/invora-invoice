@@ -40,9 +40,9 @@ export interface BusinessProfile {
    * business row is first created and never reassigned afterwards — see
    * `generateBusinessCode()` in `lib/id.ts`. Repository-managed, like `id`;
    * never accepted from user input and not part of `BusinessProfileInput`,
-   * so nothing in the app can change it once set. It's the fixed half of
-   * every invoice number this business issues — see `formatNextInvoiceNumber`
-   * below.
+   * so nothing in the app can change it once set. Shown as the "Business ID";
+   * no longer part of new invoice numbers (`INV-01`, see
+   * `formatNextInvoiceNumber` below), though older ones (`INV-483920-3`) contain it.
    */
   businessCode: string;
   invoicePrefix: string;
@@ -132,37 +132,27 @@ export const PAYMENT_TERMS_OPTIONS: { value: number | null; label: string }[] = 
   { value: 60, label: 'Net 60' },
 ];
 
-/**
- * Formats an invoice number from the business's prefix, its fixed 6-digit
- * `businessCode`, and the sequential number — e.g. `"INV-483920-1"`. The
- * sequence (`nextNumber`) always advances 1, 2, 3, … via
- * `BusinessRepository.reserveNextInvoiceNumber()`; combining it with the
- * business code keeps every invoice number this business issues globally
- * distinguishable even if the prefix is later changed or left blank. Used
- * both to reserve the real number for a new invoice and to render the
- * read-only "next invoice number" preview on the Business/Invoice Settings
- * screens.
- */
-/** Shown in place of a number preview before the business code exists (BUG-19). */
-export const INVOICE_NUMBER_PENDING_LABEL = 'Assigned when your first invoice is saved';
+/** The sequence part is zero-padded to at least this many digits: 1 → "01", 99 → "99", 100 → "100" (no upper limit). */
+export const INVOICE_NUMBER_MIN_DIGITS = 2;
 
 /**
- * The next invoice number as a preview, or `null` while the business code
- * doesn't exist yet — never a malformed "INV--1" (BUG-19). The real number is
- * always complete: `reserveNextInvoiceNumber` creates the code before using it.
+ * Formats an invoice number from the business's prefix and the sequential
+ * number, e.g. `"INV-01"`, `"INV-02"` … `"INV-99"`, `"INV-100"`. The sequence
+ * (`nextNumber`) advances 1, 2, 3, … via
+ * `BusinessRepository.reserveNextInvoiceNumber()`. A prefix that ends in a
+ * letter or digit (`"INV"`) gets a `-` separator so it still reads
+ * `"INV-01"`; one that already ends in a separator (`"INV-"`, `"INV/"`) is
+ * used as is. Used both to reserve the real number for a new invoice and to
+ * render the read-only "next invoice number" previews.
  */
-export function previewNextInvoiceNumber(
-  prefix: string,
-  businessCode: string | null | undefined,
-  nextNumber: number,
-): string | null {
-  return businessCode && businessCode.trim() ? formatNextInvoiceNumber(prefix, businessCode, nextNumber) : null;
+export function formatNextInvoiceNumber(prefix: string, nextNumber: number): string {
+  const cleanPrefix = (prefix ?? '').trim();
+  const separator = /[A-Za-z0-9]$/.test(cleanPrefix) ? '-' : '';
+  const sequence = String(Math.max(1, Math.trunc(nextNumber))).padStart(INVOICE_NUMBER_MIN_DIGITS, '0');
+  return `${cleanPrefix}${separator}${sequence}`;
 }
 
-export function formatNextInvoiceNumber(
-  prefix: string,
-  businessCode: string,
-  nextNumber: number,
-): string {
-  return `${prefix}${businessCode}-${nextNumber}`;
+/** The next invoice number as shown in read-only previews; always the same string `reserveNextInvoiceNumber` will issue. */
+export function previewNextInvoiceNumber(prefix: string, nextNumber: number): string {
+  return formatNextInvoiceNumber(prefix, nextNumber);
 }

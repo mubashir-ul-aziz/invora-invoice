@@ -24,8 +24,8 @@ export const business = sqliteTable('business', {
   /**
    * Unique 6-digit business id (e.g. `"483920"`), generated once when this
    * row is first created (`generateBusinessCode()`) and never reassigned
-   * afterwards — it's the fixed half of every invoice number this business
-   * issues (see `formatNextInvoiceNumber` in `domain/business/types.ts`).
+   * afterwards. Older invoice numbers (`INV-483920-3`) contain it; new ones
+   * (`INV-01`, see `formatNextInvoiceNumber` in `domain/business/types.ts`) don't.
    * Nullable only so pre-existing installs from before this column existed
    * (backfilled via `BUSINESS_COLUMN_UPGRADES`/`ensureBusinessColumns()` in
    * `db/client.ts`) can have a code generated and persisted lazily, the next

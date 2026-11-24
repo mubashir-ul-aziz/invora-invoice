@@ -65,7 +65,7 @@ describe('InvoiceReviewScreen', () => {
 
   it('shows the customer, invoice type, items and computed totals for a create-mode draft', async () => {
     const businessRepo = new InMemoryBusinessRepository();
-    const savedProfile = await businessRepo.saveProfile({
+    await businessRepo.saveProfile({
       ...EMPTY_BUSINESS_PROFILE_INPUT,
       invoicePrefix: 'ACM-',
       nextInvoiceNumber: 3,
@@ -83,7 +83,7 @@ describe('InvoiceReviewScreen', () => {
     await waitFor(() => expect(view.getByText('Acme Co')).toBeTruthy());
     expect(view.getByText('General')).toBeTruthy();
     expect(view.getByText('Widget')).toBeTruthy();
-    await waitFor(() => expect(view.getByText(`ACM-${savedProfile.businessCode}-3`)).toBeTruthy());
+    await waitFor(() => expect(view.getByText('ACM-03')).toBeTruthy());
   });
 
   it('"Edit items" navigates back to the items step', async () => {

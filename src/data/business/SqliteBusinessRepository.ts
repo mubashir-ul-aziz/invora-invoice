@@ -27,7 +27,7 @@ import {
 import { generateBusinessCode, generateLocalId } from '@/lib/id';
 
 import { getDatabase, getDrizzle } from '../db/client';
-import { business } from '../db/schema';
+import { business, invoice } from '../db/schema';
 import type { BusinessRepository } from './BusinessRepository';
 
 /** Same single on-device business row `SqliteBusinessCardRepository` uses. */
@@ -35,8 +35,8 @@ const BUSINESS_ID = 'default';
 
 /**
  * The value to write to `business_code` on an UPDATE: the stored code when there is one, otherwise `code`.
- * A business code is assigned once and is part of every invoice number the business issues, so no write may
- * replace it, including one racing a lazy backfill. Same `coalesce` rule as `reserveNextInvoiceNumber`.
+ * A business code is assigned once and never changes (older invoice numbers such as `INV-483920-3` contain it), so
+ * no write may replace it, including one racing a lazy backfill. Same `coalesce` rule as `reserveNextInvoiceNumber`.
  */
 function fillBusinessCodeOnly(code: string) {
   return sql<string>`coalesce(nullif(${business.businessCode}, ''), ${code})`;
@@ -391,13 +391,31 @@ export class SqliteBusinessRepository implements BusinessRepository {
    * statement, which SQLite executes as one unit — so concurrent callers can
    * never read the same value, unlike the previous select-then-write. The row
    * is first created if missing (`INSERT … ON CONFLICT DO NOTHING`, itself
-   * race-free). A missing business code is filled the same way, once. Number
-   * format, prefix and the increasing sequence are unchanged.
+   * race-free). A missing business code is filled the same way, once (it is
+   * kept as an internal value but is no longer part of the invoice number).
+   *
+   * The number is `prefix + 2-digit-padded sequence` (`INV-01`). A number some
+   * existing invoice already carries (e.g. an `INV-10` issued by an older app
+   * version before the sequence restarted at 01) is skipped, so creating an
+   * invoice never trips the `invoice_number` unique index.
    */
   async reserveNextInvoiceNumber(): Promise<string> {
     await getDatabase();
     const db = getDrizzle();
+    for (;;) {
+      const candidate = await this.reserveOneInvoiceNumber(db);
+      const taken = await db
+        .select({ id: invoice.id })
+        .from(invoice)
+        .where(eq(invoice.invoiceNumber, candidate))
+        .limit(1);
+      if (taken.length === 0) {
+        return candidate;
+      }
+    }
+  }
 
+  private async reserveOneInvoiceNumber(db: ReturnType<typeof getDrizzle>): Promise<string> {
     const now = Date.now();
     await db
       .insert(business)
@@ -431,6 +449,6 @@ export class SqliteBusinessRepository implements BusinessRepository {
       throw new Error('Could not reserve an invoice number.');
     }
     // RETURNING reports the post-update counter; the reserved number is the one before it.
-    return formatNextInvoiceNumber(reserved.invoicePrefix, reserved.businessCode ?? '', reserved.nextInvoiceNumber - 1);
+    return formatNextInvoiceNumber(reserved.invoicePrefix, reserved.nextInvoiceNumber - 1);
   }
 }

@@ -50,7 +50,7 @@ describe('invoiceStore', () => {
 
   it('create reserves an invoice number from the business repository, then creates', async () => {
     const business = new InMemoryBusinessRepository();
-    const savedProfile = await business.saveProfile({
+    await business.saveProfile({
       ...EMPTY_BUSINESS_PROFILE_INPUT,
       invoicePrefix: 'ACM-',
       nextInvoiceNumber: 5,
@@ -59,7 +59,7 @@ describe('invoiceStore', () => {
 
     const created = await store.getState().create(makeInput());
 
-    expect(created.invoiceNumber).toBe(`ACM-${savedProfile.businessCode}-5`);
+    expect(created.invoiceNumber).toBe('ACM-05');
     expect(store.getState().entries).toHaveLength(1);
     expect(store.getState().entries[0].totals.grandTotal).toBe(100);
     expect(store.getState().entries[0].status).toBe('unpaid');

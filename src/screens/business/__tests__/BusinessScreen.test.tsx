@@ -80,7 +80,7 @@ describe('BusinessScreen', () => {
     // The business id is generated, not hardcoded — read it back instead of
     // assuming a literal value.
     expect(view.getByText(saved.businessCode)).toBeTruthy();
-    expect(view.getByText(`ACM-${saved.businessCode}-7`)).toBeTruthy();
+    expect(view.getByText('ACM-07')).toBeTruthy();
   });
 
   it('navigates to business settings and the digital card', async () => {

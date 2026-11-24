@@ -116,10 +116,10 @@ describe('InMemoryBusinessRepository', () => {
     });
 
     const first = await repo.reserveNextInvoiceNumber();
-    expect(first).toBe(`ACM-${saved.businessCode}-5`);
+    expect(first).toBe('ACM-05');
 
     const second = await repo.reserveNextInvoiceNumber();
-    expect(second).toBe(`ACM-${saved.businessCode}-6`);
+    expect(second).toBe('ACM-06');
 
     const profile = await repo.getProfile();
     expect(profile?.nextInvoiceNumber).toBe(7);
@@ -130,7 +130,7 @@ describe('InMemoryBusinessRepository', () => {
   it('reserveNextInvoiceNumber works even before a business profile was ever saved, assigning a fresh business code', async () => {
     const repo = new InMemoryBusinessRepository();
     const first = await repo.reserveNextInvoiceNumber();
-    expect(first).toMatch(/^INV-\d{6}-1$/);
+    expect(first).toBe('INV-01');
   });
 
   it('reserveNextInvoiceNumber never clobbers other business fields', async () => {

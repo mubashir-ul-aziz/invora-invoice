@@ -102,6 +102,6 @@ describe('InvoiceReviewScreen save (create) with no business saved', () => {
     await waitFor(() => expect(navigation.popToTop).toHaveBeenCalled());
     const created = await invoiceRepo.list();
     expect(created).toHaveLength(1);
-    expect(created[0].invoiceNumber).toMatch(/^INV-\d{6}-1$/);
+    expect(created[0].invoiceNumber).toBe('INV-01');
   });
 });
