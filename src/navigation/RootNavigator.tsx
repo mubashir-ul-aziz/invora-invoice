@@ -2,6 +2,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import React from 'react';
 
+import { withReadOnlyGate } from '@/components/account/ReadOnlyGate';
 import { AppHeader } from '@/components/shared/AppHeader';
 import { PricingScreen } from '@/screens/subscription/PricingScreen';
 import { BusinessScreen } from '@/screens/business/BusinessScreen';
@@ -47,6 +48,30 @@ import { SettingsScreen } from '@/screens/settings/SettingsScreen';
 import { MainTabBar } from './MainTabBar';
 import { MAIN_TABS, type MainTabParamList } from './tabs';
 import type { RootStackParamList } from './types';
+
+
+/**
+ * Screens that create or edit business records. While business data is
+ * read-only after Sign Out they show the read-only notice instead (see
+ * `withReadOnlyGate`). Built once here so the wrapped components keep a
+ * stable identity across renders.
+ */
+const Gated = {
+  EditBusinessScreen: withReadOnlyGate(EditBusinessScreen),
+  InvoiceSettingsScreen: withReadOnlyGate(InvoiceSettingsScreen),
+  InvoiceTypeSelectionScreen: withReadOnlyGate(InvoiceTypeSelectionScreen),
+  CustomInvoiceTypeScreen: withReadOnlyGate(CustomInvoiceTypeScreen),
+  CreateItemScreen: withReadOnlyGate(CreateItemScreen),
+  EditItemScreen: withReadOnlyGate(EditItemScreen),
+  CreateCustomerScreen: withReadOnlyGate(CreateCustomerScreen),
+  EditCustomerScreen: withReadOnlyGate(EditCustomerScreen),
+  CreateInvoiceItemsScreen: withReadOnlyGate(CreateInvoiceItemsScreen),
+  EditInvoiceLineScreen: withReadOnlyGate(EditInvoiceLineScreen),
+  InvoiceReviewScreen: withReadOnlyGate(InvoiceReviewScreen),
+  EditInvoiceScreen: withReadOnlyGate(EditInvoiceScreen),
+  RecordPaymentScreen: withReadOnlyGate(RecordPaymentScreen),
+  EditPaymentScreen: withReadOnlyGate(EditPaymentScreen),
+};
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<MainTabParamList>();
@@ -105,12 +130,12 @@ function TabStack({ initialRouteName }: { initialRouteName: keyof RootStackParam
       */}
       <Stack.Screen
         name="EditBusiness"
-        component={EditBusinessScreen}
+        component={Gated.EditBusinessScreen}
         options={{ title: 'Edit Business' }}
       />
       <Stack.Screen
         name="EditBusinessCard"
-        component={EditBusinessScreen}
+        component={Gated.EditBusinessScreen}
         options={{ title: 'Edit Business' }}
       />
       <Stack.Screen
@@ -120,17 +145,17 @@ function TabStack({ initialRouteName }: { initialRouteName: keyof RootStackParam
       />
       <Stack.Screen
         name="InvoiceSettings"
-        component={InvoiceSettingsScreen}
+        component={Gated.InvoiceSettingsScreen}
         options={{ title: 'Invoice Settings' }}
       />
       <Stack.Screen
         name="InvoiceTypeSelection"
-        component={InvoiceTypeSelectionScreen}
+        component={Gated.InvoiceTypeSelectionScreen}
         options={{ title: 'Invoice Type' }}
       />
       <Stack.Screen
         name="CustomInvoiceType"
-        component={CustomInvoiceTypeScreen}
+        component={Gated.CustomInvoiceTypeScreen}
         options={{ title: 'Custom Invoice Type' }}
       />
       <Stack.Screen
@@ -145,10 +170,10 @@ function TabStack({ initialRouteName }: { initialRouteName: keyof RootStackParam
       />
       <Stack.Screen
         name="CreateItem"
-        component={CreateItemScreen}
+        component={Gated.CreateItemScreen}
         options={{ title: 'New Item' }}
       />
-      <Stack.Screen name="EditItem" component={EditItemScreen} options={{ title: 'Edit Item' }} />
+      <Stack.Screen name="EditItem" component={Gated.EditItemScreen} options={{ title: 'Edit Item' }} />
       <Stack.Screen
         name="CustomerList"
         component={CustomerListScreen}
@@ -161,12 +186,12 @@ function TabStack({ initialRouteName }: { initialRouteName: keyof RootStackParam
       />
       <Stack.Screen
         name="CreateCustomer"
-        component={CreateCustomerScreen}
+        component={Gated.CreateCustomerScreen}
         options={{ title: 'New Customer' }}
       />
       <Stack.Screen
         name="EditCustomer"
-        component={EditCustomerScreen}
+        component={Gated.EditCustomerScreen}
         options={{ title: 'Edit Customer' }}
       />
       <Stack.Screen
@@ -182,23 +207,23 @@ function TabStack({ initialRouteName }: { initialRouteName: keyof RootStackParam
       <Stack.Screen name="InvoiceList" component={InvoiceListScreen} options={{ title: 'Invoices' }} />
       <Stack.Screen
         name="CreateInvoiceItems"
-        component={CreateInvoiceItemsScreen}
+        component={Gated.CreateInvoiceItemsScreen}
         options={{ title: 'Invoice Items' }}
       />
       <Stack.Screen
         name="EditInvoiceLine"
-        component={EditInvoiceLineScreen}
+        component={Gated.EditInvoiceLineScreen}
         options={{ title: 'Line Item' }}
       />
-      <Stack.Screen name="InvoiceReview" component={InvoiceReviewScreen} options={{ title: 'Review Invoice' }} />
+      <Stack.Screen name="InvoiceReview" component={Gated.InvoiceReviewScreen} options={{ title: 'Review Invoice' }} />
       <Stack.Screen name="InvoiceDetail" component={InvoiceDetailScreen} options={{ title: 'Invoice' }} />
-      <Stack.Screen name="EditInvoice" component={EditInvoiceScreen} options={{ title: 'Edit Invoice' }} />
+      <Stack.Screen name="EditInvoice" component={Gated.EditInvoiceScreen} options={{ title: 'Edit Invoice' }} />
       <Stack.Screen
         name="RecordPayment"
-        component={RecordPaymentScreen}
+        component={Gated.RecordPaymentScreen}
         options={{ title: 'Record Payment' }}
       />
-      <Stack.Screen name="EditPayment" component={EditPaymentScreen} options={{ title: 'Edit Payment' }} />
+      <Stack.Screen name="EditPayment" component={Gated.EditPaymentScreen} options={{ title: 'Edit Payment' }} />
       <Stack.Screen
         name="PaymentHistory"
         component={PaymentHistoryScreen}

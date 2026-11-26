@@ -28,9 +28,16 @@ import { InvoiceCancelledError } from '@/domain/invoice/errors';
 import { logInvoiceSaveFailure, type InvoiceSaveStage } from '@/domain/invoice/saveDiagnostics';
 import { InvoiceLimitError } from '@/domain/subscription/invoiceAccess';
 
+import { assertBusinessWritable, isReadOnlyModeError } from './businessWriteGuard';
+
 /** Refusals the save screen explains to the user itself (limit reached, too large, cancelled), not failures to log. */
 function isExpectedSaveOutcome(error: unknown): boolean {
-  return error instanceof InvoiceLimitError || error instanceof NumericLimitError || error instanceof InvoiceCancelledError;
+  return (
+    error instanceof InvoiceLimitError ||
+    error instanceof NumericLimitError ||
+    error instanceof InvoiceCancelledError ||
+    isReadOnlyModeError(error)
+  );
 }
 
 /**
@@ -193,6 +200,7 @@ export function createInvoiceStore(
       const run = async () => {
         let stage: InvoiceSaveStage = 'limits';
         try {
+          assertBusinessWritable();
           assertInvoiceWithinLimits(input.items, input.invoiceTypeId);
           stage = 'entitlement';
           await creationGate?.assertCanCreate();
@@ -243,6 +251,7 @@ export function createInvoiceStore(
     },
 
     update: async (id, input) => {
+      assertBusinessWritable();
       try {
         const existing = await invoiceRepository.getById(id);
         if (existing) {
@@ -260,11 +269,13 @@ export function createInvoiceStore(
     },
 
     cancel: async (id) => {
+      assertBusinessWritable();
       await invoiceRepository.cancel(id);
       await get().load();
     },
 
     remove: async (id) => {
+      assertBusinessWritable();
       await invoiceRepository.delete(id);
       await get().load();
     },

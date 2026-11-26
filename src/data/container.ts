@@ -4,11 +4,21 @@ import { Linking, Platform } from 'react-native';
 
 import { getReferralLinks } from '@/domain/referral/referralConfig';
 import { getPlayStoreUrls } from '@/domain/review/reviewPolicy';
+import { assertBusinessWritable } from '@/state/businessWriteGuard';
 
 import type { BusinessRepository } from './business/BusinessRepository';
 import { SqliteBusinessRepository } from './business/SqliteBusinessRepository';
 import type { BusinessCardRepository } from './businessCard/BusinessCardRepository';
 import { SqliteBusinessCardRepository } from './businessCard/SqliteBusinessCardRepository';
+import {
+  guardBackupRepository,
+  guardBusinessCardRepository,
+  guardBusinessRepository,
+  guardCustomerRepository,
+  guardInvoiceRepository,
+  guardItemRepository,
+  guardPaymentRepository,
+} from './guard/businessWriteGuards';
 import type { CustomerRepository } from './customer/CustomerRepository';
 import { SqliteCustomerRepository } from './customer/SqliteCustomerRepository';
 import type { CustomerActivityRepository } from './customerActivity/CustomerActivityRepository';
@@ -72,6 +82,9 @@ import { ExpoBackupEncryptionService } from './cloudBackup/encryption/ExpoBackup
 import type { UserIdentityRepository } from './identity/UserIdentityRepository';
 import { SqliteUserIdentityRepository } from './identity/SqliteUserIdentityRepository';
 import { IdentityService } from './identity/IdentityService';
+import { AccountService } from './account/AccountService';
+import type { AuthService } from './auth/AuthService';
+import { GoogleAuthService } from './auth/GoogleAuthService';
 import type { CloudUpgradeService } from './subscription/CloudUpgradeService';
 import { PlaceholderCloudUpgradeService } from './subscription/PlaceholderCloudUpgradeService';
 import type { ConnectivityService } from './subscription/ConnectivityService';
@@ -91,6 +104,10 @@ import { SubscriptionService } from './subscription/SubscriptionService';
  * Composition root: the one place that knows which concrete repository/
  * service implementation is wired up at runtime. Screens and stores depend
  * only on the interfaces above.
+ *
+ * Every repository that writes business data is handed out wrapped in its
+ * read-only guard (`data/guard/businessWriteGuards.ts`), so nothing can write
+ * while the data is read-only after Sign Out, even code that skips the stores.
  *
  * Tests / Storybook-style previews should not import this module — they
  * should construct an `InMemoryBusinessCardRepository` directly and inject
@@ -139,45 +156,47 @@ let invoiceUsageTracker: InvoiceUsageTracker | null = null;
 let entitlementService: EntitlementService | null = null;
 let userIdentityRepository: UserIdentityRepository | null = null;
 let identityService: IdentityService | null = null;
+let authService: AuthService | null = null;
+let accountService: AccountService | null = null;
 
 export function getBusinessCardRepository(): BusinessCardRepository {
   if (!businessCardRepository) {
-    businessCardRepository = new SqliteBusinessCardRepository();
+    businessCardRepository = guardBusinessCardRepository(new SqliteBusinessCardRepository(), assertBusinessWritable);
   }
   return businessCardRepository;
 }
 
 export function getBusinessRepository(): BusinessRepository {
   if (!businessRepository) {
-    businessRepository = new SqliteBusinessRepository();
+    businessRepository = guardBusinessRepository(new SqliteBusinessRepository(), assertBusinessWritable);
   }
   return businessRepository;
 }
 
 export function getItemRepository(): ItemRepository {
   if (!itemRepository) {
-    itemRepository = new SqliteItemRepository();
+    itemRepository = guardItemRepository(new SqliteItemRepository(), assertBusinessWritable);
   }
   return itemRepository;
 }
 
 export function getCustomerRepository(): CustomerRepository {
   if (!customerRepository) {
-    customerRepository = new SqliteCustomerRepository();
+    customerRepository = guardCustomerRepository(new SqliteCustomerRepository(), assertBusinessWritable);
   }
   return customerRepository;
 }
 
 export function getInvoiceRepository(): InvoiceRepository {
   if (!invoiceRepository) {
-    invoiceRepository = new SqliteInvoiceRepository();
+    invoiceRepository = guardInvoiceRepository(new SqliteInvoiceRepository(), assertBusinessWritable);
   }
   return invoiceRepository;
 }
 
 export function getPaymentRepository(): PaymentRepository {
   if (!paymentRepository) {
-    paymentRepository = new SqlitePaymentRepository();
+    paymentRepository = guardPaymentRepository(new SqlitePaymentRepository(), assertBusinessWritable);
   }
   return paymentRepository;
 }
@@ -285,7 +304,7 @@ export function getBiometricService(): BiometricService {
 /** See the doc comment on `BackupRepository` (Phase 11 — Google Drive Backup). */
 export function getBackupRepository(): BackupRepository {
   if (!backupRepository) {
-    backupRepository = new SqliteBackupRepository();
+    backupRepository = guardBackupRepository(new SqliteBackupRepository(), assertBusinessWritable);
   }
   return backupRepository;
 }
@@ -561,7 +580,36 @@ export function getUserIdentityRepository(): UserIdentityRepository {
 /** See the doc comment on `IdentityService` — the guest identity every install gets without a sign-in prompt. */
 export function getIdentityService(): IdentityService {
   if (!identityService) {
-    identityService = new IdentityService(getUserIdentityRepository(), () => Crypto.randomUUID());
+    identityService = new IdentityService(
+      getUserIdentityRepository(),
+      () => Crypto.randomUUID(),
+      Date.now,
+      (input) => Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, input, { encoding: Crypto.CryptoEncoding.HEX }),
+    );
   }
   return identityService;
+}
+
+/**
+ * Native Google Sign-In. The OAuth **Web** client ID is public (it is not a
+ * secret) and comes from `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` — a literal
+ * `process.env.EXPO_PUBLIC_…` access so Expo inlines it at bundle time. No
+ * client ID = sign-in reports "not available" and the app keeps working as a guest.
+ */
+export function getAuthService(): AuthService {
+  if (!authService) {
+    authService = new GoogleAuthService({
+      webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || undefined,
+      iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID || undefined,
+    });
+  }
+  return authService;
+}
+
+/** See the doc comment on `AccountService` — sign-in/sign-out, never business data. */
+export function getAccountService(): AccountService {
+  if (!accountService) {
+    accountService = new AccountService(getAuthService(), getIdentityService(), getSubscriptionService());
+  }
+  return accountService;
 }

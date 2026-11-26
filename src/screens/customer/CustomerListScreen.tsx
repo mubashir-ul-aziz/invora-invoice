@@ -3,6 +3,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Pressable, Text, TextInput, View } from 'react-native';
 
+import { guardBusinessWrite } from '@/components/account/guardBusinessWrite';
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { CustomerListRow } from '@/components/customer/CustomerListRow';
 import { EmptyStateCard } from '@/components/shared/EmptyStateCard';
@@ -136,6 +137,9 @@ export function CustomerListScreen({ navigation, route }: Props) {
   };
 
   const handleDeleteCustomer = (customer: Customer) => {
+    if (!guardBusinessWrite()) {
+      return;
+    }
     Alert.alert('Delete customer', `Delete "${customer.name}"? This cannot be undone.`, [
       { text: 'Cancel', style: 'cancel' },
       {

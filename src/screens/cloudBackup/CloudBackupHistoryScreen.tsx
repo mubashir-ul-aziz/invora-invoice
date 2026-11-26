@@ -3,6 +3,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Pressable, Text, View } from 'react-native';
 
+import { guardBusinessWrite } from '@/components/account/guardBusinessWrite';
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { FilterChip, FilterChipRow } from '@/components/shared/FilterChips';
 import { formatBackupSize, formatBackupTimestamp } from '@/domain/cloudBackup/formatting';
@@ -71,6 +72,9 @@ export function CloudBackupHistoryScreen({}: Props) {
   }, [settings.cloudBackupEnabled, refreshRemoteBackups]);
 
   const handleRestore = (fileId: string, createdAt: string) => {
+    if (!guardBusinessWrite()) {
+      return;
+    }
     Alert.alert(
       'Restore this backup?',
       `This replaces all data currently on this device with the cloud backup from ${formatBackupTimestamp(createdAt)}. This cannot be undone.`,

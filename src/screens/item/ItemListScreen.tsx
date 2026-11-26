@@ -3,6 +3,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Pressable, Text, TextInput, View } from 'react-native';
 
+import { guardBusinessWrite } from '@/components/account/guardBusinessWrite';
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { ItemListRow } from '@/components/item/ItemListRow';
 import { FilterChip, FilterChipRow } from '@/components/shared/FilterChips';
@@ -124,6 +125,9 @@ export function ItemListScreen({ navigation, route }: Props) {
   };
 
   const handleDeleteItem = (item: Item) => {
+    if (!guardBusinessWrite()) {
+      return;
+    }
     Alert.alert('Delete item', `Delete "${item.name}"? This cannot be undone.`, [
       { text: 'Cancel', style: 'cancel' },
       {

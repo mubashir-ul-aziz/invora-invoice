@@ -4,6 +4,8 @@ import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'r
 
 import { getSupportEmail } from '@/domain/feedback/feedback';
 import { toast } from '@/state/toastStore';
+
+import { NO_EMAIL_APP_MESSAGE, openSupportEmail } from './supportEmail';
 import { radius, spacing } from '@/theme/colors';
 import { makeStyles, useTheme } from '@/theme/theme';
 
@@ -35,16 +37,8 @@ export function HelpSupportModal({
   const supportEmail = supportEmailOverride ?? getSupportEmail() ?? '';
 
   const onEmail = async () => {
-    const subject = encodeURIComponent('Metriqo: Help & Support');
-    try {
-      // `openURL` directly (no `canOpenURL` pre-check): Android 11+ reports
-      // `mailto:` as unopenable unless the manifest declares a <queries> entry.
-      await openUrl(`mailto:${supportEmail}?subject=${subject}`);
-    } catch {
-      toast.error({
-        title: 'Unable to open email',
-        message: 'No email app was found. Please set up an email app on this phone, then try again.',
-      });
+    if ((await openSupportEmail({ supportEmail, subject: 'Metriqo: Help & Support' }, openUrl)) === 'failed') {
+      toast.error(NO_EMAIL_APP_MESSAGE);
     }
   };
 

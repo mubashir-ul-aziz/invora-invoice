@@ -4,6 +4,8 @@ import type { BusinessRepository } from '@/data/business/BusinessRepository';
 import { getBusinessRepository } from '@/data/container';
 import { EMPTY_CUSTOM_UNITS, type CustomUnitsMap, type UnitFieldKind } from '@/domain/invoiceType/customUnits';
 
+import { assertBusinessWritable } from './businessWriteGuard';
+
 export type CustomUnitsStatus = 'idle' | 'loading' | 'saving' | 'ready' | 'error';
 
 interface CustomUnitsState {
@@ -37,6 +39,7 @@ export function createCustomUnitsStore(repository: BusinessRepository = getBusin
     },
 
     addUnit: async (kind, label) => {
+      assertBusinessWritable();
       set({ status: 'saving', error: null });
       try {
         const units = await repository.addCustomUnit(kind, label);

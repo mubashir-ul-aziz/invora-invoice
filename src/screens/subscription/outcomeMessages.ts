@@ -92,7 +92,22 @@ export function purchaseOutcomeMessage(outcome: PurchaseOutcome, planLabel: stri
       return { type: 'error', title: 'Purchases unavailable', message: unavailableMessage(outcome.reason) };
     case 'failed':
       return { type: 'error', title: 'Purchase failed', message: outcome.message };
+    case 'sign_in_cancelled':
+      return SIGN_IN_CANCELLED_MESSAGE;
+    case 'sign_in_failed':
+      return signInFailedMessage(outcome.message);
   }
+}
+
+/** Purchases are tied to a Google account so they come back after a reinstall or on a new phone. */
+const SIGN_IN_CANCELLED_MESSAGE: OutcomeMessage = {
+  type: 'info',
+  title: 'Sign in to subscribe',
+  message: 'Subscriptions are linked to your Google account so you never lose them. You have not been charged.',
+};
+
+function signInFailedMessage(message: string): OutcomeMessage {
+  return { type: 'error', title: "Couldn't sign in", message: `${message} You have not been charged.` };
 }
 
 export function restoreOutcomeMessage(outcome: RestoreOutcome): OutcomeMessage {
@@ -129,6 +144,14 @@ export function restoreOutcomeMessage(outcome: RestoreOutcome): OutcomeMessage {
       return { type: 'error', title: 'Restore unavailable', message: unavailableMessage(outcome.reason) };
     case 'failed':
       return { type: 'error', title: 'Restore failed', message: outcome.message };
+    case 'sign_in_cancelled':
+      return {
+        type: 'info',
+        title: 'Sign in to restore',
+        message: 'Subscriptions are linked to your Google account. Sign in with the account you subscribed with to restore it.',
+      };
+    case 'sign_in_failed':
+      return { type: 'error', title: "Couldn't sign in", message: outcome.message };
   }
 }
 
@@ -179,6 +202,10 @@ export function paywallOutcomeMessage(outcome: PaywallOutcome): OutcomeMessage |
       return { type: 'error', title: 'Purchases unavailable', message: "Subscriptions aren't available in this version of the app." };
     case 'failed':
       return { type: 'error', title: 'Purchase failed', message: outcome.message };
+    case 'sign_in_cancelled':
+      return SIGN_IN_CANCELLED_MESSAGE;
+    case 'sign_in_failed':
+      return signInFailedMessage(outcome.message);
   }
 }
 

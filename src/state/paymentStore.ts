@@ -10,6 +10,8 @@ import {
   type PaymentUpdateInput,
 } from '@/domain/payment/types';
 
+import { assertBusinessWritable } from './businessWriteGuard';
+
 export type PaymentListStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 interface PaymentState {
@@ -59,18 +61,21 @@ export function createPaymentStore(repository: PaymentRepository = getPaymentRep
     listByInvoice: async (invoiceId) => repository.listByInvoice(invoiceId),
 
     create: async (input) => {
+      assertBusinessWritable();
       const created = await repository.create(input);
       await get().load();
       return created;
     },
 
     update: async (id, input) => {
+      assertBusinessWritable();
       const updated = await repository.update(id, input);
       await get().load();
       return updated;
     },
 
     remove: async (id) => {
+      assertBusinessWritable();
       await repository.delete(id);
       await get().load();
     },

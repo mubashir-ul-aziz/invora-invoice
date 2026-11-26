@@ -4,6 +4,7 @@ import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ProfileMenuButton } from '@/components/account/ProfileMenuButton';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 /**
@@ -39,10 +40,12 @@ export function AppHeader({ navigation, route, options, back }: NativeStackHeade
         <Text style={styles.title} numberOfLines={1}>
           {title}
         </Text>
-        <View style={[styles.side, styles.sideRight]}>
+        <View style={[styles.side, styles.sideRight, styles.rightActions]}>
           {typeof options.headerRight === 'function'
             ? options.headerRight({ canGoBack: !!back, tintColor: colors.text })
             : null}
+          {/* Account icon + dropdown, top-right on every screen. */}
+          <ProfileMenuButton />
         </View>
       </View>
     </View>
@@ -86,6 +89,7 @@ const useStyles = makeStyles((colors) => ({
   },
   side: { alignItems: 'flex-start', justifyContent: 'center' },
   sideRight: { alignItems: 'flex-end' },
+  rightActions: { flexDirection: 'row', alignItems: 'center', gap: 4, marginRight: -8 },
   title: {
     flex: 1,
     fontSize: 17,

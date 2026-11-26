@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 
+import { assertBusinessWritable } from './businessWriteGuard';
+
 import { CloudBackupService } from '@/data/cloudBackup/CloudBackupService';
 import type { CloudBackupSettingsRepository } from '@/data/cloudBackup/CloudBackupSettingsRepository';
 import {
@@ -118,6 +120,8 @@ export function createCloudBackupStore(deps?: Partial<CloudBackupStoreDeps>) {
     },
 
     restore: async (fileId: string) => {
+      // A restore replaces every business table: refused while read-only, like `backupStore.confirmRestore`.
+      assertBusinessWritable();
       set({ status: 'running', error: null });
       const entry = await cloudBackupService.restoreBackup(fileId, 'manual');
       const allHistory = await logRepository.list();

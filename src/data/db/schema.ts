@@ -519,6 +519,8 @@ export const userIdentity = sqliteTable('user_identity', {
   googleUserId: text('google_user_id'),
   email: text('email'),
   displayName: text('display_name'),
+  /** Masked email of the account that owns this device's data. Added after this table's first release, see `USER_IDENTITY_COLUMN_UPGRADES`. */
+  ownerEmailHint: text('owner_email_hint'),
   authProvider: text('auth_provider', { enum: ['local', 'google'] }).notNull().default('local'),
   accountType: text('account_type', { enum: ['guest', 'registered'] }).notNull().default('guest'),
   createdAt: integer('created_at').notNull(),
@@ -805,6 +807,7 @@ export const CREATE_TABLES_SQL = `
     google_user_id TEXT,
     email TEXT,
     display_name TEXT,
+    owner_email_hint TEXT,
     auth_provider TEXT NOT NULL DEFAULT 'local',
     account_type TEXT NOT NULL DEFAULT 'guest',
     created_at INTEGER NOT NULL,
@@ -900,6 +903,16 @@ export const CUSTOMER_COLUMN_UPGRADES: { column: string; definition: string }[] 
  * additive/idempotent mechanism as `BUSINESS_COLUMN_UPGRADES` — see
  * `ensureSubscriptionStateColumns()` in `db/client.ts`.
  */
+/**
+ * `user_identity` columns added after its first release (the data owner's
+ * masked email, for account isolation). Same additive, idempotent mechanism as
+ * `BUSINESS_COLUMN_UPGRADES`, see `ensureUserIdentityColumns()` in
+ * `db/client.ts`. Existing rows keep every value and have this column null.
+ */
+export const USER_IDENTITY_COLUMN_UPGRADES: { column: string; definition: string }[] = [
+  { column: 'owner_email_hint', definition: 'TEXT' },
+];
+
 export const SUBSCRIPTION_STATE_COLUMN_UPGRADES: { column: string; definition: string }[] = [
   { column: 'revenue_cat_user_id', definition: 'TEXT' },
   { column: 'last_verified_at', definition: 'INTEGER' },

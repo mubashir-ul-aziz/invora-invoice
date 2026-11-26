@@ -4,6 +4,8 @@ import type { BusinessRepository } from '@/data/business/BusinessRepository';
 import { getBusinessRepository } from '@/data/container';
 import type { InvoiceTypeSelection, InvoiceTypeSelectionInput } from '@/domain/invoiceType/types';
 
+import { assertBusinessWritable } from './businessWriteGuard';
+
 export type InvoiceTypeStatus = 'idle' | 'loading' | 'saving' | 'ready' | 'error';
 
 interface InvoiceTypeState {
@@ -36,6 +38,7 @@ export function createInvoiceTypeStore(repository: BusinessRepository = getBusin
     },
 
     save: async (input: InvoiceTypeSelectionInput) => {
+      assertBusinessWritable();
       set({ status: 'saving', error: null });
       try {
         const selection = await repository.saveInvoiceTypeSelection(input);

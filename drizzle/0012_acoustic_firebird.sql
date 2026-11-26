@@ -1,0 +1,1 @@
+ALTER TABLE `user_identity` ADD `owner_email_hint` text;

@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 
+import { guardBusinessWrite } from '@/components/account/guardBusinessWrite';
 import { canUsePricingMethod } from '@/domain/subscription/customerAccess';
 import { describeCurrentPlan } from '@/domain/subscription/formatting';
 import { effectiveNow } from '@/domain/subscription/offlinePolicy';
@@ -43,6 +44,10 @@ export function useSubscription() {
    */
   const guardInvoiceCreation = useCallback(
     (navigation: PricingNavigation, proceed: () => void, onBlocked?: () => void): boolean => {
+      // Read-only after Sign Out is a separate rule from the plan's invoice limit, checked first.
+      if (!guardBusinessWrite()) {
+        return false;
+      }
       if (atInvoiceLimit) {
         if (onBlocked) {
           onBlocked();

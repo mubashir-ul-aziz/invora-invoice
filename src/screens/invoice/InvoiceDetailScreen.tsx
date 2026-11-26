@@ -3,6 +3,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'react-native';
 
+import { guardBusinessWrite } from '@/components/account/guardBusinessWrite';
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { InvoiceLineRow } from '@/components/invoice/InvoiceLineRow';
 import { InvoiceStatusBadge } from '@/components/invoice/InvoiceStatusBadge';
@@ -142,7 +143,7 @@ export function InvoiceDetailScreen({ navigation, route }: Props) {
    * explicit that recorded payments are kept and not refunded.
    */
   const handleCancelInvoice = () => {
-    if (!detail) {
+    if (!detail || !guardBusinessWrite()) {
       return;
     }
     const paid = paymentSummary?.amountPaid ?? 0;
@@ -177,7 +178,7 @@ export function InvoiceDetailScreen({ navigation, route }: Props) {
   };
 
   const handleDelete = () => {
-    if (!detail) {
+    if (!detail || !guardBusinessWrite()) {
       return;
     }
     Alert.alert(

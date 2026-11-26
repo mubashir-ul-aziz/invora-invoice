@@ -11,6 +11,7 @@ import {
   INVOICE_ITEM_COLUMN_UPGRADES,
   ITEM_COLUMN_UPGRADES,
   SUBSCRIPTION_STATE_COLUMN_UPGRADES,
+  USER_IDENTITY_COLUMN_UPGRADES,
   schema,
 } from './schema';
 import { backfillInvoiceSnapshots } from './invoiceSnapshotBackfill';
@@ -53,6 +54,7 @@ export function getDatabase(): Promise<void> {
       await ensureItemColumns(sqliteConnection);
       await ensureCustomerColumns(sqliteConnection);
       await ensureSubscriptionStateColumns(sqliteConnection);
+      await ensureUserIdentityColumns(sqliteConnection);
       await ensureBackupLogColumns(sqliteConnection);
       await restartInvoiceNumberingOnce(sqliteConnection);
       // Must never stop the app opening. It only fills empty columns, so a failure just retries next launch.
@@ -184,6 +186,22 @@ async function ensureSubscriptionStateColumns(db: SQLite.SQLiteDatabase): Promis
   for (const { column, definition } of SUBSCRIPTION_STATE_COLUMN_UPGRADES) {
     if (!existingNames.has(column)) {
       await db.execAsync(`ALTER TABLE subscription_state ADD COLUMN ${column} ${definition};`);
+    }
+  }
+}
+
+/**
+ * Backfills `user_identity` columns added after its first release (the data
+ * owner's masked email). Same idempotent `PRAGMA table_info` check as
+ * `ensureBusinessColumns()`. Additive only: the existing identity row, and
+ * with it the owner of this device's data, is kept as it is.
+ */
+async function ensureUserIdentityColumns(db: SQLite.SQLiteDatabase): Promise<void> {
+  const existingColumns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(user_identity);');
+  const existingNames = new Set(existingColumns.map((col) => col.name));
+  for (const { column, definition } of USER_IDENTITY_COLUMN_UPGRADES) {
+    if (!existingNames.has(column)) {
+      await db.execAsync(`ALTER TABLE user_identity ADD COLUMN ${column} ${definition};`);
     }
   }
 }

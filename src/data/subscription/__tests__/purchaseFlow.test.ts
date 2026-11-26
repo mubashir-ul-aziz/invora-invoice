@@ -37,9 +37,18 @@ async function setup(invoiceCount = 0) {
     new EntitlementService(service, new InvoiceUsageTracker(invoices, h.cache, () => h.clock.now));
   const entitlement = makeEntitlement();
   const openUrl = jest.fn().mockResolvedValue(true);
-  const store = createSubscriptionStore(() => h.service, () => entitlement, openUrl, () => ({
-    getOrCreateLocalUserId: async () => ({ localUserId: 'guest-1' }) as never,
-  }) as never);
+  const store = createSubscriptionStore(
+    () => h.service,
+    () => entitlement,
+    openUrl,
+    () =>
+      ({
+        getOrCreateLocalUserId: async () => ({ localUserId: 'guest-1' }) as never,
+        getRevenueCatAppUserId: async () => null,
+      }) as never,
+    // A signed-in user: the Google Sign-In gate in front of purchases clears (the gate itself: accountService tests).
+    async () => ({ status: 'ready' }),
+  );
   await store.getState().init();
   return { ...h, invoices, entitlement, makeEntitlement, store, openUrl };
 }

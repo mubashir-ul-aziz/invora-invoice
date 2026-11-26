@@ -5,6 +5,8 @@ import { getBusinessCardRepository, getShareLinkService } from '@/data/container
 import type { ShareLinkService } from '@/data/shareLink/ShareLinkService';
 import type { BusinessCard, BusinessCardInput } from '@/domain/businessCard/types';
 
+import { assertBusinessWritable } from './businessWriteGuard';
+
 export type BusinessCardStatus = 'idle' | 'loading' | 'saving' | 'ready' | 'error';
 
 interface BusinessCardState {
@@ -41,6 +43,7 @@ export function createBusinessCardStore(
     },
 
     save: async (input: BusinessCardInput) => {
+      assertBusinessWritable();
       set({ status: 'saving', error: null });
       try {
         const card = await repository.saveCard(input);

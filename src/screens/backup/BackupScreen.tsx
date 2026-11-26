@@ -3,6 +3,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect } from 'react';
 import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 
+import { guardBusinessWrite } from '@/components/account/guardBusinessWrite';
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import type { AutoBackupStatus } from '@/data/backup/AutoBackupScheduler';
 import { FieldToggleRow } from '@/components/invoiceType/FieldToggleRow';
@@ -170,6 +171,10 @@ export function BackupScreen({}: Props) {
   };
 
   const runRestore = async () => {
+    if (!guardBusinessWrite()) {
+      cancelRestore();
+      return;
+    }
     const result = await confirmRestore();
     if (!result) return;
     if (result.entry.status === 'success') {
@@ -184,6 +189,11 @@ export function BackupScreen({}: Props) {
 
   const handlePrepared = (outcome: PrepareOutcome) => {
     if (outcome.status === 'cancelled') return;
+    // Restoring replaces business data, which is read-only while signed out after an account was used.
+    if (!guardBusinessWrite()) {
+      cancelRestore();
+      return;
+    }
     if (outcome.status === 'invalid') {
       toast.error({ title: "Can't restore this backup", message: outcome.message });
       return;
@@ -216,6 +226,9 @@ export function BackupScreen({}: Props) {
   };
 
   const handleDelete = (item: BackupHistoryItem) => {
+    if (!guardBusinessWrite()) {
+      return;
+    }
     const local = item.location === 'local';
     const title = local ? 'Delete backup file from this device?' : 'Delete backup from Google Drive?';
     const message = local

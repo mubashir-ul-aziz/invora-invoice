@@ -5,6 +5,8 @@ import type { BusinessRepository } from '@/data/business/BusinessRepository';
 import { getBackupAssetStore, getBusinessRepository } from '@/data/container';
 import type { BusinessProfile, BusinessProfileInput } from '@/domain/business/types';
 
+import { assertBusinessWritable } from './businessWriteGuard';
+
 export type BusinessProfileStatus = 'idle' | 'loading' | 'saving' | 'ready' | 'error';
 
 interface BusinessProfileState {
@@ -56,6 +58,7 @@ export function createBusinessProfileStore(
     },
 
     save: async (input: BusinessProfileInput) => {
+      assertBusinessWritable();
       set({ status: 'saving', error: null });
       try {
         const logoUri = await durableLogo(input.logoUri).catch(() => input.logoUri);

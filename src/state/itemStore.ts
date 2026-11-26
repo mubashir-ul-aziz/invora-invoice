@@ -4,6 +4,8 @@ import type { ItemRepository } from '@/data/item/ItemRepository';
 import { getItemRepository } from '@/data/container';
 import { EMPTY_ITEM_FILTER, type Item, type ItemFilter, type ItemInput } from '@/domain/item/types';
 
+import { assertBusinessWritable } from './businessWriteGuard';
+
 export type ItemListStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 interface ItemState {
@@ -50,18 +52,21 @@ export function createItemStore(repository: ItemRepository = getItemRepository()
     getById: async (id) => repository.getById(id),
 
     create: async (input) => {
+      assertBusinessWritable();
       const created = await repository.create(input);
       await get().load();
       return created;
     },
 
     update: async (id, input) => {
+      assertBusinessWritable();
       const updated = await repository.update(id, input);
       await get().load();
       return updated;
     },
 
     remove: async (id) => {
+      assertBusinessWritable();
       await repository.delete(id);
       await get().load();
     },

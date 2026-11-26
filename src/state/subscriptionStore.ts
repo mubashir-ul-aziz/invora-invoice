@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
 import { getEntitlementService, getIdentityService, getSubscriptionService } from '@/data/container';
+import type { PurchaseAccountGate } from '@/data/account/AccountService';
 import type { IdentityService } from '@/data/identity/IdentityService';
 import type { EntitlementService } from '@/data/subscription/EntitlementService';
 import { RevenueCatError, type StorePackage } from '@/data/subscription/RevenueCatAdapter';
@@ -18,6 +19,24 @@ import type { InvoiceCreationDecision, InvoiceUsage } from '@/domain/subscriptio
 import type { BillingPeriod, PaidPlanId } from '@/domain/subscription/plans';
 import { deriveDisplayStatus, type SubscriptionBusyState } from '@/domain/subscription/status';
 import { INITIAL_SNAPSHOT, type SubscriptionSnapshot, type SubscriptionStatus } from '@/domain/subscription/types';
+
+import { useAccountStore } from './accountStore';
+
+/** The real sign-in gate: Google Sign-In first when signed out, then RevenueCat on the account's own App User ID. */
+const accountPurchaseGate = () => useAccountStore.getState().ensureReadyForPurchase();
+
+/** Maps a gate that didn't clear to the purchase/paywall outcome reported instead. Nothing was started. */
+function blockedByGate(gate: Exclude<PurchaseAccountGate, { status: 'ready' }>) {
+  switch (gate.status) {
+    case 'sign_in_cancelled':
+      return { status: 'sign_in_cancelled' } as const;
+    case 'sign_in_failed':
+    case 'identity_failed':
+      return { status: 'sign_in_failed', message: gate.message } as const;
+    case 'network_error':
+      return { status: 'sign_in_failed', message: 'Connect to the internet to link your Google account to your subscription.' } as const;
+  }
+}
 
 export type OfferingsStatus = 'idle' | 'loading' | 'ready' | 'error';
 
@@ -129,6 +148,12 @@ export function createSubscriptionStore(
   getEntitlement: () => EntitlementService = getEntitlementService,
   openUrl: (url: string) => Promise<boolean> = openWebsite,
   getIdentity: () => IdentityService = getIdentityService,
+  /**
+   * Runs before every purchase and paywall: signs the user in with Google if
+   * needed and puts RevenueCat on the account's App User ID. Anything but
+   * `ready` means no purchase is started.
+   */
+  purchaseGate: () => Promise<PurchaseAccountGate> = accountPurchaseGate,
 ) {
   let initialized = false;
 
@@ -148,6 +173,14 @@ export function createSubscriptionStore(
         get().refreshUsage();
       }
     };
+
+    /**
+     * The sign-in gate, run only when RevenueCat is usable in this build:
+     * without it no purchase or restore can start anyway, and the user gets
+     * the "not available" explanation instead of a pointless sign-in prompt.
+     */
+    const gateIfPurchasable = async (): Promise<PurchaseAccountGate> =>
+      getService().isRevenueCatAvailable() ? purchaseGate() : { status: 'ready' };
 
     return {
       resolved: false,
@@ -187,10 +220,18 @@ export function createSubscriptionStore(
         // A guest is never logged in to RevenueCat: the SDK keeps its own
         // App User ID (anonymous, or whatever Android restored from a
         // backup), so nothing here can move the app off a paying customer.
+        // A signed-in Google account is (re-)identified with its stable,
+        // `sub`-derived App User ID BEFORE the startup sync — a no-op when the
+        // SDK is already on it — so the sync reads that account's plan.
         try {
-          await getIdentity().getOrCreateLocalUserId();
+          const identity = await getIdentity().getOrCreateLocalUserId();
+          const appUserId = await getIdentity().getRevenueCatAppUserId(identity);
+          if (appUserId) {
+            await getService().identifyUser(appUserId);
+          }
         } catch {
-          // Storage unavailable: the subscription doesn't depend on it.
+          // Storage unavailable: the subscription doesn't depend on it. An
+          // offline identify is retried by the service when the connection returns.
         }
         // Sequential on purpose: usage is computed against the plan, so it must wait for the sync to settle.
         await get().refresh('startup');
@@ -256,6 +297,12 @@ export function createSubscriptionStore(
       purchase: async (plan, period) => {
         apply({ purchasing: true, purchasePending: false });
         try {
+          // Sign-in first, for every paid plan. The store purchase only starts once this clears.
+          const gate = await gateIfPurchasable();
+          if (gate.status !== 'ready') {
+            apply({ purchasing: false });
+            return blockedByGate(gate);
+          }
           const outcome = await getService().purchase(plan, period);
           apply({ purchasing: false, purchasePending: outcome.status === 'pending' });
           if (outcome.status === 'success' || outcome.status === 'scheduled' || outcome.status === 'already_subscribed') {
@@ -276,6 +323,13 @@ export function createSubscriptionStore(
       restore: async () => {
         apply({ busy: 'restoring', purchasePending: false });
         try {
+          // Restore also needs the Google account: with RevenueCat's "Transfer" restore behavior, restoring on an
+          // anonymous ID would move the subscription OFF the user's Google account.
+          const gate = await gateIfPurchasable();
+          if (gate.status !== 'ready') {
+            apply({ busy: null });
+            return blockedByGate(gate);
+          }
           const outcome = await getService().restore();
           apply({ busy: null });
           if (outcome.status === 'restored' || outcome.status === 'already_active' || outcome.status === 'nothing_to_restore') {
@@ -296,6 +350,12 @@ export function createSubscriptionStore(
       presentPaywall: async () => {
         apply({ purchasing: true, purchasePending: false });
         try {
+          // Same sign-in gate as `purchase` — the paywall can sell every paid plan.
+          const gate = await gateIfPurchasable();
+          if (gate.status !== 'ready') {
+            apply({ purchasing: false });
+            return blockedByGate(gate);
+          }
           const outcome = await getService().presentPaywall();
           apply({ purchasing: false });
           if (outcome.status === 'purchased' || outcome.status === 'restored') {

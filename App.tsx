@@ -11,6 +11,7 @@ import { AppLockGate } from '@/components/security/AppLockGate';
 import { ToastHost } from '@/components/shared/ToastHost';
 import { getDatabase } from '@/data/db/client';
 import { RootNavigator } from '@/navigation/RootNavigator';
+import { useAccountStore } from '@/state/accountStore';
 import { CurrencyProvider } from '@/state/currencyContext';
 import { useThemeStore } from '@/state/themeStore';
 import { makeStyles, useTheme } from '@/theme/theme';
@@ -40,6 +41,8 @@ export default function App() {
     getDatabase()
       // Load the saved Light/Dark/System choice before the first screen draws, so it never flashes the wrong theme.
       .then(() => useThemeStore.getState().load())
+      // Who is signed in (and so whether business data is read-only) is known before any screen can edit anything.
+      .then(() => useAccountStore.getState().init())
       .then(() => setDbState('ready'))
       .catch(() => setDbState('error'));
   }, []);

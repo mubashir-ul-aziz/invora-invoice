@@ -38,6 +38,8 @@ function install(adapter: FakeRevenueCatAdapter, clock: { now: number }, online 
     () => new EntitlementService(service, tracker),
     jest.fn().mockResolvedValue(true),
     () => identity,
+    // These scenarios model guests who bought before purchases required Google Sign-In, so the gate is open here.
+    async () => ({ status: 'ready' }),
   );
   return { adapter, service, store, connectivity };
 }

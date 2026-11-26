@@ -16,7 +16,15 @@ describe('no plan or time-based gate in front of the app', () => {
     ['InvoicePdfPreview', 'InvoicePdfPreviewScreen'],
   ])('%s opens %s directly, for every plan', (route, screen) => {
     const navigator = read('src/navigation/RootNavigator.tsx');
-    expect(navigator).toMatch(new RegExp(`name="${route}"\\s+component=\\{${screen}\\}`));
+    // Editor screens (RecordPayment) may be wrapped in the read-only gate, which depends only on being
+    // signed out after an account was used — never on the plan or on time.
+    expect(navigator).toMatch(new RegExp(`name="${route}"\\s+component=\\{(Gated\\.)?${screen}\\}`));
+  });
+
+  it('the only screen wrapper is the sign-out read-only gate', () => {
+    const navigator = read('src/navigation/RootNavigator.tsx');
+    expect(navigator).toMatch(/const Gated = \{[^}]*withReadOnlyGate\(/);
+    expect(navigator).not.toMatch(/component=\{(?!Gated\.)[A-Za-z]+\(/);
   });
 
   it('does not wrap the app in a verification gate', () => {

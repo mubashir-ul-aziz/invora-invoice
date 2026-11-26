@@ -30,6 +30,7 @@ import {
 } from '@/domain/backup/types';
 
 import { refreshAppDataAfterRestore } from './appDataRefresh';
+import { assertBusinessWritable } from './businessWriteGuard';
 
 export type BackupStatus = 'idle' | 'loading' | 'ready' | 'error';
 
@@ -322,6 +323,7 @@ export function createBackupStore(deps?: Partial<BackupStoreDeps>) {
       },
 
       confirmRestore: async () => {
+        assertBusinessWritable();
         const prepared = get().pendingRestore;
         if (!prepared) {
           return null;
@@ -344,6 +346,8 @@ export function createBackupStore(deps?: Partial<BackupStoreDeps>) {
       },
 
       deleteItem: async (item) => {
+        // Backups are copies of the business data: a signed-out device can't delete them either.
+        assertBusinessWritable();
         update({ busy: 'deleting' });
         try {
           if (item.location === 'local' && item.entry) {

@@ -180,7 +180,11 @@ export type PurchaseOutcome =
   | { status: 'product_unavailable' }
   /** RevenueCat isn't configured for this build (no public key / not Android or iOS / no native module). `reason` is developer-facing. */
   | { status: 'unavailable'; reason?: string | null }
-  | { status: 'failed'; message: string };
+  | { status: 'failed'; message: string }
+  /** Purchases require a Google account: the user closed Google Sign-In. Nothing was started or charged. */
+  | { status: 'sign_in_cancelled' }
+  /** Google Sign-In (or linking it to RevenueCat) failed. Nothing was started or charged. */
+  | { status: 'sign_in_failed'; message: string };
 
 export type RestoreOutcome =
   | { status: 'restored'; snapshot: SubscriptionSnapshot }
@@ -191,7 +195,10 @@ export type RestoreOutcome =
   | { status: 'network_error' }
   | { status: 'store_unavailable' }
   | { status: 'unavailable'; reason?: string | null }
-  | { status: 'failed'; message: string };
+  | { status: 'failed'; message: string }
+  /** Restore needs the Google account (see `subscriptionStore.restore`); sign-in didn't complete, nothing was restored or moved. */
+  | { status: 'sign_in_cancelled' }
+  | { status: 'sign_in_failed'; message: string };
 
 export type PaywallOutcome =
   /** RevenueCat's paywall confirmed the entitlement itself — no separate confirmation check, unlike `purchase()`. */
@@ -201,7 +208,10 @@ export type PaywallOutcome =
   /** The paywall had nothing to show (e.g. the user already has every entitlement it offers). */
   | { status: 'not_presented' }
   | { status: 'unavailable' }
-  | { status: 'failed'; message: string };
+  | { status: 'failed'; message: string }
+  /** See `PurchaseOutcome` — the paywall wasn't shown because sign-in didn't complete. */
+  | { status: 'sign_in_cancelled' }
+  | { status: 'sign_in_failed'; message: string };
 
 export type CustomerCenterOutcome =
   | { status: 'shown' }

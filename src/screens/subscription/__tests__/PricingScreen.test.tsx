@@ -2,6 +2,7 @@ import { act, fireEvent, render, waitFor, within } from '@testing-library/react-
 import React from 'react';
 import { Alert } from 'react-native';
 
+import type { PurchaseAccountGate } from '@/data/account/AccountService';
 import { InMemoryInvoiceRepository } from '@/data/invoice/InMemoryInvoiceRepository';
 import { EntitlementService } from '@/data/subscription/EntitlementService';
 import { RevenueCatError } from '@/data/subscription/RevenueCatAdapter';
@@ -29,6 +30,7 @@ const navigation = { navigate: jest.fn(), goBack: jest.fn() };
 
 let h: Harness;
 let openUrl: jest.Mock;
+let purchaseGate: jest.Mock<Promise<PurchaseAccountGate>, []>;
 
 /** Taps a button in the most recent (mocked) `Alert.alert`. */
 async function tapAlertButton(text: string) {
@@ -73,10 +75,14 @@ async function boot(
   const tracker = new InvoiceUsageTracker(new InMemoryInvoiceRepository(seedInvoices(invoiceCount)), h.cache, () => h.clock.now);
   const entitlement = new EntitlementService(h.service, tracker);
   openUrl = jest.fn().mockResolvedValue(true);
+  purchaseGate = jest.fn(async (): Promise<PurchaseAccountGate> => ({ status: 'ready' }));
   mockStore = createSubscriptionStore(
     () => h.service,
     () => entitlement,
     openUrl,
+    undefined,
+    // A signed-in user unless a test scripts the Google Sign-In gate otherwise.
+    () => purchaseGate(),
   );
   if (plan) {
     h.adapter.setCustomerInfo(activeInfo(plan, h.clock.now, options));
@@ -169,6 +175,58 @@ describe('PricingScreen', () => {
     await waitFor(() => expect(toast.show).toHaveBeenCalledWith('success', expect.objectContaining({ title: 'Business is active', message: expect.stringContaining('confirmed') })));
     expect(h.adapter.calls.purchase[0].packageId).toBe('business_monthly');
     await waitFor(() => expect(view.getByTestId('pricing-current-plan').props.children).toBe('Business'));
+  });
+
+  describe('Google Sign-In before purchasing', () => {
+    it.each(['starter', 'business', 'pro', 'unlimited'] as const)(
+      'every paid plan (%s) goes through the sign-in gate before the store is reached',
+      async (plan) => {
+        await boot();
+        h.adapter.onPurchase = () => activeInfo(plan, h.clock.now);
+        const view = await renderScreen();
+
+        await fireEvent.press(view.getByTestId(`plan-${plan}-cta`));
+
+        await waitFor(() => expect(h.adapter.calls.purchase).toHaveLength(1));
+        expect(purchaseGate).toHaveBeenCalledTimes(1);
+      },
+    );
+
+    it('cancelling Google Sign-In never starts a purchase and says nothing was charged', async () => {
+      await boot();
+      purchaseGate.mockResolvedValue({ status: 'sign_in_cancelled' });
+      const view = await renderScreen();
+
+      await fireEvent.press(view.getByTestId('plan-business-cta'));
+
+      await waitFor(() =>
+        expect(toast.show).toHaveBeenCalledWith('info', expect.objectContaining({ title: 'Sign in to subscribe', message: expect.stringContaining('not been charged') })),
+      );
+      expect(h.adapter.calls.purchase).toEqual([]);
+      expect(view.getByTestId('pricing-current-plan').props.children).toBe('Free');
+    });
+
+    it('a failed sign-in never starts a purchase', async () => {
+      await boot();
+      purchaseGate.mockResolvedValue({ status: 'sign_in_failed', message: 'Google sign-in failed. Please try again.' });
+      const view = await renderScreen();
+
+      await fireEvent.press(view.getByTestId('plan-pro-cta'));
+
+      await waitFor(() => expect(toast.show).toHaveBeenCalledWith('error', expect.objectContaining({ title: "Couldn't sign in" })));
+      expect(h.adapter.calls.purchase).toEqual([]);
+    });
+
+    it('the "Upgrade now" paywall uses the same gate: cancelled sign-in = no paywall', async () => {
+      await boot();
+      purchaseGate.mockResolvedValue({ status: 'sign_in_cancelled' });
+      const view = await renderScreen();
+
+      await fireEvent.press(view.getByTestId('pricing-reason-upgrade'));
+
+      await waitFor(() => expect(purchaseGate).toHaveBeenCalledTimes(1));
+      expect(h.adapter.calls.presentPaywall).toBe(0);
+    });
   });
 
   it('buys the yearly package when Yearly is selected', async () => {

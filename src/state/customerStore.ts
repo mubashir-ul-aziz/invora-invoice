@@ -9,6 +9,8 @@ import {
   type CustomerInput,
 } from '@/domain/customer/types';
 
+import { assertBusinessWritable } from './businessWriteGuard';
+
 export type CustomerListStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 interface CustomerState {
@@ -55,18 +57,21 @@ export function createCustomerStore(repository: CustomerRepository = getCustomer
     getById: async (id) => repository.getById(id),
 
     create: async (input) => {
+      assertBusinessWritable();
       const created = await repository.create(input);
       await get().load();
       return created;
     },
 
     update: async (id, input) => {
+      assertBusinessWritable();
       const updated = await repository.update(id, input);
       await get().load();
       return updated;
     },
 
     remove: async (id) => {
+      assertBusinessWritable();
       await repository.delete(id);
       await get().load();
     },

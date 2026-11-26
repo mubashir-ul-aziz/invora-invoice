@@ -1,12 +1,15 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 
+import { DeleteAccountModal } from '@/components/account/DeleteAccountModal';
+import { useAccountActions } from '@/components/account/useAccountActions';
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { confirmRestore } from '@/components/subscription/confirmRestore';
 import { getCloudStoragePlan } from '@/domain/cloudBackup/types';
 import type { RootStackParamList } from '@/navigation/types';
+import { useAccountStore } from '@/state/accountStore';
 import { useBusinessProfileStore } from '@/state/businessProfileStore';
 import { useCloudBackupStore } from '@/state/cloudBackupStore';
 import { useSubscription } from '@/state/useSubscription';
@@ -18,12 +21,11 @@ import { makeStyles, useTheme } from '@/theme/theme';
 type Props = NativeStackScreenProps<RootStackParamList, 'Account'>;
 
 /**
- * Account / Subscription (Phase 10 placeholder, now backed by the real
- * subscription layer). Metriqo has no cloud account or login system —
- * everything runs off the on-device database (`MVP_BUILD_PLAN.md` §4) — so
- * this screen still says so honestly instead of faking a sign-in/sign-out
- * flow. "Logout" is listed by the brief but has nothing to log out of; it's a
- * labelled, working button that says so rather than a dead link.
+ * Account / Subscription. The Account card shows the signed-in Google
+ * account (name, email) with Sign Out, or Sign In with Google for a guest —
+ * the same actions as the header's profile menu (`useAccountActions`).
+ * Business data stays on the device either way (`MVP_BUILD_PLAN.md` §4);
+ * signing out only makes it read-only (see `businessWriteGuard.ts`).
  *
  * The Subscription card now shows the user's real Metriqo plan (RevenueCat +
  * Google Play, via `useSubscription()`) with a link to the Pricing screen,
@@ -39,6 +41,9 @@ export function AccountScreen({ navigation }: Props) {
   const { profile, load: loadProfile } = useBusinessProfileStore();
   const { settings: cloudSettings, load: loadCloudBackup } = useCloudBackupStore();
   const subscription = useSubscription();
+  const account = useAccountStore();
+  const { signIn, signOut } = useAccountActions();
+  const [isDeleteAccountOpen, setDeleteAccountOpen] = useState(false);
 
   useEffect(() => {
     loadProfile();
@@ -79,15 +84,47 @@ export function AccountScreen({ navigation }: Props) {
         </View>
       </View>
 
-      <View style={styles.card}>
+      <View style={styles.card} testID="account-google-card">
         <View style={styles.cardTitleRow}>
-          <Feather name="info" size={16} color={colors.primary} />
+          <Feather name="user" size={16} color={colors.primary} />
           <Text style={styles.title}>Account</Text>
         </View>
-        <Text style={styles.body}>
-          Metriqo runs fully offline, with your data stored on this device. There's no cloud
-          account to sign in to yet.
-        </Text>
+        {account.signedIn ? (
+          <>
+            {!!account.profile?.name && (
+              <Text style={styles.accountName} testID="account-name">
+                {account.profile.name}
+              </Text>
+            )}
+            {!!account.profile?.email && (
+              <Text style={styles.body} testID="account-email">
+                {account.profile.email}
+              </Text>
+            )}
+            <Text style={styles.body}>
+              Signed in with Google. Your subscription is linked to this Google account, so it comes back after a
+              reinstall or on a new phone. Your invoices and customers are stored on this device.
+            </Text>
+          </>
+        ) : (
+          <>
+            <Text style={styles.body} testID="account-signed-out-text">
+              {account.readOnly
+                ? `You are signed out. Your data is safe on this device and can be viewed, but it is read-only until you sign in again${
+                    account.ownerEmailHint ? ` with ${account.ownerEmailHint}` : ''
+                  }. Only the Google account that owns this data can sign in on this phone.`
+                :'Metriqo works without an account, with your data stored on this device. Sign in with Google to subscribe to a paid plan and keep your subscription across reinstalls and devices.'}
+            </Text>
+            <ActionButton
+              label={account.busy === 'signing_in' ? 'Signing in…' : 'Sign In with Google'}
+              icon="log-in"
+              variant="primary"
+              onPress={signIn}
+              disabled={!!account.busy}
+              testID="action-sign-in"
+            />
+          </>
+        )}
       </View>
 
       <View style={styles.card}>
@@ -175,15 +212,41 @@ export function AccountScreen({ navigation }: Props) {
         </Pressable>
       </View>
 
-      <ActionButton
-        label="Log out"
-        onPress={() =>
-          toast.info({
-            title: "You're not signed in",
-            message: 'There is no account to log out of yet — all your data stays on this device either way.',
-          })
-        }
-        testID="action-logout"
+      {account.signedIn && (
+        <ActionButton
+          label={account.busy === 'signing_out' ? 'Signing out…' : 'Sign Out'}
+          icon="log-out"
+          onPress={signOut}
+          disabled={!!account.busy}
+          testID="action-logout"
+        />
+      )}
+
+      <View style={styles.card}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Delete Account"
+          testID="action-delete-account"
+          onPress={() => setDeleteAccountOpen(true)}
+          style={({ pressed }) => [styles.restoreRow, pressed && styles.pressed]}
+        >
+          <View style={[styles.restoreIcon, styles.dangerIcon]}>
+            <Feather name="user-x" size={17} color={colors.danger} />
+          </View>
+          <View style={styles.flexShrink}>
+            <Text style={[styles.restoreLabel, styles.dangerLabel]}>Delete Account</Text>
+            <Text style={styles.restoreCaption}>Ask Metriqo support to delete your account</Text>
+          </View>
+          <Feather name="chevron-right" size={16} color={colors.textMuted} />
+        </Pressable>
+      </View>
+
+      <DeleteAccountModal
+        visible={isDeleteAccountOpen}
+        onClose={() => setDeleteAccountOpen(false)}
+        accountEmail={account.signedIn ? account.profile?.email ?? null : null}
+        planLabel={subscription.currentPlan.badge}
+        getAccountReference={account.getSupportAccountReference}
       />
     </ScrollView>
   );
@@ -234,6 +297,7 @@ const useStyles = makeStyles((colors) => ({
   },
   cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { fontSize: 15, fontWeight: '700', color: colors.text, flex: 1 },
+  accountName: { fontSize: 14, fontWeight: '600', color: colors.text },
   body: { fontSize: 13, color: colors.textMuted },
 
   planPill: { backgroundColor: colors.background, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
@@ -265,4 +329,6 @@ const useStyles = makeStyles((colors) => ({
   restoreIcon: { width: 32, height: 32, borderRadius: 9, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' },
   restoreLabel: { fontSize: 13, fontWeight: '600', color: colors.text },
   restoreCaption: { fontSize: 11, color: colors.textMuted, marginTop: 1 },
+  dangerIcon: { backgroundColor: colors.dangerBg },
+  dangerLabel: { color: colors.danger },
 }));
