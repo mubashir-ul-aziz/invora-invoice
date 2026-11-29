@@ -49,3 +49,4 @@ coverage/
 
 # QA test evidence (local only)
 QA_INVOICE_TEST_EVIDENCE/
+QA_CHROME_FULL_EVIDENCE/
