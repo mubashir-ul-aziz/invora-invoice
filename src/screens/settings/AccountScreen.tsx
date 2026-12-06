@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { DeleteAccountModal } from '@/components/account/DeleteAccountModal';
+import { LEGAL_LINK_FAILED_MESSAGE, LEGAL_LINK_UNAVAILABLE_MESSAGE, openLegalPage } from '@/components/account/legalLink';
 import { useAccountActions } from '@/components/account/useAccountActions';
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { confirmRestore } from '@/components/subscription/confirmRestore';
@@ -57,6 +58,15 @@ export function AccountScreen({ navigation }: Props) {
       const message = restoreOutcomeMessage(await subscription.restore());
       toast.show(message.type, message);
     });
+  // H-05: one public page holds the privacy policy, terms, account deletion, developer guide and contact email.
+  const handleOpenLegal = async () => {
+    const result = await openLegalPage();
+    if (result === 'unavailable') {
+      toast.info(LEGAL_LINK_UNAVAILABLE_MESSAGE);
+    } else if (result === 'failed') {
+      toast.error(LEGAL_LINK_FAILED_MESSAGE);
+    }
+  };
   const handleRefreshPlan = async () => {
     const message = verifyOutcomeMessage(await subscription.verifyPlan());
     toast.show(message.type, message);
@@ -221,6 +231,26 @@ export function AccountScreen({ navigation }: Props) {
           testID="action-logout"
         />
       )}
+
+      <View style={styles.card}>
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel="Privacy & Legal"
+          accessibilityHint="Opens the privacy policy, terms, account deletion and contact page in your browser"
+          testID="action-privacy-legal"
+          onPress={handleOpenLegal}
+          style={({ pressed }) => [styles.restoreRow, pressed && styles.pressed]}
+        >
+          <View style={styles.restoreIcon}>
+            <Feather name="shield" size={17} color={colors.primary} />
+          </View>
+          <View style={styles.flexShrink}>
+            <Text style={styles.restoreLabel}>Privacy &amp; Legal</Text>
+            <Text style={styles.restoreCaption}>Privacy policy, terms, account deletion and contact</Text>
+          </View>
+          <Feather name="external-link" size={16} color={colors.textMuted} />
+        </Pressable>
+      </View>
 
       <View style={styles.card}>
         <Pressable
