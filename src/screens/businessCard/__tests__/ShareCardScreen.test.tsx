@@ -1,6 +1,5 @@
 import { render, waitFor, fireEvent } from '@testing-library/react-native';
 import React from 'react';
-import { Share } from 'react-native';
 
 import { createBusinessCardStore } from '@/state/businessCardStore';
 import { InMemoryBusinessCardRepository } from '@/data/businessCard/InMemoryBusinessCardRepository';
@@ -23,6 +22,9 @@ jest.mock('@/state/businessCardStore', () => {
   };
 });
 
+jest.mock('@/lib/shareBusinessCard', () => ({ shareBusinessCard: jest.fn().mockResolvedValue(undefined) }));
+
+import { shareBusinessCard } from '@/lib/shareBusinessCard';
 import { ShareCardScreen } from '../ShareCardScreen';
 
 const navigation = { navigate: jest.fn(), goBack: jest.fn() };
@@ -38,9 +40,7 @@ describe('ShareCardScreen', () => {
     await waitFor(() => expect(view.getByTestId('share-empty')).toBeTruthy());
   });
 
-  it('invokes the native share sheet with the card summary and share link', async () => {
-    jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' } as never);
-
+  it('shares the card as text plus a .vcf file, with no dead link on screen (M-24)', async () => {
     const repo = new InMemoryBusinessCardRepository();
     const saved = await repo.saveCard({
       ...EMPTY_BUSINESS_CARD_INPUT,
@@ -52,14 +52,10 @@ describe('ShareCardScreen', () => {
 
     const view = await renderScreen();
     await waitFor(() => expect(view.getByTestId('share-button')).toBeTruthy());
+    expect(view.queryByTestId('share-link-text')).toBeNull();
     fireEvent.press(view.getByTestId('share-button'));
 
-    await waitFor(() =>
-      expect(Share.share).toHaveBeenCalledWith({
-        message: `Acme Co\nPhone: +15551234567\nmetriqo://card/${saved.shareSlug}`,
-        title: 'Acme Co',
-      }),
-    );
+    await waitFor(() => expect(shareBusinessCard).toHaveBeenCalledWith(expect.objectContaining({ id: saved.id })));
   });
 
   it('navigates to the QR code screen', async () => {

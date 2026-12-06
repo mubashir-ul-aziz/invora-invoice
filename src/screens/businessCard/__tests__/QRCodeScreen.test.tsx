@@ -44,16 +44,20 @@ describe('QRCodeScreen', () => {
     await waitFor(() => expect(view.getByTestId('qr-empty')).toBeTruthy());
   });
 
-  it('encodes the card share link — generated locally, no server round-trip', async () => {
+  it('encodes the card as a vCard, not a metriqo:// link (M-24)', async () => {
     const repo = new InMemoryBusinessCardRepository();
-    const saved = await repo.saveCard({ ...EMPTY_BUSINESS_CARD_INPUT, businessName: 'Acme Co' });
+    await repo.saveCard({ ...EMPTY_BUSINESS_CARD_INPUT, businessName: 'Acme Co', phone: '+15551234567' });
     mockStore = createBusinessCardStore(repo, fakeShareLinkService);
     await mockStore.getState().load();
 
     const view = await renderScreen();
 
     await waitFor(() => expect(view.getByTestId('mock-qrcode')).toBeTruthy());
-    expect(view.getByTestId('mock-qrcode').props.children).toBe(`metriqo://card/${saved.shareSlug}`);
-    expect(view.getByTestId('qr-link-text').props.children).toBe(`metriqo://card/${saved.shareSlug}`);
+    const value = view.getByTestId('mock-qrcode').props.children as string;
+    expect(value.startsWith('BEGIN:VCARD')).toBe(true);
+    expect(value).toContain('ORG:Acme Co');
+    expect(value).toContain('TEL;TYPE=WORK,VOICE:+15551234567');
+    expect(value).not.toContain('metriqo://');
+    expect(view.queryByTestId('qr-link-text')).toBeNull();
   });
 });

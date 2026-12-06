@@ -1,9 +1,11 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React from 'react';
-import { Image, Pressable, Share, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
+import { buildBusinessCardVCard } from '@/domain/businessCard/qrPayload';
+import { shareBusinessCard } from '@/lib/shareBusinessCard';
 import type { RootStackParamList } from '@/navigation/types';
 import { useBusinessCardStore } from '@/state/businessCardStore';
 import { makeStyles, useTheme } from '@/theme/theme';
@@ -13,24 +15,15 @@ type Props = NativeStackScreenProps<RootStackParamList, 'QRCode'>;
 /**
  * Renders the QR code entirely on-device (react-native-qrcode-svg draws it
  * as local SVG — no network call, no server). The encoded value is the
- * card's share link, resolved by the injected ShareLinkService.
- *
- * Restyled to match the Stitch "QR Code" design's card + action-hierarchy
- * layout. "Share QR Link" is real — the same native `Share.share` sheet
- * `ShareCardScreen` uses, sharing the real encoded link. Stitch's "Live
- * vCard 2.1 Sync" badge is dropped — the QR code here encodes the app's
- * `metriqo://card/{slug}` deep link (asserted by this screen's tests), not
- * vCard-formatted data, so that
- * claim would be inaccurate; its "Verified" badge is dropped too (no
- * verification concept exists for a business card).
+ * card as a vCard (M-24), so any phone camera can save the contact without Metriqo installed. "Share card"
+ * sends the same text plus a .vcf file as the Share Card screen (`lib/shareBusinessCard`).
  */
 export function QRCodeScreen({}: Props) {
   const { colors } = useTheme();
   const styles = useStyles();
-  const { card, getShareLink } = useBusinessCardStore();
-  const shareLink = getShareLink();
+  const { card } = useBusinessCardStore();
 
-  if (!card || !shareLink) {
+  if (!card) {
     return (
       <View style={styles.centered} testID="qr-empty">
         <Text style={styles.emptyText}>Set up your business card first to generate a QR code.</Text>
@@ -40,7 +33,7 @@ export function QRCodeScreen({}: Props) {
 
   const onShare = async () => {
     try {
-      await Share.share({ message: `${card.businessName}\n${shareLink}`, title: card.businessName });
+      await shareBusinessCard(card);
     } catch {
       // The user cancelling the share sheet also lands here on some platforms — no-op.
     }
@@ -57,26 +50,23 @@ export function QRCodeScreen({}: Props) {
           </View>
         )}
         <Text style={styles.businessName}>{card.businessName}</Text>
-        <Text style={styles.subtitle}>Scan to save contact or open card</Text>
+        <Text style={styles.subtitle}>Scan to save the contact</Text>
       </View>
 
       <View style={styles.qrWrapper} testID="qr-wrapper">
-        <QRCode value={shareLink} size={220} backgroundColor={colors.surface} />
+        {/* A vCard, so any phone camera can save the contact (M-24) — the old metriqo:// link opened nothing. */}
+        <QRCode value={buildBusinessCardVCard(card)} size={220} backgroundColor={colors.surface} />
       </View>
-
-      <Text style={styles.link} numberOfLines={2} testID="qr-link-text">
-        {shareLink}
-      </Text>
 
       <View style={styles.hintRow}>
         <Feather name="crosshair" size={16} color={colors.primary} />
         <Text style={styles.hint}>
-          Anyone can scan this code with their phone camera to instantly view this digital card.
+          Anyone can scan this code with their phone camera to save your contact details.
         </Text>
       </View>
 
       <View style={styles.actions}>
-        <ActionRow label="Share QR Link" icon="share-2" primary onPress={onShare} testID="qr-action-share" />
+        <ActionRow label="Share card" icon="share-2" primary onPress={onShare} testID="qr-action-share" />
       </View>
     </View>
   );
@@ -138,7 +128,6 @@ const useStyles = makeStyles((colors) => ({
     shadowOffset: { width: 0, height: 4 },
     elevation: 2,
   },
-  link: { fontSize: 12, color: colors.textMuted, textAlign: 'center' },
   hintRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, maxWidth: 320, marginTop: 4 },
   hint: { fontSize: 12, color: colors.textMuted, flexShrink: 1, textAlign: 'left' },
 
