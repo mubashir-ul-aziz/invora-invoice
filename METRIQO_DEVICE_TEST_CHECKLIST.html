@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Metriqo Invoice: Real-Device Test Checklist</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --text: #1d2330; --muted: #5d6675; --line: #e2e5ea;
+    --accent: #2d5bd7; --pass: #1f8a4c; --pass-bg: #e3f4ea; --fail: #c62828; --fail-bg: #fdeaea;
+    --na: #6b7280; --na-bg: #eef0f3; --warn-bg: #fff6e0; --warn: #8a5a00; --code-bg: #eef1f6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12151b; --card: #1b1f27; --text: #e6e9ef; --muted: #9aa3b2; --line: #2c323d;
+      --accent: #7aa2ff; --pass: #4cc07f; --pass-bg: #173325; --fail: #ff6b6b; --fail-bg: #3a1c1c;
+      --na: #a0a7b4; --na-bg: #262b34; --warn-bg: #3a2f12; --warn: #f3c969; --code-bg: #252b36;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  header.top { position: sticky; top: 0; z-index: 10; background: var(--card); border-bottom: 1px solid var(--line); padding: 10px 16px; }
+  header.top h1 { font-size: 17px; margin: 0 0 6px; }
+  .bar { height: 10px; border-radius: 5px; background: var(--na-bg); overflow: hidden; display: flex; }
+  .bar span { display: block; height: 100%; }
+  .bar .p { background: var(--pass); } .bar .f { background: var(--fail); } .bar .n { background: var(--na); }
+  .stats { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .stats b { color: var(--text); }
+  .tools { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
+  .tools input[type=search] { flex: 1 1 180px; min-width: 140px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); }
+  button, select { font: inherit; font-size: 13px; padding: 5px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--text); cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  main { max-width: 1180px; margin: 0 auto; padding: 16px; }
+  nav.toc { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; }
+  nav.toc a { display: inline-block; margin: 3px 4px; padding: 3px 8px; border-radius: 12px; background: var(--bg); color: var(--text); text-decoration: none; font-size: 13px; border: 1px solid var(--line); }
+  nav.toc a .c { color: var(--muted); font-size: 12px; }
+  nav.toc a.done { border-color: var(--pass); }
+  nav.toc a.hasfail { border-color: var(--fail); }
+  section.phase { background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 16px; overflow: hidden; }
+  section.phase > h2 { margin: 0; font-size: 16px; padding: 12px 14px; cursor: pointer; display: flex; justify-content: space-between; gap: 10px; align-items: center; border-bottom: 1px solid var(--line); }
+  section.phase > h2 .pc { font-size: 12px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+  section.phase.collapsed > .body { display: none; }
+  section.phase.collapsed > h2 { border-bottom: 0; }
+  .body { padding: 10px 14px 14px; }
+  .intro { color: var(--muted); font-size: 14px; margin: 4px 0 10px; }
+  .intro ul, .intro ol { margin: 4px 0; padding-left: 20px; }
+  h3 { font-size: 14.5px; margin: 16px 0 6px; }
+  .cp { background: var(--warn-bg); color: var(--warn); border-radius: 6px; padding: 6px 10px; font-size: 13.5px; margin: 8px 0; }
+  .tablewrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 6px 6px; text-align: left; vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); font-weight: 600; }
+  td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  td.id { white-space: nowrap; color: var(--muted); font-size: 12px; }
+  tr.pass td { background: var(--pass-bg); }
+  tr.fail td { background: var(--fail-bg); }
+  tr.na td { background: var(--na-bg); opacity: .8; }
+  tr.hidden, tr.noterow.hidden { display: none; }
+  td.st { white-space: nowrap; width: 1%; }
+  .sb { padding: 2px 7px; font-size: 12px; margin: 0 1px; }
+  .sb.pass.on { background: var(--pass); border-color: var(--pass); }
+  .sb.fail.on { background: var(--fail); border-color: var(--fail); }
+  .sb.na.on { background: var(--na); border-color: var(--na); }
+  .sb.note.has { border-color: var(--accent); color: var(--accent); }
+  tr.noterow td { background: transparent !important; padding-top: 0; }
+  tr.noterow textarea { width: 100%; min-height: 44px; font: inherit; font-size: 13px; padding: 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--text); }
+  .blk { display: inline-block; font-size: 10.5px; font-weight: 700; color: #fff; background: var(--fail); border-radius: 4px; padding: 0 5px; margin-left: 4px; vertical-align: 1px; }
+  .fix { display: inline-block; font-size: 10.5px; font-weight: 600; color: var(--accent); border: 1px solid var(--accent); border-radius: 4px; padding: 0 4px; margin: 0 2px; vertical-align: 1px; }
+  code { background: var(--code-bg); padding: 0 4px; border-radius: 4px; font-size: 92%; }
+  .meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+  .meta label { font-size: 12px; color: var(--muted); display: block; }
+  .meta input { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; }
+  .small { font-size: 12.5px; color: var(--muted); }
+  .saved { font-size: 12px; color: var(--pass); margin-left: auto; }
+  @media print {
+    header.top .tools, nav.toc, .sb.note, .sb { display: none !important; }
+    header.top { position: static; }
+    section.phase.collapsed > .body { display: block; }
+    tr.noterow.hidden { display: table-row; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Metriqo Invoice: Real-Device Test Checklist</h1>
+  <div class="bar" id="bar"><span class="p"></span><span class="f"></span><span class="n"></span></div>
+  <div class="stats" id="stats"></div>
+  <div class="tools">
+    <input type="search" id="q" placeholder="Search steps, IDs, fix IDs (e.g. M-12)…">
+    <button data-f="all" class="on">All</button>
+    <button data-f="todo">Remaining</button>
+    <button data-f="fail">Failed</button>
+    <button data-f="blk">🔴 Blockers</button>
+    <button data-f="fixes">Fix checks</button>
+    <button id="expand">Expand all</button>
+    <button id="collapse">Collapse all</button>
+    <button id="exportCsv">Export CSV</button>
+    <button id="exportJson">Backup JSON</button>
+    <button id="importJson">Restore JSON</button>
+    <button id="reset">Reset</button>
+    <span class="saved" id="saved"></span>
+    <input type="file" id="file" accept="application/json" hidden>
+  </div>
+</header>
+<main>
+  <nav class="toc" id="toc"></nav>
+  <div id="phases"></div>
+  <p class="small">Your results are saved automatically in this browser (localStorage). They stay after you close the page, but only in this browser on this computer. Use “Backup JSON” to move them to another browser or keep a copy.</p>
+</main>
+
+<script>
+/* ======================================================================
+   CHECKLIST CONTENT
+   Every amount in the calculation tables was produced by running the app's
+   own calculation code (src/domain/invoice/calculations.ts) on these exact
+   inputs, at commit ac9ebf3 (after the 26 QA fixes). If the phone shows a
+   different number, the phone is wrong.
+   Row: [id, step, expected, flags]   flags: "b" = release blocker; fix tags in {}.
+   ====================================================================== */
+
+const B = "b";
+const STD = ["#", "Step", "Expected"];
+
+const PHASES = [
+{
+  id: "p0", title: "0. Before you start: how to use this checklist",
+  intro: `
+  <ul>
+    <li>Install a <b>release AAB from the Google Play internal testing track</b>. Don't use Expo Go or a dev build: purchases, Google Sign-In and Drive only behave like production in a Play-signed build.</li>
+    <li>This is <b>one straight sequence</b>, in the order a real user goes: install → business → customers → items → invoices → payments → dashboard → currency → PDF → backup → account. Run the phases <b>in order, without skipping</b>. Each phase uses data from the ones before it, and every amount later on depends on earlier amounts.</li>
+    <li>For each row, tap <b>✓</b> (pass), <b>✗</b> (fail) or <b>–</b> (not applicable). Tap ✗ and a note box opens: write what you saw and take a screenshot. Tap a button again to clear it.</li>
+    <li><span class="blk">🔴</span> = release blocker. Any 🔴 fail stops the release.</li>
+    <li><b>CP</b> = checkpoint. Compare the screen with the numbers given. Don't continue past a failed checkpoint, because every later number depends on it.</li>
+    <li><span class="fix">M-12</span> tags mark the rows that check one of the 26 QA fixes (commits a64dcf0 to ac9ebf3). Press “Fix checks” at the top to see only those rows.</li>
+    <li><b>Rules added by the fixes</b> that apply to every screen: (1) any number you type allows <b>at most 2 decimal places</b> (1, 1.0, 1.2, 1.23 are fine; 1.234 is not); a third decimal digit is ignored while typing, and pasted text gets “Use at most 2 decimal places”. (2) A comma works as the decimal mark: “12,50” = 12.50. “1,000” is refused: “Don't use thousands separators — enter 1000, not 1,000.” (3) Number inputs open <b>empty with a grey placeholder</b> (“0” / “0.00”), never with a real 0 typed in.</li>
+    <li><b>T</b> = today's date on the phone when you start. Some steps use T−40, T−10 and T+30.</li>
+  </ul>`,
+  sections: [
+    { title: "Run details", meta: true },
+    { title: "What you need", cols: STD, rows: [
+      ["0.1", "Phone 1: main Android phone with fingerprint or face unlock", "Used for the main run (Phases 2–20)"],
+      ["0.2", "Phone 2: second Android phone (or emulator with Play Store)", "Restore, QR scan, upgrade and same-plan tests"],
+      ["0.3", "Google account <b>A</b> (owner) and <b>B</b> (second account), both Play <b>license testers</b>", "Sign-in, isolation, test purchases"],
+      ["0.4", "Email app and WhatsApp on phone 1", "Sharing, support email, account deletion"],
+      ["0.5", "A laptop or second device to open PDFs", "PDF checks"],
+      ["0.6", "Write down T (today's date on the phone) in “Run details” above", "Done"],
+    ]},
+  ]
+},
+{
+  id: "p1", title: "1. Build gate (before installing)",
+  sections: [{ cols: STD, rows: [
+    ["1.1", "<code>npx tsc --noEmit</code>", "0 errors", B],
+    ["1.2", "<code>npx jest</code>", "All suites pass", B],
+    ["1.3", "EAS <code>production</code> env: every <code>EXPO_PUBLIC_*</code> value from <code>.env.example</code> is set", "RevenueCat <code>goog_</code> key, Google Web client ID, 8 product IDs, support email, invoice limits", B],
+    ["1.4", "<code>EXPO_PUBLIC_LEGAL_URL</code> in the EAS production env {H-05}", "Set to your public Privacy / Terms / Deletion / Contact page (or deliberately empty for this test build: then 18.2 checks the “not available” message)"],
+    ["1.5", "Limits in EAS: Free <b>8</b>, Starter 15, Business 40, Pro 100, Unlimited <code>unlimited</code>", "Same numbers as the store listing", B],
+    ["1.6", "<code>app.json</code> version and <code>versionCode</code>", "versionCode higher than the last Play upload; Play Console accepts the AAB", B],
+    ["1.7", "Google Cloud: Android OAuth client has the Play App Signing SHA-1", "Sign-in works in the Play build", B],
+    ["1.8", "RevenueCat: 8 products on entitlement <code>metriqo_premium</code>, in the current Offering", "Pricing screen shows store prices", B],
+  ]}]
+},
+{
+  id: "p2", title: "2. Install and first run",
+  sections: [{ cols: STD, rows: [
+    ["2.1", "Install from the Play internal track and open", "App fades in (about 0.7 s), no white flash, no crash", B],
+    ["2.2", "Onboarding tour: go through every page", "Every page renders, ends on Dashboard"],
+    ["2.3", "Kill and reopen", "Tour does not show again"],
+    ["2.4", "Dashboard empty state", "All money tiles <b>$0.00</b>, empty-state card with a New invoice button"],
+    ["2.5", "Bottom tab bar: Dashboard, Invoices, Customers, Settings", "Each opens. Tab bar also shows on detail screens. Each tab keeps its own back history"],
+    ["2.6", "Header profile icon", "Guest state with Sign In option"],
+    ["2.7", "App icon on the home screen and in recent apps", "Light Metriqo logo, not cropped"],
+    ["2.8", "Settings → bottom of screen", "Correct version number (the one in app.json)"],
+    ["2.9", "Settings: look for a “Cloud backup · Coming soon” row {M-20}", "<b>Not shown</b>"],
+    ["2.10", "Stay a <b>guest</b> until Phase 9", "Nothing asks you to sign in", B],
+  ]}]
+},
+{
+  id: "p3", title: "3. Business creation",
+  sections: [
+    { cols: STD, rows: [
+      ["3.1", "Before any business setup: Dashboard → New invoice", "You're sent to set up the business profile first. No invoice flow starts", B],
+      ["3.2", "Business profile: look at every number field before typing {M-08}", "Empty with a grey placeholder. No field opens with a typed “0”"],
+      ["3.3", "Save with an empty business name", "“Business name is required.” Nothing saved"],
+      ["3.4", "Email <code>abc@</code>", "“Enter a valid email address.”"],
+      ["3.5", "Fill everything: name <code>acme traders</code>, address <code>12 main street, lahore</code>, phone, email, website, tax ID, owner name <code>Ali Khan</code>, Instagram/Facebook links. Pick a <b>logo</b> from the gallery", "Photo permission text: “Allow Metriqo to access your photos so you can set your business logo.” Logo saves and shows", B],
+      ["3.6", "Invoice prefix: type 13 characters", "“Keep the prefix short (max 12 characters).”"],
+      ["3.7", "Set prefix <code>INV</code>, currency <b>USD</b>, save", "Next-invoice preview shows <b>INV-01</b>", B],
+      ["3.8", "Note the 6-digit business code. Kill the app, reopen, edit the profile, save again", "Business code <b>never changes</b>"],
+      ["3.9", "<b>Kill the app</b>, reopen, go <b>straight</b> to Settings → Business profile, change only the phone number, Save {H-01}", "While loading, Save shows “Loading…” and is disabled. After saving: owner name <b>Ali Khan</b> and social links are <b>still there</b>", B],
+      ["3.10", "Kill the app again, reopen, and repeat 3.9 but open the form from Settings → Business Settings this time {H-01}", "Owner name and social links kept"],
+    ]},
+    { title: "CP-3: invoice number format", intro: "Change the prefix, read the “Next invoice” preview, then set it back. (The next number itself can no longer be typed in this form: only creating invoices moves it. That's fix M-02.)", cols: ["#", "Prefix", "Preview must show"], rows: [
+      ["CP-3.1", "<code>INV</code>", "<code>INV-01</code>"],
+      ["CP-3.2", "<code>INV-</code>", "<code>INV-01</code> (no double dash)"],
+      ["CP-3.3", "<code>INV/</code>", "<code>INV/01</code>"],
+      ["CP-3.4", "<code>ACME 2026</code>", "<code>ACME 2026-01</code>"],
+      ["CP-3.5", "<i>(empty)</i>", "<code>INV-01</code> (empty prefix becomes INV-)"],
+      ["CP-3.6", "<b>Set back to <code>INV</code></b> and save", "<code>INV-01</code>", B],
+    ]},
+  ]
+},
+{
+  id: "p4", title: "4. Invoice settings, templates, theme, business card",
+  sections: [{ cols: STD, rows: [
+    ["4.1", "Settings → Invoice settings → Default tax: look at it before typing {M-08}", "Empty with placeholder"],
+    ["4.2", "Default tax <code>100.5</code>", "“Enter a tax rate between 0 and 100.”"],
+    ["4.3", "Default tax: type <code>7.255</code> {M-09}", "The third decimal digit is ignored; field shows <code>7.25</code>"],
+    ["4.4", "Default tax <code>7,5</code> (comma) {M-09}", "Accepted as 7.5"],
+    ["4.5", "Set Default tax back to <b>empty</b>, payment terms <b>Net 30</b>, template <b>Classic</b>, save", "Saved"],
+    ["4.6", "Paper size row {M-23}", "Choices: <b>Automatic / A4 / US Letter</b>. Leave on Automatic for now"],
+    ["4.7", "Currency picker", "Only valid ISO 4217 codes (search “PKR”, “EUR”); free text not accepted"],
+    ["4.8", "Change currency to <b>EUR</b> here, save, then immediately open Business profile and the Settings currency row {M-04}", "Both show <b>EUR / €</b> straight away, no restart needed"],
+    ["4.9", "Change currency back to <b>USD</b> from the <b>Business profile</b>, save, then look at Invoice settings {M-04}", "Shows <b>USD / $</b> straight away", B],
+    ["4.10", "Templates: open Classic, Modern, Compact", "Each preview renders; the choice survives a restart"],
+    ["4.11", "Appearance: Light, Dark, System default", "Every screen readable, no white-on-white or black-on-black text. System follows the phone setting live"],
+    ["4.12", "Digital business card: edit and view", "Card shows the business info"],
+    ["4.13", "QR code screen: scan the QR with <b>phone 2's camera</b> {M-24}", "Phone 2 offers to <b>save a contact</b> (vCard) with the business name, phone and email. No metriqo:// link, no dead link", B],
+    ["4.14", "QR screen and Share Card screen: look for a “Direct link” box or a metriqo:// link {M-24}", "None shown"],
+    ["4.15", "Share card → send to WhatsApp / email {M-24}", "A <b>.vcf</b> contact file is shared (Android shares the file). Opening it on phone 2 imports the contact"],
+  ]}]
+},
+{
+  id: "p5", title: "5. Customers",
+  sections: [{ cols: STD, rows: [
+    ["5.1", "Create <b>Calc Customer</b> with all fields, address <code>45 garden town, lahore</code>, email <code>accounts.payable.department@averyverylongcompanyname-example.com</code>", "Appears in the list", B],
+    ["5.2", "Create <b>Dashboard Co</b>", "Appears in the list", B],
+    ["5.3", "Create with an empty name, then with a bad email", "“Customer name is required.” / “Enter a valid email address.”"],
+    ["5.4", "Create <b>Delete Me</b>, then delete it", "Deleted after confirmation"],
+    ["5.5", "Search, filter chips (single scrollable row)", "Live filtering works"],
+    ["5.6", "Customer detail: Call, Email, WhatsApp, Website, Maps", "Each opens the right app with the right value"],
+    ["5.7", "Open Calc Customer detail → Edit → change phone, clear the website → Save → you land back on Detail {M-03}", "Detail shows the <b>new phone</b> and no website <b>immediately</b>, without reopening", B],
+    ["5.8", "Go back to the customer list", "List shows the new phone too"],
+  ]}]
+},
+{
+  id: "p6", title: "6. Items (catalog)",
+  sections: [{ cols: STD, rows: [
+    ["6.1", "New item: look at the price field before typing {M-08}", "Empty with a “0.00” placeholder, not a typed 0"],
+    ["6.2", "Save a General item with the price left empty {M-08}", "Refused with a message under the price field. Nothing saved"],
+    ["6.3", "Price <code>19.999</code> {M-09}", "Third decimal ignored → <code>19.99</code>"],
+    ["6.4", "<b>Widget</b>: General method, price 19.99, tax 7", "Saves; back to Items"],
+    ["6.5", "<b>Zero Tax Item</b>: General, price 10, tax <b>Zero 0%</b>", "Saves; list shows “Tax: 0%”"],
+    ["6.6", "<b>No Tax Item</b>: General, price 10, tax <b>not set</b>", "Saves; list shows “No tax set”"],
+    ["6.7", "<b>Exempt Item</b>: General, price 10, tax <b>Exempt</b> {M-22}", "Saves; list shows “<b>Tax exempt</b>”"],
+    ["6.8", "Reopen Exempt Item {M-22}", "<b>Exempt</b> is still selected (not “not set”, not 0%)"],
+    ["6.9", "On Exempt Item, type a custom rate 5, then go back without saving {M-22}", "Typing a rate clears Exempt (Exempt and a rate can't both be on)"],
+    ["6.10", "<b>Package</b>: General, price mode <b>Total item price</b> 250", "Saves as a whole-item price"],
+    ["6.11", "One item each for Weight, Length, Area, Volume, Time, Service", "Each has its own unit dropdown (kg/g/lb/oz; m/cm/mm/ft/in/yd; minute/hr/day (8 hr)/week (40 hr))"],
+    ["6.12", "Unit dropdown: add a custom unit (<code>roll</code>)", "Custom unit saved and offered again next time"],
+    ["6.13", "Edit and search items", "Works"],
+  ]}]
+},
+{
+  id: "p7", title: "7. Invoice creation: calculation lab (INV-01 to INV-08)",
+  intro: `
+  <p><b>How the app calculates (what you're checking):</b></p>
+  <ol>
+    <li><b>Line subtotal</b> = billable quantity × unit price, worked out exactly, then rounded <b>half-up</b> to cents once (0.125 → 0.13).
+      General, Quantity, Service, Custom, Time: billable quantity = Quantity / Duration. Weight = Weight. Length = Length. Area = Length × Width. Volume = Length × Width × Height.
+      <b>Enter Total</b> tab (Area, Volume) = the total you type. <b>Total item price</b> mode: subtotal = the total you type, <b>not</b> multiplied by the quantity.</li>
+    <li><b>Discount</b> = subtotal × discount %, rounded to cents.</li>
+    <li><b>Tax</b> = (subtotal − discount) × tax %, rounded to cents. Tax is on the discounted amount.</li>
+    <li><b>Line total</b> = subtotal − discount + tax. <b>Invoice totals</b> = sum of the already-rounded line values.</li>
+    <li>Units are labels only. <b>No conversion</b> (90 minutes at 1.25 per minute = 112.50).</li>
+  </ol>
+  <p><b>Check every line in all 5 places</b>: (1) line editor live preview, (2) Create Invoice items list, (3) Review totals, (4) Invoice Detail, (5) PDF preview. The numbers must be identical everywhere.</p>
+  <p><b>Before each invoice:</b> Settings → Invoice type → pick the method in the heading. Customer: <b>Calc Customer</b>. Dates: defaults (issue T, due T+30). New lines must open with <b>empty</b> quantity / price / discount fields showing placeholders <span class="fix">M-08</span>.</p>`,
+  sections: [
+    { title: "7.0 Line editor basics (on the first line of INV-01)", cols: STD, rows: [
+      ["7.0.1", "Add a line: look at Quantity, Unit price, Discount {M-08}", "All empty with grey placeholders. Tax is empty too (Default tax is empty)", B],
+      ["7.0.2", "Tap Save line with Quantity and Unit price empty {M-08}", "“Quantity is required.” and “Enter a valid unit price.” Nothing added", B],
+      ["7.0.3", "Unit price: type <code>333.335</code> {M-09}", "The last 5 is ignored; field shows <code>333.33</code>", B],
+      ["7.0.4", "Paste <code>333.335</code> into Unit price (long-press → Paste) {M-09}", "“Use at most 2 decimal places”"],
+      ["7.0.5", "Quantity <code>1,000</code> {M-09}", "“Don't use thousands separators — enter 1000, not 1,000.”"],
+    ]},
+    { title: "7.1 INV-01: General", cols: ["Line", "Item name / inputs", "Qty", "Unit price", "Disc %", "Tax %", "Subtotal", "Discount", "Tax", "Line total", "What it proves"], numFrom: 2, rows: [
+      ["7.1-L1", "<code>rounding fix</code>", "2.5", "10.01", "–", "–", "25.03", "0.00", "0.00", "<b>25.03</b>", "25.025 rounds <b>up</b>", B],
+      ["7.1-L2", "<code>disc and tax</code>", "2", "49.99", "10", "8.25", "99.98", "10.00", "7.42", "<b>97.40</b>", "Tax is on 89.98, not 99.98", B],
+      ["7.1-L3", "<code>order check</code>", "100", "1", "10", "10", "100.00", "10.00", "9.00", "<b>99.00</b>", "Discount before tax", B],
+      ["7.1-L4", "<code>half cent</code>", "0.5", "0.25", "–", "–", "0.13", "0.00", "0.00", "<b>0.13</b>", "0.125 rounds half-up", B],
+      ["7.1-L5", "<code>tax half cent</code>", "1", "10.10", "–", "5", "10.10", "0.00", "0.51", "<b>10.61</b>", "Tax 0.505 rounds up", B],
+      ["7.1-L6", "<b>Package</b> from catalog, set qty to 4", "4", "(total 250)", "–", "10", "250.00", "0.00", "25.00", "<b>275.00</b>", "Total item price is <b>not</b> × 4", B],
+      ["7.1-L7", "<code>iPad stand</code> typed with commas: qty <code>1,5</code>, price <code>12,50</code> {M-09}", "1,5", "12,50", "–", "–", "18.75", "0.00", "0.00", "<b>18.75</b>", "Comma = decimal mark", B],
+    ]},
+    { cols: STD, rows: [
+      ["7.1.a", "Line rows on the Items list / Review / Detail {M-06}", "L2 reads like “2 × $49.99 · −10% · +8.25% tax”; L3 “100 × $1.00 · −10% · +10% tax”; L5 “… · +5% tax”. Lines with no discount or tax show no extra text", B],
+      ["7.1.b", "Line 6", "Shows the quantity beside “Total item price”, not a unit price"],
+      ["7.1.c", "Line 7 after saving the line", "Shows qty 1.5 and price $12.50"],
+    ]},
+    { cp: "CP-7.1: Subtotal <b>$503.99</b> · Discount <b>$20.00</b> · Tax <b>$41.93</b> · Grand total <b>$525.92</b> · Number <b>INV-01</b> · Status <b>Unpaid</b>", cols: STD, rows: [
+      ["CP-7.1", "Save INV-01 and compare Review, Detail and the list", "Exactly the numbers above", B],
+    ]},
+
+    { title: "7.2 INV-02: Quantity", cols: ["Line", "Qty", "Unit price", "Disc %", "Tax %", "Subtotal", "Tax", "Line total", "What it proves"], numFrom: 1, rows: [
+      ["7.2-L1", "12", "2.50", "–", "5", "30.00", "1.50", "<b>31.50</b>", "Basic", B],
+      ["7.2-L2", "0.5", "19.99", "–", "–", "10.00", "0.00", "<b>10.00</b>", "9.995 rounds up", B],
+      ["7.2-L3", "1.25", "0.99", "–", "–", "1.24", "0.00", "<b>1.24</b>", "1.2375 rounds down", B],
+      ["7.2-L4", "0.75", "0.99", "–", "–", "0.74", "0.00", "<b>0.74</b>", "0.7425 rounds down", B],
+      ["7.2-L5", "3", "0.33", "–", "–", "0.99", "0.00", "<b>0.99</b>", "Not 1.00", B],
+    ]},
+    { cp: "CP-7.2: Subtotal <b>$42.97</b> · Discount <b>$0.00</b> · Tax <b>$1.50</b> · Grand total <b>$44.47</b> · Number <b>INV-02</b>", cols: STD, rows: [
+      ["CP-7.2", "Save INV-02 and compare", "Exactly the numbers above", B],
+    ]},
+
+    { title: "7.3 INV-03: Weight", cols: ["Line", "Weight", "Unit", "Price / unit", "Disc %", "Tax %", "Subtotal", "Discount", "Tax", "Line total"], numFrom: 1, rows: [
+      ["7.3-L1", "25", "kg", "3.00", "12.5", "–", "75.00", "9.38", "0.00", "<b>65.62</b>", B],
+      ["7.3-L2", "2.35", "kg", "7.99", "–", "5", "18.78", "0.00", "0.94", "<b>19.72</b>", B],
+    ]},
+    { cols: STD, rows: [
+      ["7.3.a", "Line 2 shows weight", "<code>2.35 kg</code>. Typing <code>2.345</code> isn't possible (third decimal ignored) {M-09}"],
+    ]},
+    { cp: "CP-7.3: Subtotal <b>$93.78</b> · Discount <b>$9.38</b> · Tax <b>$0.94</b> · Grand total <b>$85.34</b> · Number <b>INV-03</b>", cols: STD, rows: [
+      ["CP-7.3", "Save INV-03 and compare", "Exactly the numbers above", B],
+    ]},
+
+    { title: "7.4 INV-04: Length", cols: ["Line", "Length", "Unit", "Price / unit", "Subtotal", "Line total", "What it proves"], numFrom: 1, rows: [
+      ["7.4-L1", "15", "m", "4", "60.00", "<b>60.00</b>", "", B],
+      ["7.4-L2", "10.5", "m", "12.35", "129.68", "<b>129.68</b>", "129.675 rounds up", B],
+    ]},
+    { cp: "CP-7.4: Subtotal <b>$189.68</b> · Discount <b>$0.00</b> · Tax <b>$0.00</b> · Grand total <b>$189.68</b> · Number <b>INV-04</b>", cols: STD, rows: [
+      ["CP-7.4", "Save INV-04 and compare", "Exactly the numbers above", B],
+    ]},
+
+    { title: "7.5 INV-05: Area (Calculate and Enter Total tabs)", cols: ["Line", "Tab", "Inputs", "Price", "Tax %", "Line shows", "Subtotal", "Tax", "Line total"], numFrom: 6, rows: [
+      ["7.5-L1", "Calculate", "L 5, W 4, m", "25", "20", "<code>5 m × 4 m = 20 m²</code>", "500.00", "100.00", "<b>600.00</b>", B],
+      ["7.5-L2", "Calculate", "L 10.5, W 8.25, ft", "3.99", "–", "<code>10.5 ft × 8.25 ft = 86.625 ft²</code>", "345.63", "0.00", "<b>345.63</b>", B],
+      ["7.5-L3", "Enter Total", "Type L 10.5, W 8.25, switch to <b>Enter Total</b>; total area <b>86.63</b>, ft", "3.99", "–", "<code>86.63 ft²</code> only", "345.65", "0.00", "<b>345.65</b>", B],
+    ]},
+    { cols: STD, rows: [
+      ["7.5.a", "Line 3: switch to Enter Total after typing dimensions", "Total area is prefilled with <b>86.63</b> (86.625 rounded to 2 decimals), no validation error"],
+      ["7.5.b", "Line 3: switch back to Calculate", "Old dimensions still there; total back to 345.63. Then set Enter Total 86.63 again"],
+      ["7.5.c", "Enter Total with 0", "“Enter a total area greater than 0.”"],
+      ["7.5.d", "Calculate with width empty", "“Enter a width greater than 0.”"],
+    ]},
+    { cp: "CP-7.5: Subtotal <b>$1,191.28</b> · Discount <b>$0.00</b> · Tax <b>$100.00</b> · Grand total <b>$1,291.28</b> · Number <b>INV-05</b>", cols: STD, rows: [
+      ["CP-7.5", "Save INV-05 and compare", "Exactly the numbers above", B],
+    ]},
+
+    { title: "7.6 INV-06: Volume", cols: ["Line", "Tab", "Inputs", "Price", "Disc %", "Tax %", "Line shows", "Subtotal", "Discount", "Tax", "Line total"], numFrom: 7, rows: [
+      ["7.6-L1", "Calculate", "L 2, W 1.5, H 0.75, m", "80", "5", "15", "<code>2 m × 1.5 m × 0.75 m = 2.25 m³</code>", "180.00", "9.00", "25.65", "<b>196.65</b>", B],
+      ["7.6-L2", "Enter Total", "Total volume 3.5, m", "120", "–", "–", "<code>3.5 m³</code>", "420.00", "0.00", "0.00", "<b>420.00</b>", B],
+      ["7.6-L3", "Calculate", "L 1.25, W 2.5, H 1, m", "10", "–", "–", "<code>… = 3.125 m³</code>", "31.25", "0.00", "0.00", "<b>31.25</b>", B],
+    ]},
+    { cols: STD, rows: [
+      ["7.6.a", "Line 3: switch to Enter Total, then back to Calculate before saving", "Prefilled total is <b>3.13</b> with no validation error. After switching back, the line is 3.125 m³ again"],
+    ]},
+    { cp: "CP-7.6: Subtotal <b>$631.25</b> · Discount <b>$9.00</b> · Tax <b>$25.65</b> · Grand total <b>$647.90</b> · Number <b>INV-06</b>", cols: STD, rows: [
+      ["CP-7.6", "Save INV-06 and compare", "Exactly the numbers above", B],
+    ]},
+
+    { title: "7.7 INV-07: Time", cols: ["Line", "Duration", "Unit", "Rate", "Tax %", "Subtotal", "Tax", "Line total", "What it proves"], numFrom: 1, rows: [
+      ["7.7-L1", "7.5", "hr", "45", "17", "337.50", "57.38", "<b>394.88</b>", "Tax 57.375 rounds up", B],
+      ["7.7-L2", "90", "minute", "1.25", "–", "112.50", "0.00", "<b>112.50</b>", "No unit conversion", B],
+    ]},
+    { cols: STD, rows: [["7.7.a", "Field labels", "<b>Duration</b> and <b>Rate per time unit</b>"]] },
+    { cp: "CP-7.7: Subtotal <b>$450.00</b> · Discount <b>$0.00</b> · Tax <b>$57.38</b> · Grand total <b>$507.38</b> · Number <b>INV-07</b>", cols: STD, rows: [
+      ["CP-7.7", "Save INV-07 and compare", "Exactly the numbers above", B],
+    ]},
+
+    { title: "7.8 INV-08: Service", cols: ["Line", "Qty", "Service price", "Disc %", "Tax %", "Subtotal", "Discount", "Tax", "Line total", "What it proves"], numFrom: 1, rows: [
+      ["7.8-L1", "1", "1,500", "100", "18", "1,500.00", "1,500.00", "0.00", "<b>0.00</b>", "100% discount gives no tax", B],
+      ["7.8-L2", "1", "1,500", "15", "18", "1,500.00", "225.00", "229.50", "<b>1,504.50</b>", "", B],
+    ]},
+    { cols: STD, rows: [["7.8.a", "Field labels", "<b>Service name</b>, <b>Service price</b>. Type the price as <code>1500</code> (not 1,500)"]] },
+    { cp: "CP-7.8: Subtotal <b>$3,000.00</b> · Discount <b>$1,725.00</b> · Tax <b>$229.50</b> · Grand total <b>$1,504.50</b> · Number <b>INV-08</b> · Status <b>Unpaid</b> (not Free: the total is above 0)", cols: STD, rows: [
+      ["CP-7.8", "Save INV-08 and compare", "Exactly the numbers above", B],
+    ]},
+  ]
+},
+{
+  id: "p8", title: "8. Free plan limit (still guest, still Free)",
+  sections: [
+    { cols: STD, rows: [
+      ["8.1", "Settings → Plans: usage meter", "<code>8 of 8 invoices used this month</code>, “Resets 1 &lt;next month&gt;”", B],
+      ["8.2", "Dashboard → New invoice (9th)", "Invoice limit modal. No invoice flow starts", B],
+      ["8.3", "Invoices list", "INV-01 to INV-08, no gaps, no random digits", B],
+    ]},
+    { cp: "CP-8 Dashboard (all 8 unpaid, due T+30): Total sales <b>$4,796.47</b> · Collected <b>$0.00</b> · Outstanding <b>$4,796.47</b> · Overdue <b>$0.00</b> · Breakdown <b>8 total invoices</b>: Paid 0, Pending 8, Late 0", cols: STD, rows: [
+      ["CP-8", "Dashboard (pull to refresh)", "Exactly the numbers above", B],
+    ]},
+  ]
+},
+{
+  id: "p9", title: "9. Sign in and buy a plan",
+  sections: [{ cols: STD, rows: [
+    ["9.1", "As guest, Plans → tap a paid plan", "Asked to sign in first. Cancel the Google sheet: <b>no</b> purchase starts, no error loop", B],
+    ["9.2", "Sign in with airplane mode on", "Clear offline message, app still usable"],
+    ["9.3", "Profile icon → Sign in with <b>account A</b>", "Name and photo show; all 8 invoices still there (guest data now belongs to A)", B],
+    ["9.4", "Plans screen", "Free, Starter, Business, Pro, Unlimited in one row, equal-height cards, monthly/yearly toggle, <b>store prices in local currency</b>", B],
+    ["9.5", "Limits on cards", "Free 8, Starter 15, Business 40, Pro 100 invoices/month, Unlimited “Unlimited invoices”", B],
+    ["9.6", "Yearly savings badge", "(12 × monthly − yearly) ÷ (12 × monthly), from store prices. With fallback USD ($5/mo, $48/yr): <b>20%, save $12</b>"],
+    ["9.7", "Airplane mode, open Plans", "Fallback prices: Starter $5/$48, Business $10/$96, Pro $15/$144, Unlimited $20/$192. No crash"],
+    ["9.8", "Buy and cancel the Play sheet", "“Cancelled” message, plan unchanged"],
+    ["9.9", "Test card “always declines”", "Clear failure message, plan unchanged"],
+    ["9.10", "Buy <b>Starter monthly</b> with “Test card, always approves”", "Success. <b>Starter · Monthly</b>. Meter <code>8 of 15</code>", B],
+    ["9.11", "Upgrade Starter → <b>Unlimited monthly</b>", "Play replacement sheet; app shows <b>Unlimited</b>; meter “Unlimited”", B],
+    ["9.12", "Account screen {M-20}", "No “Metriqo Plus — Coming soon” card (in light or dark mode)"],
+  ]}]
+},
+{
+  id: "p10", title: "10. Custom pricing method (INV-09) and a Free invoice (INV-10)",
+  sections: [
+    { title: "10A. Custom field set is kept {M-05}", cols: STD, rows: [
+      ["10.1", "Settings → Invoice type → <b>Custom</b>", "Default fields: <b>Item, Quantity, Unit price, Tax</b>"],
+      ["10.2", "Turn on <b>Discount</b>, save", "Toast: “New invoices now use the Custom pricing method.”"],
+      ["10.3", "Pick <b>Weight</b>, then pick <b>Custom</b> again {M-05}", "<b>Discount is still on</b> (the field set wasn't wiped)", B],
+    ]},
+    { title: "10B. INV-09: Custom (customer Calc Customer)", cols: ["Line", "Inputs", "Qty", "Price", "Disc %", "Tax %", "Subtotal", "Discount", "Tax", "Line total"], numFrom: 2, rows: [
+      ["10-L1", "Manual line", "3", "19.99", "–", "7", "59.97", "0.00", "4.20", "<b>64.17</b>", B],
+      ["10-L2", "Price mode <b>Total item price</b> 99.99", "2", "(total 99.99)", "5", "13", "99.99", "5.00", "12.35", "<b>107.34</b>", B],
+    ]},
+    { cols: STD, rows: [
+      ["10.4", "Try adding catalog item <b>Widget</b> (made for General)", "Refused as an incompatible pricing method"],
+    ]},
+    { cp: "CP-10: Subtotal <b>$159.96</b> · Discount <b>$5.00</b> · Tax <b>$16.55</b> · Grand total <b>$171.51</b> · Number <b>INV-09</b>", cols: STD, rows: [
+      ["CP-10", "Save INV-09 and compare", "Exactly the numbers above", B],
+    ]},
+    { title: "10C. INV-10: a Free invoice (Service method, customer Calc Customer) {M-12}", cols: ["Line", "Qty", "Service price", "Disc %", "Tax %", "Subtotal", "Discount", "Tax", "Line total"], numFrom: 1, rows: [
+      ["10-F1", "1", "500", "100", "18", "500.00", "500.00", "0.00", "<b>0.00</b>", B],
+    ]},
+    { cols: STD, rows: [
+      ["10.5", "Save INV-10. Grand total", "<b>$0.00</b>, number <b>INV-10</b>", B],
+      ["10.6", "Status badge on Detail and in the Invoices list {M-12}", "<b>Free</b> (not Unpaid, Paid or Overdue)", B],
+      ["10.7", "Invoice Detail: look for Record payment {M-12}", "<b>Not shown</b>", B],
+      ["10.8", "Payments → Log Pay / Record payment → invoice picker {M-12}", "INV-10 is <b>not</b> in the list", B],
+      ["10.9", "Invoices list → filter <b>Free</b> {M-12}", "Only INV-10"],
+      ["10.10", "Set Invoice type back to <b>General</b>", "Done"],
+    ]},
+    { cp: "CP-10b Dashboard: Total sales <b>$4,967.98</b> · Outstanding <b>$4,967.98</b> · Collected <b>$0.00</b> · Overdue <b>$0.00</b> · <b>10 total invoices</b>: Paid 0, Pending 9, Late 0, <b>Free 1</b>", cols: STD, rows: [
+      ["CP-10b", "Dashboard (pull to refresh) {M-12}", "Exactly the numbers above. INV-10 adds nothing to Outstanding or Overdue", B],
+    ]},
+  ]
+},
+{
+  id: "p11", title: "11. Input validation and limits (nothing saved)",
+  intro: "Start a new <b>General</b> invoice for any customer. <b>Don't save</b>; you'll leave the draft at the end (11.24). Every message must appear <b>under its field</b>, in plain words. The preview never shows <code>NaN</code>, <code>Infinity</code> or <code>1e+21</code>.",
+  sections: [
+    { cols: ["#", "Field", "Type", "Expected"], rows: [
+      ["11.1", "Quantity", "<code>100000000</code>", "“Quantity can't be more than 99,999,999.”"],
+      ["11.2", "Quantity", "<code>1.234</code> {M-09}", "3rd decimal ignored while typing (shows 1.23). Pasted: “Use at most 2 decimal places”"],
+      ["11.3", "Quantity", "<code>-5</code> (if the keypad has a minus)", "“Quantity can't be negative.”"],
+      ["11.4", "Quantity", "<code>abc</code> (paste)", "“Enter a valid quantity.”"],
+      ["11.5", "Quantity", "<code>0</code>", "“Enter a quantity greater than 0.”"],
+      ["11.6", "Quantity", "<i>(empty)</i> {M-08}", "“Quantity is required.” (never silently saved as 1)", B],
+      ["11.7", "Quantity", "<code>1,5</code> {M-09}", "Accepted as 1.5", B],
+      ["11.8", "Quantity", "<code>1,000</code> {M-09}", "“Don't use thousands separators — enter 1000, not 1,000.”"],
+      ["11.9", "Unit price", "<code>1.12345</code> {M-09}", "Can't be typed past 1.12. Pasted: “Use at most 2 decimal places”", B],
+      ["11.10", "Unit price", "<i>(empty)</i> {M-08}", "“Enter a valid unit price.”", B],
+      ["11.11", "Unit price", "<code>0</code> (typed on purpose)", "Accepted (line total 0.00)"],
+      ["11.12", "Tax %", "<code>100.01</code>", "“Enter a percentage between 0 and 100.”"],
+      ["11.13", "Tax %", "<code>7.255</code> {M-09}", "3rd decimal ignored (7.25)"],
+      ["11.14", "Discount %", "<code>101</code>", "“Enter a percentage between 0 and 100.”"],
+      ["11.15", "Discount %", "<code>12,5</code> {M-09}", "Accepted as 12.5"],
+      ["11.16", "Qty <code>99999999</code> × price <code>101</code>", "", "“This line's total can't be more than 9,999,999,999.99.”"],
+      ["11.17", "Item name empty / 161 characters", "", "“Item name is required.” / “Item name is too long.”"],
+      ["11.18", "Total item price mode, total empty", "", "“Enter a valid total item price.”"],
+      ["11.19", "Qty 99,999,999 × price 99.99 (valid)", "", "Line total <b>$9,998,999,900.01</b>, fully visible on a small screen"],
+      ["11.20", "Description 300+ characters, emoji, Urdu (<code>قالین</code>)", "", "Accepted"],
+      ["11.21", "With TalkBack on, touch each field", "", "Each field reads its name aloud"],
+    ]},
+    { title: "11B. Extra calculation previews (live preview only, don't save)", cols: ["Line", "Qty", "Price", "Disc %", "Tax %", "Subtotal", "Discount", "Tax", "Line total", "What it proves"], numFrom: 1, rows: [
+      ["11-X1", "3", "33.33", "7.5", "7.25", "99.99", "7.50", "6.71", "<b>99.20</b>", "Discount 7.49925 → 7.50; tax 6.705525 → 6.71"],
+      ["11-X2", "1", "0.01", "–", "20", "0.01", "0.00", "0.00", "<b>0.01</b>", "Tax 0.002 rounds to 0.00"],
+      ["11-X3", "0.01", "0.01", "–", "–", "0.00", "0.00", "0.00", "<b>0.00</b>", "0.0001 rounds to 0.00"],
+    ]},
+    { title: "11C. Default tax and catalog prefill", intro: "Settings → Invoice settings → Default tax <b>5</b>, then add to the draft:", cols: ["#", "Add", "Tax prefilled with"], rows: [
+      ["11.22a", "A manual line", "<b>5</b>"],
+      ["11.22b", "<b>Widget</b> (tax 7)", "<b>7</b> (item rate wins)"],
+      ["11.22c", "<b>Zero Tax Item</b> (tax 0)", "<b>0</b> (explicit 0 wins)"],
+      ["11.22d", "<b>No Tax Item</b> (tax not set)", "<b>5</b>"],
+      ["11.22e", "<b>Exempt Item</b> {M-22}", "<b>No tax</b> (0), never the default 5", B],
+      ["11.22f", "The Weight item", "Refused (incompatible pricing method)"],
+      ["11.22g", "Items → New item (with Default tax 5) {M-22}", "Tax rate pre-filled with <b>5</b>. Go back without saving"],
+    ]},
+    { cols: STD, rows: [
+      ["11.23", "Remove those lines. Add two lines of 1 × 6,000,000,000 and tap Save", "Refused: “This invoice's total can't be more than 9,999,999,999.99. Reduce the amounts or split the work across invoices.”"],
+      ["11.24", "Leave the draft with Back", "No invoice saved, no crash. Next new invoice is still <b>INV-11</b>", B],
+      ["11.25", "Set Default tax back to <b>empty</b>", "Done"],
+    ]},
+  ]
+},
+{
+  id: "p12", title: "12. Payments and cancel (INV-11 to INV-15)",
+  intro: "Customer: <b>Dashboard Co</b>. Method: <b>General</b>. Every line: qty 1, no discount, no tax.",
+  sections: [
+    { title: "12A. Create the invoices", cols: ["#", "Invoice", "Line price", "Issue date", "Due date", "Expected number"], rows: [
+      ["12A.1", "D-1", "1,000", "T", "T+30 (default)", "<b>INV-11</b>", B],
+      ["12A.2", "D-2", "250", "<b>T−40</b>", "<b>T−10</b>", "<b>INV-12</b>", B],
+      ["12A.3", "D-3", "400", "<b>T−40</b>", "<b>T−10</b>", "<b>INV-13</b>", B],
+      ["12A.4", "D-4", "120", "T", "T+30", "<b>INV-14</b>", B],
+      ["12A.5", "D-5", "80", "T", "T+30", "<b>INV-15</b>", B],
+    ]},
+    { cols: STD, rows: [
+      ["12.1", "While creating D-2: set the issue date to T−40, then open the due-date picker {M-17}", "Dates <b>before today</b> can be picked (back to the issue date T−40). Dates before T−40 can't", B],
+      ["12.2", "Due date: tap <b>Clear</b> {M-17}", "Due date is removed. Then pick T−10 again"],
+      ["12.3", "On Review, change the issue date of a “Net 30” draft {M-16}", "Due date moves with it (issue date + 30)"],
+      ["12.4", "Due date before the issue date (if the picker allows typing it)", "“Due date cannot be before the issue date.”"],
+      ["12.5", "D-1 default due date", "Exactly 30 days after T", B],
+      ["12.6", "D-2 and D-3 badge", "<b>Overdue</b>", B],
+      ["12.7", "Edit D-4 due date to T, look, then set it back to T+30", "Due today = <b>Unpaid</b>, not Overdue"],
+    ]},
+    { title: "12B. Partial and full payment on D-1 (INV-11, $1,000.00)", cols: STD, rows: [
+      ["12.8", "Record payment: look at the amount field {M-08}", "Empty with placeholder"],
+      ["12.9", "Record payment <code>0</code>", "“Enter an amount greater than 0.”"],
+      ["12.10", "Record <code>10.555</code> {M-09}", "3rd decimal ignored (10.55). Pasted: “Use at most 2 decimal places”"],
+      ["12.11", "Record <code>10,50</code> then clear it {M-09}", "Accepted as 10.50 (don't save it)"],
+      ["12.12", "Payment date picker: try tomorrow {M-14}", "Future dates <b>can't be picked</b> (today is the latest)", B],
+      ["12.13", "Payment date T−1", "“Payment date can't be before the invoice date (YYYY-MM-DD).”"],
+      ["12.14", "Record <b>300</b>, Cash", "Paid $300.00, Remaining <b>$700.00</b>, <b>Partial</b>", B],
+      ["12.15", "Record <b>200</b>, Bank transfer", "Paid $500.00, Remaining <b>$500.00</b>, <b>Partial</b>", B],
+      ["12.16", "Record <b>500.01</b>", "“Amount can't exceed the remaining balance (500.00).” Typed text stays", B],
+      ["12.17", "Edit the 300 payment to <b>800.01</b>", "Refused (max <b>800.00</b> = 1,000 − 200)"],
+      ["12.18", "Edit the 300 payment: try a future date {M-14}", "Can't pick a future date (Edit Payment uses the same rule)"],
+      ["12.19", "Edit the 300 payment to <b>800</b>", "Paid $1,000.00, Remaining $0.00, <b>Paid</b>", B],
+      ["12.20", "Record payment button", "<b>Not shown</b> on a fully paid invoice", B],
+      ["12.21", "Edit that payment back to <b>300</b>", "Remaining <b>$500.00</b>, <b>Partial</b>", B],
+      ["12.22", "Delete the 200 payment, look, then record 200 (Bank transfer) again", "After delete: Remaining $700.00. After re-record: $500.00"],
+    ]},
+    { title: "12C. Other payments", cols: ["#", "Invoice", "Payment", "Expected"], rows: [
+      ["12.23", "D-3 / INV-13 ($400, overdue)", "150, Card", "Still <b>Overdue</b>, remaining <b>$250.00</b>", B],
+      ["12.24", "D-4 / INV-14 ($120)", "120, PayPal", "<b>Paid</b>, remaining $0.00", B],
+      ["12.25", "D-2 / INV-12 ($250)", "none", "<b>Overdue</b>, remaining $250.00"],
+    ]},
+    { title: "12D. Guards added by the fixes", cols: STD, rows: [
+      ["12.26", "INV-11 (has $500 paid) → Delete {M-10}", "<b>Refused</b>: explains that deleting would also delete its payments and offers <b>Cancel invoice</b> instead. Choose not to cancel. Invoice and payments unchanged", B],
+      ["12.27", "INV-11 → Edit → change the line price to <b>499</b> → Save {M-15}", "Refused: “<b>Total is below payments</b>” with the paid amount ($500.00). Nothing saved", B],
+      ["12.28", "Leave that edit with Back (discard)", "INV-11 still $1,000.00, paid $500.00"],
+    ]},
+    { title: "12E. Cancel (void) D-5", cols: STD, rows: [
+      ["12.29", "Open INV-13 → Cancel invoice, read, tap <b>Keep invoice</b>", "Dialog adds “$150.00 in payments is recorded on this invoice… cancelling does not refund them.” Nothing changes"],
+      ["12.30", "INV-15 → Cancel invoice → confirm", "<b>Cancelled</b> badge, toast “Invoice INV-15 cancelled”", B],
+      ["12.31", "On INV-15: edit, record payment", "Both blocked: “This invoice is cancelled, so it can't be changed.”", B],
+    ]},
+    { title: "12F. Payment history", cols: STD, rows: [
+      ["12.32", "Payment history", "4 payments: 300 Cash, 200 Bank transfer, 150 Card, 120 PayPal; total <b>$770.00</b>. Each row shows $", B],
+      ["12.33", "Filter by each method", "Only that method's payments"],
+    ]},
+  ]
+},
+{
+  id: "p13", title: "13. Dashboard and customer totals",
+  sections: [
+    { title: "CP-13.1 Dashboard (pull to refresh)", cols: ["#", "Tile", "Expected", "Made of"], rows: [
+      ["13.1", "<b>Total sales</b>", "<b>$6,737.98</b>", "4,967.98 + 1,000 + 250 + 400 + 120 (cancelled INV-15 not counted; Free INV-10 is 0)", B],
+      ["13.2", "<b>Collected</b>", "<b>$770.00</b>", "500 + 150 + 120", B],
+      ["13.3", "<b>Outstanding</b>", "<b>$5,967.98</b>", "4,967.98 + 500 + 250 + 250", B],
+      ["13.4", "<b>Overdue</b>", "<b>$500.00</b>", "Unpaid part of INV-12 (250) + INV-13 (250)", B],
+      ["13.5", "Breakdown", "<b>14 total invoices</b>: Paid 1, Pending 10, Late 2, Free 1", "Cancelled not counted", B],
+      ["13.6", "Recent invoices", "Invoices issued today, incl. cancelled INV-15 (Cancelled badge) and INV-10 (Free badge). Not INV-12/INV-13 (issued T−40)", ""],
+      ["13.7", "Narrow screen / largest font", "No digits cut off", "", B],
+    ]},
+    { title: "CP-13.2 Customer detail: Dashboard Co {M-13}", cols: ["#", "Tile", "Expected", "Note"], rows: [
+      ["13.8", "Total billed", "<b>$1,770.00</b>", "1,000 + 250 + 400 + 120", B],
+      ["13.9", "Total paid", "<b>$770.00</b>", "", B],
+      ["13.10", "Outstanding {M-13}", "<b>$1,000.00</b>", "Each invoice's remaining balance: 500 + 250 + 250", B],
+      ["13.11", "Overdue {M-13}", "<b>$500.00</b>", "Now the <b>unpaid part</b>, same as the Dashboard (used to show 650)", B],
+      ["13.12", "Invoices", "<b>4</b>", "Cancelled not counted"],
+    ]},
+    { title: "CP-13.3 Customer detail: Calc Customer", cols: ["#", "Tile", "Expected", "Note"], rows: [
+      ["13.13", "Total billed", "<b>$4,967.98</b>", "INV-01 to INV-10", B],
+      ["13.14", "Total paid / Outstanding / Overdue", "<b>$0.00</b> / <b>$4,967.98</b> / <b>$0.00</b>", "", B],
+      ["13.15", "Invoices", "<b>10</b>", ""],
+    ]},
+    { title: "13.4 Other totals", cols: STD, rows: [
+      ["13.16", "Customers list → Total outstanding", "<b>$5,967.98</b> (same as the Dashboard)", B],
+      ["13.17", "Invoices list → Total Outstanding card (All)", "<b>$5,967.98</b>; Free INV-10 adds nothing {M-12}", B],
+    ]},
+    { title: "13.5 Invoice list filters", cols: ["#", "Filter", "Expected"], rows: [
+      ["13.18", "All", "15 invoices"],
+      ["13.19", "Unpaid", "INV-01 to INV-09"],
+      ["13.20", "Partial", "INV-11"],
+      ["13.21", "Paid", "INV-14"],
+      ["13.22", "Overdue", "INV-12, INV-13"],
+      ["13.23", "Free {M-12}", "INV-10"],
+      ["13.24", "Cancelled", "INV-15"],
+      ["13.25", "Search <code>INV-12</code> / <code>Dashboard</code>", "Only INV-12 / only Dashboard Co invoices"],
+    ]},
+  ]
+},
+{
+  id: "p14", title: "14. Edit, duplicate, numbering, frozen details",
+  sections: [{ cols: STD, rows: [
+    ["14.1", "Edit INV-04: line 1 length 15 → 20", "Line total <b>$80.00</b>, grand total <b>$209.68</b>, number stays INV-04", B],
+    ["14.2", "Dashboard", "Total sales <b>$6,757.98</b>, Outstanding <b>$5,987.98</b>", B],
+    ["14.3", "Duplicate INV-02", "New <b>INV-16</b>, same lines, total <b>$44.47</b>"],
+    ["14.4", "INV-16 due date {M-16}", "<b>T+30</b> (matches its “Net 30” terms), not empty", B],
+    ["14.5", "Delete INV-16 (it has no payments)", "“Delete invoice “INV-16”? This cannot be undone.” Gone; Dashboard back to 14.2 numbers", B],
+    ["14.6", "Settings → Invoice settings → Save without changes. Then Business profile → Save without changes {M-02}", "Saved"],
+    ["14.7", "Start a new invoice: read the number, then leave with Back {M-02}", "<b>INV-17</b> (the counter didn't move back to 16)", B],
+    ["14.8", "Edit Calc Customer address to <code>99 new road</code>", "Saved"],
+    ["14.9", "Open INV-01 detail and PDF", "Still the <b>old</b> address <code>45 Garden Town, Lahore</code>", B],
+    ["14.10", "Start a new invoice for Calc Customer, check the address, then leave with Back", "New address shows; nothing saved"],
+    ["14.11", "A failed save gives the number back {M-01}", "Can't be forced on a phone (covered by unit tests). Mark N/A, but confirm there are <b>no gaps</b> in INV-01 to INV-15"],
+  ]}]
+},
+{
+  id: "p15", title: "15. Currency (never mixed)",
+  sections: [
+    { title: "15A. Switch to EUR", cols: STD, rows: [
+      ["15.1", "Settings → business currency <b>EUR</b>", "Saved"],
+      ["15.2", "Immediately open a new invoice line editor {M-04}", "Shows <b>€</b>, not $"],
+      ["15.3", "Open INV-01", "Still <b>$525.92</b>, also in the PDF", B],
+      ["15.4", "Create an invoice: General, 1 × 100, Dashboard Co", "<b>INV-17</b>, <b>€100.00</b>", B],
+      ["15.5", "Dashboard {C-01}", "Total sales <b>€100.00</b>, Collected €0.00, Outstanding <b>€100.00</b>, Overdue €0.00. Note: “Totals are in EUR. 14 invoices in other currencies aren't included.” Breakdown <b>15</b> total invoices", B],
+      ["15.6", "Customers list → Total outstanding {C-01}", "<b>€100.00</b> only (never €6,087.98), with a “Totals are in EUR…” note", B],
+      ["15.7", "Customers list → Dashboard Co balance {C-01}", "Not a USD amount relabelled as €", B],
+      ["15.8", "Customer detail: Dashboard Co {C-01}", "Total billed <b>€100.00</b>, Paid €0.00, Outstanding <b>€100.00</b>, Overdue €0.00, Invoices 1. Note: “Totals are in EUR. 4 invoices in other currencies aren't included.”", B],
+      ["15.9", "Customer detail: Calc Customer {C-01}", "€0.00 everywhere, with a note that 10 invoices in other currencies aren't included"],
+      ["15.10", "Customer history (Dashboard Co) {C-01}", "Each row in its own currency: INV-11 rows in <b>$</b>, INV-17 in <b>€</b>"],
+      ["15.11", "Invoices list → Total Outstanding card {C-01}", "<b>€100.00</b> with an other-currencies note", B],
+      ["15.12", "Payment history {C-01}", "Total <b>€0.00</b>; note “Totals are in EUR. 4 payments in other currencies aren't included.” Each payment row still shows <b>$</b> (e.g. $300.00, $120.00)", B],
+    ]},
+    { title: "15B. Back to USD", cols: STD, rows: [
+      ["15.13", "Currency back to <b>USD</b>", "Settings row shows USD / $ immediately {M-04}"],
+      ["15.14", "Dashboard", "Total sales <b>$6,757.98</b>; note “Totals are in USD. 1 invoice in other currencies isn't included.”", B],
+      ["15.15", "Customer detail: Dashboard Co {C-01}", "Total billed <b>$1,770.00</b> (never 1,870.00), Outstanding $1,000.00, with a 1-invoice note", B],
+      ["15.16", "Customers list / Invoices list totals", "<b>$5,987.98</b> each, with a 1-invoice note", B],
+      ["15.17", "Payment history", "<b>$770.00</b>, no note"],
+      ["15.18", "INV-17 detail and PDF", "Still <b>€100.00</b>"],
+      ["15.19", "Set currency to JPY, PKR, AED, GBP and look at an amount; then back to <b>USD</b>", "Correct symbol each time. (JPY showing .00 is a known, skipped issue: L-31)"],
+    ]},
+  ]
+},
+{
+  id: "p16", title: "16. PDF and sharing",
+  sections: [{ cols: STD, rows: [
+    ["16.1", "INV-01 PDF in Classic, Modern, Compact", "Logo, business, customer, every line, totals exactly as CP-7.1 ($525.92), page numbers", B],
+    ["16.2", "Text size in the PDF {M-23}", "Body text easy to read on a phone and printed (about 10 pt); nothing tiny", B],
+    ["16.3", "Paper size: Automatic (on a Pakistan / UK region phone) {M-23}", "A4"],
+    ["16.4", "Invoice settings → Paper size <b>US Letter</b> → open the PDF on a laptop {M-23}", "Page size is US Letter (8.5 × 11 in)"],
+    ["16.5", "Paper size <b>A4</b> → open the PDF on a laptop {M-23}", "Page size is A4 (210 × 297 mm), nothing cut off", B],
+    ["16.6", "Capitalisation", "<b>Acme Traders</b>, <b>12 Main Street, Lahore</b>, <b>45 Garden Town, Lahore</b>, item names capitalised (“Rounding Fix”); Urdu unchanged"],
+    ["16.7", "INV-01 line 7 item name {L-03}", "<b>iPad Stand</b> (not “IPad Stand”)"],
+    ["16.8", "PDF preview header for INV-01 (Calc Customer) {L-08}", "The full long email is shown, wrapping onto a second line if needed. No “…”"],
+    ["16.9", "INV-05 PDF", "<code>10.5 ft × 8.25 ft = 86.625 ft²</code>; Enter Total line shows <code>86.63 ft²</code> only", B],
+    ["16.10", "INV-01 line 6", "Unit price column says “Total item price” (not $0.00)"],
+    ["16.11", "INV-01 discount and tax columns {M-06}", "Line 2 shows discount 10.00 and tax 7.42"],
+    ["16.12", "INV-10 PDF {M-12}", "Total $0.00 and status <b>Free</b> (if the template prints a status)"],
+    ["16.13", "Make an invoice with 40+ lines, check its PDF, then <b>delete it</b> (no payments) so later totals stay as in 14.2", "Several pages, no cut rows, “Page x of y” correct"],
+    ["16.14", "Share PDF", "File name <b>INV-01.pdf</b>", B],
+    ["16.15", "Email with attachment; WhatsApp share", "PDF attached, opens on the receiving phone", B],
+    ["16.16", "Print", "System print dialog"],
+    ["16.17", "PDF error (e.g. full storage)", "Helpful error with Retry, no raw exception"],
+    ["16.18", "Count shares since install: after the <b>3rd</b>", "In-app review prompt once, never again"],
+  ]}]
+},
+{
+  id: "p17", title: "17. App lock, backup and restore",
+  intro: "⚠ App Lock can still be turned on without a test unlock (M-11, skipped). Make sure your fingerprint/face <b>and</b> device PIN work before turning it on. Google Drive backup (H-06) is deferred: if this build doesn't offer Drive backup, mark 17.8–17.15 as N/A.",
+  sections: [{ cols: STD, rows: [
+    ["17.1", "Security → App Lock + biometric on", "Biometric prompt to confirm"],
+    ["17.2", "Background and reopen; kill and reopen", "Lock screen each time; fingerprint/face unlocks", B],
+    ["17.3", "Cancel biometric", "Stays locked; device PIN works", B],
+    ["17.4", "App Lock off", "No lock on reopen"],
+    ["17.5", "Backup → Export", "File created, share sheet, save to Files", B],
+    ["17.6", "Create a throwaway invoice, then Import the exported file", "Data back to the export point (throwaway gone)", B],
+    ["17.7", "After import: Exempt Item and Paper size {M-22} {M-23}", "Exempt Item still <b>Exempt</b>; Paper size choice kept"],
+    ["17.8", "Cloud backup → Connect Google Drive (account A)", "Account chooser, consent, Connected (N/A if not in this build)"],
+    ["17.9", "Back up now", "Success; entry in history"],
+    ["17.10", "Auto backup on; edit a customer; wait <b>2–3 min</b> with the app open", "New automatic entry"],
+    ["17.11", "No change; reopen the app", "<b>No</b> new backup"],
+    ["17.12", "Airplane mode, edit data", "No error, no failed entry; network back on → backup runs"],
+    ["17.13", "Delete one backup from history", "Removed"],
+    ["17.14", "Restore the latest backup", "Every invoice, customer, payment, setting and logo match. Re-check Dashboard: <b>$6,757.98</b> (USD)"],
+    ["17.15", "Phone 2: fresh install, sign in A, restore from Drive", "Full data, logo included. Next invoice number continues (no duplicate). Re-check Dashboard and CP-7.1"],
+    ["17.16", "Cloud backup screen: look for “Upgrade storage”, a near-limit banner, “Upgrade to Plus” {M-20}", "None shown"],
+  ]}]
+},
+{
+  id: "p18", title: "18. Help, Privacy & Legal, other screens",
+  sections: [{ cols: STD, rows: [
+    ["18.1", "Settings → Account: find the <b>Privacy &amp; Legal</b> row {H-05}", "Present", B],
+    ["18.2", "Tap it with <code>EXPO_PUBLIC_LEGAL_URL</code> empty in this build {H-05}", "Toast “<b>Link not available yet</b>”. No crash. (N/A if the URL is set)"],
+    ["18.3", "Tap it with the URL set {H-05}", "Your Privacy / Terms / Account deletion / Contact page opens in the phone's <b>web browser</b>", B],
+    ["18.4", "Help &amp; Support popup → contact support", "Email app opens to the configured support address"],
+    ["18.5", "Help &amp; Feedback", "Opens; feedback email works"],
+    ["18.6", "How to Use Metriqo", "Every section loads"],
+    ["18.7", "Refer &amp; Earn", "Works; no fake reward promise"],
+    ["18.8", "Rate Metriqo", "Opens the Play listing / review sheet"],
+    ["18.9", "Look everywhere for fake UI: “Coming soon”, Upgrade Storage, “Upgrade to Plus”, Metriqo Plus card, dead buttons {M-20}", "Nothing misleading", B],
+    ["18.10", "Toasts", "One shared toast at the top; plain words, no error codes"],
+    ["18.11", "Delete Calc Customer (has invoices)", "Explains why it can't be deleted"],
+    ["18.12", "New invoice → quick-add a customer; then create a catalog item from the item picker", "Each returns straight to Items. Leave the draft with Back"],
+  ]}]
+},
+{
+  id: "p19", title: "19. Device and edge cases",
+  sections: [{ cols: STD, rows: [
+    ["19.1", "Swipe the app away right after tapping Save on an invoice", "Fully saved or not saved; never half. Retrying never makes a duplicate", B],
+    ["19.2", "Create an invoice at <b>11:30 pm</b> local time", "Issue date = today's local date", B],
+    ["19.3", "Phone region with comma decimals (German, French): type <code>12,50</code> as a price {M-09}", "Accepted as 12.50; the line total is right", B],
+    ["19.4", "Same region: type <code>1,000</code>", "Thousands-separator message (not read as 1.000)"],
+    ["19.5", "Arabic (RTL)", "Layout usable, amounts readable"],
+    ["19.6", "Full offline session", "Everything except sign-in, purchase and Drive works", B],
+    ["19.7", "Small 5\" phone and a tablet", "No clipped buttons, totals or names"],
+    ["19.8", "Largest system font", "Text wraps, buttons tappable"],
+    ["19.9", "Keyboard on every form", "Fields not hidden; bottom Save/Cancel bar reachable"],
+    ["19.10", "Back gesture on every screen", "One step back; never exits mid-form"],
+    ["19.11", "Rotate", "Stays portrait"],
+    ["19.12", "200 invoices, 100 customers (still on Unlimited)", "Smooth scrolling; Dashboard opens in under 2 s"],
+    ["19.13", "Set the phone date to the 1st of next month; then set it back", "Usage meter resets; invoices due before that date turn <b>Overdue</b>; INV-10 stays <b>Free</b> {M-12}"],
+    ["19.14", "Every number field in the app (business, settings, items, lines, payments) {M-08} {M-09}", "Opens empty with a placeholder; accepts at most 2 decimals; accepts a comma", B],
+  ]}]
+},
+{
+  id: "p20", title: "20. Sign out, account isolation, account deletion",
+  sections: [{ cols: STD, rows: [
+    ["20.1", "Sign Out (confirm)", "All data still visible", B],
+    ["20.2", "Try: create/edit invoice, customer, item, payment, settings, cancel invoice, restore backup, delete backup", "Each blocked with the read-only notice. Nothing changes", B],
+    ["20.3", "View invoices, share PDF, export backup", "Allowed"],
+    ["20.4", "Sign in with <b>account B</b>", "Refused: “The business data on this phone belongs to the Google account a••••@gmail.com… Nothing was changed.” Still read-only", B],
+    ["20.5", "Kill the app, reopen", "Still read-only, still refuses B", B],
+    ["20.6", "Sign in with A", "Data unchanged and editable", B],
+    ["20.7", "Settings → Account", "Email, plan, sign-in state correct; Privacy &amp; Legal row present"],
+    ["20.8", "Delete Account → Cancel", "Nothing happens"],
+    ["20.9", "Delete Account → Request", "Email app: support address, subject <code>Metriqo Account Deletion Request</code>, body has email, plan, reference, app version. Still signed in, data untouched", B],
+  ]}]
+},
+{
+  id: "p21", title: "21. Plan changes, restore purchases, cancel subscription",
+  intro: "Do this last on phone 1: it ends on the Free plan.",
+  sections: [{ cols: STD, rows: [
+    ["21.1", "Downgrade Unlimited → Business", "Right plan once Play applies it", B],
+    ["21.2", "Monthly → yearly", "Period label changes to Yearly"],
+    ["21.3", "Export a backup first. Uninstall, reinstall, sign in A, <b>Restore purchases</b>", "Paid plan returns. Then import the backup: data back", B],
+    ["21.4", "Phone 2 (signed in A)", "Same plan active"],
+    ["21.5", "Cancel in the Play Store, wait for test expiry (about 5 min)", "App drops to Free; data stays; meter shows the Free limit", B],
+    ["21.6", "RevenueCat dashboard", "Customer ID is a 64-character hash (not an email, not random); transactions recorded"],
+  ]}]
+},
+{
+  id: "p22", title: "22. Upgrade test and store checklist",
+  sections: [{ cols: STD, rows: [
+    ["22.1", "Phone 2 (clear storage first): install the version <b>live on Play</b>, create a business, 2 customers, 3 invoices (one with an item priced 12.345), 1 payment", "Set up"],
+    ["22.2", "Update to the new build from the internal track", "All data kept; old invoice numbers unchanged; next invoice continues without a duplicate; no crash", B],
+    ["22.3", "Old invoice with price 12.345 after the update {M-09}", "Still shows <b>$12.345</b> and the same total (old values aren't changed)"],
+    ["22.4", "Edit that old line and save it {M-09}", "Asks for at most 2 decimals before it saves (expected)"],
+    ["22.5", "Old business: Invoice settings after the update {M-23}", "Paper size shows Automatic; PDF still works"],
+    ["22.6", "Play Console Data safety form", "Matches: Google account email, purchase history, on-device data, Drive backup", B],
+    ["22.7", "Privacy policy URL in Play Console = <code>EXPO_PUBLIC_LEGAL_URL</code> page {H-05}", "Live; mentions Google Sign-In, Drive backup, RevenueCat, plain-JSON backups", B],
+    ["22.8", "Account deletion URL / instructions in Play Console", "Filled in (same page)", B],
+    ["22.9", "8 subscription products", "<b>Active</b>, correct prices and base plans", B],
+    ["22.10", "Store screenshots and text", "Match the app and the limits (8 / 15 / 40 / 100 / unlimited)"],
+    ["22.11", "Pre-launch report", "No crashes, no accessibility blockers"],
+    ["22.12", "Staged rollout", "10–20% first, with crash monitoring"],
+  ]}]
+},
+{
+  id: "p23", title: "23. Optional: web build quick checks",
+  intro: "Only if you ship the web build. Run <code>npm run web</code> and open it in Chrome.",
+  sections: [{ cols: STD, rows: [
+    ["23.1", "Invoice → PDF preview on web {H-03}", "Tab does <b>not</b> freeze; message “PDF files are available in the Metriqo mobile app. You can still review the invoice here.”; no Share/WhatsApp/Email buttons"],
+    ["23.2", "Due date and payment date on web {M-18}", "A real calendar (browser date picker) opens, with the same min/max limits and Clear"],
+  ]}]
+},
+{
+  id: "p24", title: "24. Reference: fixes, skipped issues, feature coverage",
+  sections: [
+    { title: "24A. Where each of the 26 fixes is tested", cols: ["Fix", "What changed", "Checked in"], info: true, rows: [
+      ["C-01", "Never add different currencies together", "15.5–15.12, 15.14–15.16"],
+      ["H-01", "Business profile keeps owner and social links after a restart", "3.9, 3.10"],
+      ["H-03", "Web PDF doesn't freeze the tab", "23.1"],
+      ["H-05", "Privacy &amp; Legal link (EXPO_PUBLIC_LEGAL_URL)", "1.4, 18.1–18.3, 22.7"],
+      ["M-01", "Failed save gives the number back", "14.11 (unit-tested)"],
+      ["M-02", "Only creating invoices moves the number counter", "CP-3, 14.6, 14.7"],
+      ["M-03", "Customer Detail refreshes after edit", "5.7"],
+      ["M-04", "New currency shows everywhere straight away", "4.8, 4.9, 15.2, 15.13"],
+      ["M-05", "Custom field set is kept", "10.1–10.3"],
+      ["M-06", "Line rows show discount and tax", "7.1.a, 16.11"],
+      ["M-08", "Number inputs open empty with a placeholder", "3.2, 4.1, 6.1, 6.2, 7.0.1, 7.0.2, 11.6, 11.10, 12.8, 19.14"],
+      ["M-09", "Comma decimal; at most 2 decimals everywhere", "4.3, 4.4, 6.3, 7.0.3–7.0.5, 7.1-L7, 11.2, 11.7–11.9, 11.13, 11.15, 12.10, 12.11, 19.3, 19.4, 22.3, 22.4"],
+      ["M-10", "Can't delete an invoice with payments", "12.26"],
+      ["M-12", "Total 0 or below = “Free”; no payments", "10.5–10.9, CP-10b, 13.5, 13.17, 13.23, 16.12, 19.13"],
+      ["M-13", "Customer overdue/outstanding use remaining balance", "13.8–13.11"],
+      ["M-14", "No future payment dates", "12.12, 12.18"],
+      ["M-15", "Can't edit a total below what's been paid", "12.27"],
+      ["M-16", "Duplicate gets a due date from its terms", "12.3, 14.4"],
+      ["M-17", "Due date min = invoice date; Clear button", "12.1, 12.2"],
+      ["M-18", "Real calendar on web", "23.2"],
+      ["M-20", "Coming-soon / fake purchase UI hidden", "2.9, 9.12, 17.16, 18.9"],
+      ["M-22", "Item tax Exempt stored properly; default tax prefill", "6.7–6.9, 11.22e, 11.22g, 17.7"],
+      ["M-23", "A4 / US Letter, readable text", "4.6, 16.2–16.5, 17.7, 22.5"],
+      ["M-24", "Business-card QR is a vCard; share sends .vcf", "4.13–4.15"],
+      ["L-03", "“iPad” stays “iPad” in PDFs", "16.7"],
+      ["L-08", "Full customer email in PDF preview header", "16.8"],
+    ]},
+    { title: "24B. Skipped on purpose (known; don't log as new bugs)", cols: ["Issue", "What it is"], info: true, rows: [
+      ["H-02", "Confirmation dialogs on web"],
+      ["H-04", "Never tested on a real device (this checklist is that test)"],
+      ["H-06", "Google Drive backup not configured for release builds (planned for a later build)"],
+      ["M-07", "Items list rounds unit prices (new prices can't have more than 2 decimals anyway)"],
+      ["M-11", "App Lock can be turned on without a test unlock"],
+      ["M-19", "Local backup export on web"],
+      ["M-21", "Intermittent first-save failure (unconfirmed)"],
+      ["L-xx", "All other LOW issues except L-03 and L-08, e.g. JPY showing “.00” (L-31), personal support email (L-23)"],
+    ]},
+    { title: "24C. Feature coverage (Aug to Dec 2026)", cols: ["Built", "Feature", "Tested in"], info: true, rows: [
+      ["Sep", "Invoices, customers, items, payments, dashboard UI", "5, 6, 7, 12, 13"],
+      ["Sep", "Pricing methods, custom units, payment-date rule, PDF item table", "7, 10, 6.12, 12.13, 16"],
+      ["Sep", "Total item price mode", "7.1-L6, 10-L2, 16.10"],
+      ["Sep–Oct", "RevenueCat subscriptions, plan screens, product IDs", "1, 9, 21"],
+      ["Oct", "R8 minify / resource shrinking", "Whole run on a release build"],
+      ["Oct", "Version in Settings, app icon, fade-in launch", "2.1, 2.7, 2.8"],
+      ["Oct", "Tab bar, filter chips, empty states, bottom action bar, shared toast", "2.4, 2.5, 5.5, 13.5, 18.10, 19.9"],
+      ["Oct", "Each invoice keeps its own currency", "15"],
+      ["Oct", "Backup export/import", "17.5–17.7"],
+      ["Nov", "Free plan 8 invoices/month, usage meter", "8, 9.5, 9.10"],
+      ["Nov", "Frozen party details", "14.8–14.10"],
+      ["Nov", "Google Drive automatic backup", "17.8–17.15"],
+      ["Nov", "Refer &amp; Earn, onboarding, How to Use, Rate, Help &amp; Feedback", "2.2, 16.18, 18"],
+      ["Nov", "Light / Dark / System themes", "4.11"],
+      ["Nov", "Cancel / void invoice", "12E, 13"],
+      ["Nov", "Capitalised names on PDF", "16.6, 16.7"],
+      ["Nov", "Calculate / Enter Total tabs", "7.5, 7.6"],
+      ["Nov", "Exact decimal pricing (1-cent fixes)", "7.1, 7.2, 7.4, 7.7, 11B"],
+      ["Nov", "INV-01 numbering, restart at 01", "CP-3, 8.3, 14.7, 15.4, 22.2"],
+      ["Nov", "Google Sign-In, account isolation, account deletion", "9.1–9.3, 20"],
+      ["Dec", "26 QA fixes (C-01 … L-08)", "See 24A"],
+    ]},
+  ]
+},
+{
+  id: "p25", title: "25. Sign-off",
+  sections: [{ cols: STD, rows: [
+    ["25.1", "Every 🔴 row passed", "Release allowed only if this passes", B],
+    ["25.2", "Every failure has a note and a screenshot", "Done"],
+    ["25.3", "Failures exported (Export CSV) and shared with the developer", "Done"],
+  ]}]
+},
+];
+
+/* ======================================================================
+   APP
+   ====================================================================== */
+const KEY = "metriqo-device-checklist-v2";
+let state = load();
+let filter = "all";
+let query = "";
+
+function load() {
+  try { return JSON.parse(localStorage.getItem(KEY)) || { items: {}, meta: {}, collapsed: {} }; }
+  catch (e) { return { items: {}, meta: {}, collapsed: {} }; }
+}
+function save() {
+  localStorage.setItem(KEY, JSON.stringify(state));
+  const s = document.getElementById("saved");
+  s.textContent = "Saved " + new Date().toLocaleTimeString();
+}
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+function fixTags(html) { return html.replace(/\{([A-Z]-\d{2})\}/g, '<span class="fix">$1</span>'); }
+
+// Normalise every row into {id, cells, blocker, fixes, text}
+const ALL = [];
+for (const ph of PHASES) {
+  ph.rows = [];
+  for (const sec of ph.sections) {
+    if (sec.meta || sec.info) continue;
+    for (const r of sec.rows) {
+      const blocker = r[r.length - 1] === B;
+      const cells = blocker ? r.slice(1, -1) : r.slice(1);
+      const joined = cells.join(" ");
+      const fixes = (joined.match(/\{([A-Z]-\d{2})\}/g) || []).map(x => x.slice(1, -1));
+      const row = { id: r[0], cells, blocker, fixes, text: (r[0] + " " + joined).replace(/<[^>]+>/g, "").toLowerCase(), phase: ph };
+      ph.rows.push(row);
+      ALL.push(row);
+    }
+  }
+}
+
+function render() {
+  const root = document.getElementById("phases");
+  root.innerHTML = "";
+  for (const ph of PHASES) {
+    const sec = document.createElement("section");
+    sec.className = "phase" + (state.collapsed[ph.id] ? " collapsed" : "");
+    sec.id = ph.id;
+    const h = document.createElement("h2");
+    h.innerHTML = `<span>${esc(ph.title)}</span><span class="pc" data-pc="${ph.id}"></span>`;
+    h.onclick = () => { state.collapsed[ph.id] = !state.collapsed[ph.id]; sec.classList.toggle("collapsed"); save(); };
+    sec.appendChild(h);
+    const body = document.createElement("div");
+    body.className = "body";
+    if (ph.intro) body.insertAdjacentHTML("beforeend", `<div class="intro">${fixTags(ph.intro)}</div>`);
+    for (const s of ph.sections) {
+      if (s.title) body.insertAdjacentHTML("beforeend", `<h3>${fixTags(s.title)}</h3>`);
+      if (s.intro) body.insertAdjacentHTML("beforeend", `<div class="intro">${s.intro}</div>`);
+      if (s.cp) body.insertAdjacentHTML("beforeend", `<div class="cp">${s.cp}</div>`);
+      if (s.meta) { body.appendChild(metaForm()); continue; }
+      const wrap = document.createElement("div");
+      wrap.className = "tablewrap";
+      const t = document.createElement("table");
+      const head = s.cols.map(c => `<th>${esc(c)}</th>`).join("") + (s.info ? "" : "<th>Result</th>");
+      t.innerHTML = `<thead><tr>${head}</tr></thead>`;
+      const tb = document.createElement("tbody");
+      for (const r of s.rows) {
+        if (s.info) {
+          tb.insertAdjacentHTML("beforeend", `<tr>${r.map((c, i) => `<td${i === 0 ? ' class="id"' : ""}>${c}</td>`).join("")}</tr>`);
+          continue;
+        }
+        const row = ph.rows.find(x => x.id === r[0]);
+        tb.appendChild(rowEl(row, s));
+        tb.appendChild(noteEl(row, s));
+      }
+      t.appendChild(tb);
+      wrap.appendChild(t);
+      body.appendChild(wrap);
+    }
+    sec.appendChild(body);
+    root.appendChild(sec);
+  }
+  applyFilter();
+  updateStats();
+}
+
+function rowEl(row, s) {
+  const tr = document.createElement("tr");
+  tr.dataset.id = row.id;
+  const st = state.items[row.id] || {};
+  if (st.s) tr.className = st.s;
+  let html = `<td class="id">${esc(row.id)}${row.blocker ? '<span class="blk">🔴</span>' : ""}</td>`;
+  row.cells.forEach((c, i) => {
+    const num = s.numFrom !== undefined && i + 1 >= s.numFrom;
+    html += `<td${num ? ' class="num"' : ""}>${fixTags(c)}</td>`;
+  });
+  html += `<td class="st">
+    <button class="sb pass${st.s === "pass" ? " on" : ""}" title="Pass">✓</button><button class="sb fail${st.s === "fail" ? " on" : ""}" title="Fail">✗</button><button class="sb na${st.s === "na" ? " on" : ""}" title="Not applicable">–</button><button class="sb note${st.n ? " has" : ""}" title="Note">📝</button></td>`;
+  tr.innerHTML = html;
+  tr.querySelector(".pass").onclick = () => setStatus(row.id, "pass");
+  tr.querySelector(".fail").onclick = () => setStatus(row.id, "fail");
+  tr.querySelector(".na").onclick = () => setStatus(row.id, "na");
+  tr.querySelector(".note").onclick = () => toggleNote(row.id, true);
+  return tr;
+}
+function noteEl(row, s) {
+  const tr = document.createElement("tr");
+  tr.className = "noterow hidden";
+  tr.dataset.note = row.id;
+  const st = state.items[row.id] || {};
+  if (st.n) tr.classList.remove("hidden");
+  tr.innerHTML = `<td></td><td colspan="${s.cols.length}"><textarea placeholder="What did you see? (screenshot name, actual value…)">${esc(st.n || "")}</textarea></td>`;
+  tr.querySelector("textarea").oninput = (e) => {
+    state.items[row.id] = Object.assign({}, state.items[row.id], { n: e.target.value });
+    document.querySelector(`tr[data-id="${CSS.escape(row.id)}"] .note`).classList.toggle("has", !!e.target.value);
+    save();
+  };
+  return tr;
+}
+function toggleNote(id, focus) {
+  const tr = document.querySelector(`tr[data-note="${CSS.escape(id)}"]`);
+  tr.classList.toggle("hidden");
+  if (focus && !tr.classList.contains("hidden")) tr.querySelector("textarea").focus();
+}
+function setStatus(id, s) {
+  const cur = state.items[id] || {};
+  const next = cur.s === s ? undefined : s;
+  state.items[id] = Object.assign({}, cur, { s: next, t: next ? new Date().toISOString() : undefined });
+  const tr = document.querySelector(`tr[data-id="${CSS.escape(id)}"]`);
+  tr.className = next || "";
+  tr.querySelectorAll(".sb").forEach(b => b.classList.remove("on"));
+  if (next) tr.querySelector("." + next).classList.add("on");
+  if (next === "fail") {
+    const n = document.querySelector(`tr[data-note="${CSS.escape(id)}"]`);
+    if (n.classList.contains("hidden")) toggleNote(id, true);
+  }
+  save();
+  updateStats();
+  applyFilter();
+}
+
+function metaForm() {
+  const d = document.createElement("div");
+  d.className = "meta";
+  const fields = [["tester", "Tester"], ["T", "T (today's date on the phone)"], ["build", "Build / version / versionCode"], ["phone1", "Phone 1 (model, Android version)"], ["phone2", "Phone 2"], ["region", "Phone region / language"]];
+  for (const [k, label] of fields) {
+    const w = document.createElement("div");
+    w.innerHTML = `<label>${label}</label><input value="${esc(state.meta[k] || "")}">`;
+    w.querySelector("input").oninput = (e) => { state.meta[k] = e.target.value; save(); };
+    d.appendChild(w);
+  }
+  return d;
+}
+
+function counts(rows) {
+  let p = 0, f = 0, n = 0, bf = 0, bt = 0;
+  for (const r of rows) {
+    const s = (state.items[r.id] || {}).s;
+    if (s === "pass") p++; else if (s === "fail") { f++; if (r.blocker) bf++; } else if (s === "na") n++;
+    if (r.blocker && s !== "pass" && s !== "na") bt++;
+  }
+  return { p, f, n, t: rows.length, bf, bt };
+}
+function updateStats() {
+  const c = counts(ALL);
+  const done = c.p + c.f + c.n;
+  const pct = x => (c.t ? (x / c.t * 100) : 0) + "%";
+  const bar = document.getElementById("bar").children;
+  bar[0].style.width = pct(c.p); bar[1].style.width = pct(c.f); bar[2].style.width = pct(c.n);
+  document.getElementById("stats").innerHTML =
+    `<span><b>${done}</b> / ${c.t} done (${c.t ? Math.round(done / c.t * 100) : 0}%)</span>
+     <span>✓ Pass <b>${c.p}</b></span><span>✗ Fail <b>${c.f}</b></span><span>– N/A <b>${c.n}</b></span>
+     <span>Remaining <b>${c.t - done}</b></span>
+     <span>🔴 blockers failed <b>${c.bf}</b> · not yet passed <b>${c.bt}</b></span>`;
+  const toc = document.getElementById("toc");
+  toc.innerHTML = "";
+  for (const ph of PHASES) {
+    const pc = counts(ph.rows);
+    const a = document.createElement("a");
+    a.href = "#" + ph.id;
+    const d = pc.p + pc.f + pc.n;
+    a.innerHTML = `${esc(ph.title.split(":")[0].split(" (")[0])} ${pc.t ? `<span class="c">${d}/${pc.t}</span>` : ""}`;
+    if (pc.t && d === pc.t && !pc.f) a.classList.add("done");
+    if (pc.f) a.classList.add("hasfail");
+    a.onclick = () => { if (state.collapsed[ph.id]) { state.collapsed[ph.id] = false; document.getElementById(ph.id).classList.remove("collapsed"); save(); } };
+    toc.appendChild(a);
+    const el = document.querySelector(`[data-pc="${ph.id}"]`);
+    if (el) el.textContent = pc.t ? `${d}/${pc.t}${pc.f ? " · ✗ " + pc.f : ""}` : "";
+  }
+}
+
+function applyFilter() {
+  for (const r of ALL) {
+    const s = (state.items[r.id] || {}).s;
+    let show = true;
+    if (filter === "todo") show = !s;
+    else if (filter === "fail") show = s === "fail";
+    else if (filter === "blk") show = r.blocker;
+    else if (filter === "fixes") show = r.fixes.length > 0;
+    if (query) show = show && (r.text.includes(query) || r.fixes.some(f => f.toLowerCase() === query));
+    const tr = document.querySelector(`tr[data-id="${CSS.escape(r.id)}"]`);
+    const nt = document.querySelector(`tr[data-note="${CSS.escape(r.id)}"]`);
+    if (tr) tr.classList.toggle("hidden", !show);
+    if (nt && !show) nt.classList.add("hidden");
+    else if (nt && show && (state.items[r.id] || {}).n) nt.classList.remove("hidden");
+  }
+}
+
+document.querySelectorAll("[data-f]").forEach(b => b.onclick = () => {
+  filter = b.dataset.f;
+  document.querySelectorAll("[data-f]").forEach(x => x.classList.toggle("on", x === b));
+  applyFilter();
+});
+document.getElementById("q").oninput = (e) => { query = e.target.value.trim().toLowerCase(); applyFilter(); };
+document.getElementById("expand").onclick = () => { PHASES.forEach(p => state.collapsed[p.id] = false); save(); render(); };
+document.getElementById("collapse").onclick = () => { PHASES.forEach(p => state.collapsed[p.id] = true); save(); render(); };
+document.getElementById("reset").onclick = () => {
+  if (confirm("Clear ALL results, notes and run details? This can't be undone (export a JSON backup first if you want to keep them).")) {
+    state = { items: {}, meta: {}, collapsed: {} }; save(); render();
+  }
+};
+function download(name, text, type) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+const stamp = () => new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
+document.getElementById("exportJson").onclick = () => download(`metriqo-checklist-${stamp()}.json`, JSON.stringify(state, null, 2), "application/json");
+document.getElementById("importJson").onclick = () => document.getElementById("file").click();
+document.getElementById("file").onchange = (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(t => {
+    try { const s = JSON.parse(t); if (!s.items) throw 0; state = Object.assign({ items: {}, meta: {}, collapsed: {} }, s); save(); render(); alert("Results restored."); }
+    catch (err) { alert("That file isn't a checklist backup."); }
+  });
+  e.target.value = "";
+};
+document.getElementById("exportCsv").onclick = () => {
+  const q = v => `"${String(v ?? "").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/"/g, '""')}"`;
+  const lines = [["Phase", "ID", "Blocker", "Fix IDs", "Step", "Expected", "Result", "Note", "When"].map(q).join(",")];
+  for (const r of ALL) {
+    const st = state.items[r.id] || {};
+    lines.push([r.phase.title, r.id, r.blocker ? "yes" : "", r.fixes.join(" "), r.cells.slice(0, -1).join(" | "), r.cells[r.cells.length - 1], st.s || "", st.n || "", st.t || ""].map(q).join(","));
+  }
+  const m = state.meta;
+  lines.unshift(q(`Tester: ${m.tester || ""} | T: ${m.T || ""} | Build: ${m.build || ""} | Phone 1: ${m.phone1 || ""} | Phone 2: ${m.phone2 || ""} | Region: ${m.region || ""}`));
+  download(`metriqo-checklist-${stamp()}.csv`, "﻿" + lines.join("\r\n"), "text/csv");
+};
+
+render();
+</script>
+</body>
+</html>
