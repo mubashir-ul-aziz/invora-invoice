@@ -27,6 +27,7 @@ import type { RootStackParamList } from '@/navigation/types';
 import { InvoiceCurrencyProvider, useCurrencyCode } from '@/state/currencyContext';
 import { useCustomerStore } from '@/state/customerStore';
 import { useInvoiceDraftStore } from '@/state/invoiceDraftStore';
+import { useInvoiceSettingsStore } from '@/state/invoiceSettingsStore';
 import { useInvoiceStore, type InvoiceWithStatus } from '@/state/invoiceStore';
 import { usePaymentStore } from '@/state/paymentStore';
 import { useInvoiceLimitGuard } from '@/components/subscription/useInvoiceLimitGuard';
@@ -134,7 +135,9 @@ export function InvoiceDetailScreen({ navigation, route }: Props) {
       return;
     }
     const customer = (await getCustomerById(detail.invoice.customerId)) ?? customerFromInvoiceSnapshot(detail.invoice);
-    useInvoiceDraftStore.getState().startDuplicate(detail.invoice, customer);
+    useInvoiceDraftStore
+      .getState()
+      .startDuplicate(detail.invoice, customer, useInvoiceSettingsStore.getState().settings?.defaultPaymentTermsDays ?? null);
     navigation.navigate('InvoiceReview');
   };
 

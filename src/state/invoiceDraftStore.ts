@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 
 import type { Customer } from '@/domain/customer/types';
-import { todayIsoDate } from '@/domain/invoice/formMapping';
+import { paymentTermsDaysFromText } from '@/domain/business/types';
+import { addDaysIso, todayIsoDate } from '@/domain/invoice/formMapping';
 import {
   invoiceItemInputFromSnapshot,
   type Invoice,
@@ -51,7 +52,11 @@ interface InvoiceDraftState {
   /** Loads an existing invoice for editing — customer and invoice type are fixed (see `InvoiceUpdateInput`). */
   startEdit: (invoice: Invoice, customer: Customer | null) => void;
   /** Loads a copy of an existing invoice as the starting point for a brand-new one: fresh dates, a fresh number once saved. */
-  startDuplicate: (invoice: Invoice, customer: Customer | null) => void;
+  /**
+   * `defaultPaymentTermsDays` (the business default) sets the new due date when the copied terms aren't
+   * "Net N" / "Due on receipt" text (M-16).
+   */
+  startDuplicate: (invoice: Invoice, customer: Customer | null, defaultPaymentTermsDays?: number | null) => void;
   setCustomer: (customer: Customer) => void;
   setInvoiceType: (invoiceTypeId: InvoiceTypeId) => void;
   setDetails: (details: { issueDate: string; dueDate: string | null; notes: string | null; terms: string | null }) => void;
@@ -119,14 +124,18 @@ export const useInvoiceDraftStore = create<InvoiceDraftState>((set, get) => ({
     });
   },
 
-  startDuplicate: (invoice, customer) => {
+  startDuplicate: (invoice, customer, defaultPaymentTermsDays = null) => {
+    // The copy is issued today, so its due date is recomputed from the terms it carries ("Net 15" → today + 15),
+    // falling back to the business's default terms (M-16) — never left blank beside "Net N" terms.
+    const issueDate = todayIsoDate();
+    const termsDays = paymentTermsDaysFromText(invoice.terms) ?? defaultPaymentTermsDays;
     set({
       mode: 'duplicate',
       editingInvoiceId: null,
       customer,
       invoiceTypeId: invoice.invoiceTypeId,
-      issueDate: todayIsoDate(),
-      dueDate: null,
+      issueDate,
+      dueDate: termsDays != null ? addDaysIso(issueDate, termsDays) : null,
       notes: invoice.notes,
       terms: invoice.terms,
       currency: invoice.currency ?? null,

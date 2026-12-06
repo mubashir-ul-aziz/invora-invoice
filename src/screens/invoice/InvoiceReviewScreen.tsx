@@ -2,7 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useRef, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { Pressable, Text, View } from 'react-native';
 
 import { useRequireBusinessProfile } from '@/components/business/useRequireBusinessProfile';
@@ -13,12 +13,12 @@ import { InvoiceTotalsSummary } from '@/components/invoice/InvoiceTotalsSummary'
 import { BottomActionBar } from '@/components/shared/BottomActionBar';
 import { KeyboardAvoidingScreen } from '@/components/shared/KeyboardAvoidingScreen';
 import { InvoiceLimitModal } from '@/components/subscription/InvoiceLimitModal';
-import { previewNextInvoiceNumber } from '@/domain/business/types';
+import { paymentTermsDaysFromText, previewNextInvoiceNumber } from '@/domain/business/types';
 import { calculateInvoiceTotals, calculateLineTotal, toLineCalcInput } from '@/domain/invoice/calculations';
 import { InvoiceCancelledError, InvoiceTotalBelowPaidError } from '@/domain/invoice/errors';
 import { NumericLimitError } from '@/domain/shared/numericLimits';
 import { logInvoiceSaveFailure } from '@/domain/invoice/saveDiagnostics';
-import { formValuesToInvoiceDetails, invoiceToDetailsFormDefaults } from '@/domain/invoice/formMapping';
+import { addDaysIso, formValuesToInvoiceDetails, invoiceToDetailsFormDefaults } from '@/domain/invoice/formMapping';
 import {
   invoiceDetailsFormSchema,
   type InvoiceDetailsFormOutput,
@@ -74,11 +74,28 @@ export function InvoiceReviewScreen({ navigation }: Props) {
   const {
     control,
     handleSubmit,
+    setValue,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<InvoiceDetailsFormValues, unknown, InvoiceDetailsFormOutput>({
     resolver: zodResolver(invoiceDetailsFormSchema),
     defaultValues: invoiceToDetailsFormDefaults(draft),
   });
+
+  // "Net N" / "Due on receipt" terms keep the due date in step with the invoice date (M-16): moving the invoice
+  // date moves the due date with it. Free-form terms leave the due date alone.
+  const watchedIssueDate = useWatch({ control, name: 'issueDate' });
+  const previousIssueDate = useRef(watchedIssueDate);
+  useEffect(() => {
+    if (previousIssueDate.current === watchedIssueDate) {
+      return;
+    }
+    previousIssueDate.current = watchedIssueDate;
+    const termsDays = paymentTermsDaysFromText(getValues('terms'));
+    if (termsDays != null && typeof watchedIssueDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(watchedIssueDate)) {
+      setValue('dueDate', addDaysIso(watchedIssueDate, termsDays), { shouldValidate: true });
+    }
+  }, [watchedIssueDate, getValues, setValue]);
 
   const totals = calculateInvoiceTotals(draft.items.map(toLineCalcInput), draft.invoiceTypeId);
 

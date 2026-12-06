@@ -135,6 +135,19 @@ export const PAYMENT_TERMS_OPTIONS: { value: number | null; label: string }[] = 
   { value: 60, label: 'Net 60' },
 ];
 
+/**
+ * The number of days a payment-terms text stands for — "Net 15" → 15, "Due on receipt" → 0 — or null when the
+ * text isn't one of those (free-form terms). Used to keep a due date in step with the terms it shows (M-16).
+ */
+export function paymentTermsDaysFromText(terms: string | null | undefined): number | null {
+  const text = (terms ?? '').trim().toLowerCase();
+  if (!text) return null;
+  const option = PAYMENT_TERMS_OPTIONS.find((o) => o.value != null && o.label.toLowerCase() === text);
+  if (option) return option.value;
+  const net = /^net\s*(\d{1,3})$/.exec(text);
+  return net ? Number(net[1]) : null;
+}
+
 /** The sequence part is zero-padded to at least this many digits: 1 → "01", 99 → "99", 100 → "100" (no upper limit). */
 export const INVOICE_NUMBER_MIN_DIGITS = 2;
 

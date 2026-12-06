@@ -1,4 +1,5 @@
 import type { Customer } from '@/domain/customer/types';
+import { addDaysIso, todayIsoDate } from '@/domain/invoice/formMapping';
 import { EMPTY_INVOICE_ITEM_INPUT, type Invoice } from '@/domain/invoice/types';
 
 import { useInvoiceDraftStore } from '../invoiceDraftStore';
@@ -111,7 +112,8 @@ describe('invoiceDraftStore', () => {
     expect(state.mode).toBe('duplicate');
     expect(state.editingInvoiceId).toBeNull();
     expect(state.customer).toEqual(CUSTOMER);
-    expect(state.dueDate).toBeNull();
+    // M-16: the copied "Net 15" terms set the new due date from today's issue date, never left blank.
+    expect(state.dueDate).toBe(addDaysIso(todayIsoDate(), 15));
     expect(state.items).toHaveLength(1);
     expect(state.notes).toBe('Thanks');
   });
