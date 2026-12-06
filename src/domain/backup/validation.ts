@@ -89,6 +89,11 @@ const itemRow = z.object({
   defaultPrice: z.number().default(0),
   priceMode: z.enum(['unit', 'total']).default('unit'),
   taxRate: percent.nullable().optional().transform((v) => v ?? null),
+  /** M-22. Absent in backups made before it existed (= not exempt); SQLite may hand it over as 0/1. */
+  taxExempt: z
+    .union([z.boolean(), z.number()])
+    .optional()
+    .transform((v) => v === true || v === 1),
   weight: optNumber,
   weightUnit: optText,
   length: optNumber,

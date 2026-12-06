@@ -37,11 +37,12 @@ interface Props {
 }
 
 /** Matches the Stitch "Tax / VAT Rate" dropdown's fixed tiers — these presets write into the real `taxRate` field (see `TaxRateField`), they aren't decorative. */
-const TAX_RATE_PRESETS = [
+const TAX_RATE_PRESETS: { value: string; label: string; exempt?: boolean }[] = [
   { value: '20', label: 'Standard 20%' },
   { value: '5', label: 'Reduced 5%' },
   { value: '0', label: 'Zero 0%' },
-  { value: '', label: 'Exempt' },
+  // Stored as an explicit exempt flag (M-22) — not as "no rate", which would let the business default apply.
+  { value: '', label: 'Exempt', exempt: true },
 ];
 
 /**
@@ -181,15 +182,7 @@ export function ItemFormFields({ control, errors, lockedInvoiceTypeId }: Props) 
               <TaxPresetChip key={preset.label} preset={preset} control={control} />
             ))}
           </View>
-          <Field
-            name="taxRate"
-            label=""
-            accessibilityLabel="Tax / VAT rate percent"
-            control={control}
-            errors={errors}
-            keyboardType="decimal-pad"
-            placeholder="Custom rate (%)"
-          />
+          <TaxRateInput control={control} errors={errors} />
         </View>
       </View>
 
@@ -395,23 +388,56 @@ function TaxPresetChip({
   preset,
   control,
 }: {
-  preset: { value: string; label: string };
+  preset: { value: string; label: string; exempt?: boolean };
   control: ItemFormControl;
 }) {
   const styles = useStyles();
   const { field } = useController({ control, name: 'taxRate' });
+  const { field: exemptField } = useController({ control, name: 'taxExempt' });
+  const isExempt = exemptField.value === true;
   const currentValue = typeof field.value === 'string' ? field.value : '';
-  const selected = currentValue === preset.value;
+  const selected = preset.exempt ? isExempt : !isExempt && currentValue === preset.value;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={preset.label}
       accessibilityState={{ selected }}
-      onPress={() => field.onChange(preset.value)}
+      onPress={() => {
+        exemptField.onChange(!!preset.exempt);
+        field.onChange(preset.value);
+      }}
       style={({ pressed }) => [styles.taxChip, selected && styles.taxChipSelected, pressed && !selected && styles.pressed]}
     >
       <Text style={[styles.taxChipLabel, selected && styles.taxChipLabelSelected]}>{preset.label}</Text>
     </Pressable>
+  );
+}
+
+/** The custom tax-rate input. Typing a rate means the item is no longer Exempt (M-22). */
+function TaxRateInput({
+  control,
+  errors,
+}: {
+  control: ItemFormControl;
+  errors: Record<string, { message?: string } | undefined>;
+}) {
+  const { field } = useController({ control, name: 'taxRate' });
+  const { field: exemptField } = useController({ control, name: 'taxExempt' });
+  return (
+    <FormField
+      label=""
+      accessibilityLabel="Tax / VAT rate percent"
+      value={typeof field.value === 'string' ? field.value : String(field.value ?? '')}
+      onChangeText={(text) => {
+        if (exemptField.value === true) exemptField.onChange(false);
+        field.onChange(text);
+      }}
+      onBlur={field.onBlur}
+      keyboardType="decimal-pad"
+      placeholder={exemptField.value === true ? 'Exempt — no tax' : 'Custom rate (%)'}
+      error={errors.taxRate?.message}
+      testID="field-taxRate"
+    />
   );
 }
 

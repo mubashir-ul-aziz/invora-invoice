@@ -9,6 +9,11 @@ import { getDatabase, getDrizzle } from '../db/client';
 import { item } from '../db/schema';
 import type { ItemRepository } from './ItemRepository';
 
+/** An exempt item is stored as rate 0 + the exempt flag (M-22), so nothing can ever read it as "use the default". */
+function itemTaxColumns(input: ItemInput): { taxRate: number | null; taxExempt: boolean } {
+  return input.taxExempt ? { taxRate: 0, taxExempt: true } : { taxRate: input.taxRate, taxExempt: false };
+}
+
 function toItem(row: typeof item.$inferSelect): Item {
   return {
     id: row.id,
@@ -19,6 +24,7 @@ function toItem(row: typeof item.$inferSelect): Item {
     defaultPrice: row.defaultPrice,
     priceMode: normalizePriceMode(row.priceMode),
     taxRate: row.taxRate,
+    taxExempt: !!row.taxExempt,
     weight: row.weight,
     weightUnit: row.weightUnit,
     length: row.length,
@@ -86,7 +92,7 @@ export class SqliteItemRepository implements ItemRepository {
       unit: input.unit,
       defaultPrice: input.defaultPrice,
       priceMode: normalizePriceMode(input.priceMode),
-      taxRate: input.taxRate,
+      ...itemTaxColumns(input),
       weight: input.weight,
       weightUnit: input.weightUnit,
       length: input.length,
@@ -120,7 +126,7 @@ export class SqliteItemRepository implements ItemRepository {
         unit: input.unit,
         defaultPrice: input.defaultPrice,
         priceMode: normalizePriceMode(input.priceMode),
-        taxRate: input.taxRate,
+        ...itemTaxColumns(input),
         weight: input.weight,
         weightUnit: input.weightUnit,
         length: input.length,

@@ -129,8 +129,10 @@ export const item = sqliteTable(
     defaultPrice: real('default_price').notNull().default(0),
     /** `'unit'` = `default_price` is per unit; `'total'` = it is the whole item's price. Pre-existing rows are `'unit'` — see `ITEM_COLUMN_UPGRADES`. */
     priceMode: text('price_mode').notNull().default('unit'),
-    /** Percentage (0–100); null = no default tax for this item. */
+    /** Percentage (0–100); null = not set (the business default applies). */
     taxRate: real('tax_rate'),
+    /** 1 = tax-exempt (M-22), stored with `tax_rate` 0; kept apart from "not set" and from a 0% rate. See `ITEM_COLUMN_UPGRADES`. */
+    taxExempt: integer('tax_exempt', { mode: 'boolean' }).notNull().default(false),
     weight: real('weight'),
     /** Unit `weight` is in (kg/g/lb/oz) — added after this table's first release, see `ITEM_COLUMN_UPGRADES`. */
     weightUnit: text('weight_unit'),
@@ -649,6 +651,7 @@ export const CREATE_TABLES_SQL = `
     default_price REAL NOT NULL DEFAULT 0,
     price_mode TEXT NOT NULL DEFAULT 'unit',
     tax_rate REAL,
+    tax_exempt INTEGER NOT NULL DEFAULT 0,
     weight REAL,
     weight_unit TEXT,
     length REAL,
@@ -853,6 +856,7 @@ export const ITEM_COLUMN_UPGRADES: { column: string; definition: string }[] = [
   { column: 'weight_unit', definition: 'TEXT' },
   { column: 'length_unit', definition: 'TEXT' },
   { column: 'price_mode', definition: "TEXT NOT NULL DEFAULT 'unit'" },
+  { column: 'tax_exempt', definition: 'INTEGER NOT NULL DEFAULT 0' },
 ];
 
 /**

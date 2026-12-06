@@ -77,7 +77,7 @@ export function ItemListRow({ item, onPress, onEdit, onDelete, testID }: Props) 
               </View>
             )
           )}
-          <Text style={styles.taxText}>{item.taxRate != null ? `Tax: ${item.taxRate}%` : 'No tax set'}</Text>
+          <Text style={styles.taxText}>{item.taxExempt ? 'Tax exempt' : item.taxRate != null ? `Tax: ${item.taxRate}%` : 'No tax set'}</Text>
         </View>
       </View>
 

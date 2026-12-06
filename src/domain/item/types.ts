@@ -29,8 +29,14 @@ export interface Item {
   defaultPrice: number;
   /** How `defaultPrice` is applied on an invoice line (see `PriceMode`). Optional — absent means `'unit'`, so every pre-feature item/fixture is unchanged. */
   priceMode?: PriceMode;
-  /** Percentage (0–100); null = no default tax for this item. */
+  /** Percentage (0–100); null = not set, so a new invoice line uses the business's default tax rate. */
   taxRate: number | null;
+  /**
+   * Tax-exempt (M-22): no tax is ever charged on this item's lines, whatever the business default — kept apart
+   * from "not set" (`taxRate: null`) and from a 0% rate. Stored with `taxRate: 0`. Optional — absent means
+   * not exempt, so every item saved before this field existed is unchanged.
+   */
+  taxExempt?: boolean;
   weight: number | null;
   /**
    * Unit `weight` is in (kg/g/lb/oz) — only meaningful when

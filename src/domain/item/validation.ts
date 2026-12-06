@@ -87,6 +87,11 @@ const baseItemFormSchema = z.object({
   // Per-unit price or whole-item price, depending on `priceMode` — the label changes, the rule doesn't.
   defaultPrice: requiredDecimalField('price', PRICE_LIMIT),
   taxRate: optionalPercentField,
+  /** Tax-exempt (M-22), separate from an empty rate ("not set"). Absent reads as not exempt. */
+  taxExempt: z
+    .boolean()
+    .optional()
+    .transform((value) => value ?? false),
   weight: optionalDecimalField('weight', MEASURE_LIMIT),
   weightUnit: optionalTrimmed(),
   length: optionalDecimalField('length', MEASURE_LIMIT),

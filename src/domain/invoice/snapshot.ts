@@ -64,8 +64,9 @@ export function invoiceLineFromItem(
     unitPrice: item.priceMode === 'total' ? 0 : item.defaultPrice,
     totalPrice: item.priceMode === 'total' ? item.defaultPrice : null,
     discountPercent: has(fieldConfig, 'discount') ? 0 : null,
-    // An item's own rate (including an explicit 0) wins over the business default.
-    taxPercent: has(fieldConfig, 'tax') ? (item.taxRate ?? defaultTaxRate) : null,
+    // A tax-exempt item is never charged tax (M-22); otherwise the item's own rate (including an explicit 0) wins
+    // over the business default, which only fills in a rate that isn't set.
+    taxPercent: has(fieldConfig, 'tax') ? (item.taxExempt ? 0 : (item.taxRate ?? defaultTaxRate)) : null,
   };
 }
 

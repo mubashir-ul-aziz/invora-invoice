@@ -80,6 +80,6 @@ describe('itemFormSchema', () => {
 
 describe('itemToFormDefaults', () => {
   it('defaults to the empty-item shape when no item exists yet', () => {
-    expect(itemToFormDefaults(null)).toEqual({ ...validValues(), name: '', defaultPrice: '', priceMode: 'unit' });
+    expect(itemToFormDefaults(null)).toEqual({ ...validValues(), name: '', defaultPrice: '', priceMode: 'unit', taxExempt: false });
   });
 });

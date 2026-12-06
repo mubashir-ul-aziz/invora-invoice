@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { Text, View } from 'react-native';
 
@@ -11,6 +11,7 @@ import { KeyboardAvoidingScreen } from '@/components/shared/KeyboardAvoidingScre
 import { formValuesToItemInput, itemToFormDefaults } from '@/domain/item/formMapping';
 import { itemFormSchema, type ItemFormOutput, type ItemFormValues } from '@/domain/item/validation';
 import type { RootStackParamList } from '@/navigation/types';
+import { useInvoiceSettingsStore } from '@/state/invoiceSettingsStore';
 import { useItemStore } from '@/state/itemStore';
 import { toast } from '@/state/toastStore';
 import { makeStyles, useTheme } from '@/theme/theme';
@@ -33,18 +34,36 @@ export function CreateItemScreen({ navigation, route }: Props) {
   const { create } = useItemStore();
   const onCreated = route.params?.onCreated;
   const defaultInvoiceTypeId = route.params?.defaultInvoiceTypeId;
+  const { settings: invoiceSettings, status: settingsStatus, load: loadSettings } = useInvoiceSettingsStore();
+  const defaultTaxRate = invoiceSettings?.defaultTaxRate ?? null;
 
   const {
     control,
     handleSubmit,
+    getFieldState,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<ItemFormValues, unknown, ItemFormOutput>({
     resolver: zodResolver(itemFormSchema),
     defaultValues: {
-      ...itemToFormDefaults(null),
+      // A new item starts with the business's default tax rate (M-22).
+      ...itemToFormDefaults(null, defaultTaxRate),
       ...(defaultInvoiceTypeId ? { invoiceTypeId: defaultInvoiceTypeId } : {}),
     },
   });
+
+  // Settings may still be loading when the form mounts: fill the default tax in once they arrive, unless the user
+  // has already chosen a rate or Exempt.
+  useEffect(() => {
+    if (settingsStatus === 'idle') {
+      void loadSettings();
+    }
+  }, [settingsStatus, loadSettings]);
+  useEffect(() => {
+    if (defaultTaxRate != null && !getFieldState('taxRate').isDirty && !getFieldState('taxExempt').isDirty) {
+      setValue('taxRate', String(defaultTaxRate));
+    }
+  }, [defaultTaxRate, getFieldState, setValue]);
 
   // `disabled: isSubmitting` only applies after a re-render, so two taps in
   // the same frame would both submit — creating the item (and, from an

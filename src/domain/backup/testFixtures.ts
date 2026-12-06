@@ -70,6 +70,7 @@ export function realisticBackupTables(): BackupTables {
         defaultPrice: 12.5,
         priceMode: 'unit',
         taxRate: 20,
+        taxExempt: false,
         weight: null,
         weightUnit: null,
         length: 1,
