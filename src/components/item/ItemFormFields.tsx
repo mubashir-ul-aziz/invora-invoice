@@ -327,6 +327,8 @@ function Field({
       name={name}
       render={({ field: { value, onChange, onBlur } }) => (
         <FormField
+          // Numeric inputs open empty (M-08): the hint is a placeholder, never a pre-filled value.
+          placeholder={inputProps.keyboardType === 'decimal-pad' ? '0' : undefined}
           {...inputProps}
           label={label}
           value={typeof value === 'string' ? value : String(value ?? '')}

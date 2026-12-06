@@ -35,6 +35,8 @@ describe('EditInvoiceLineScreen save (add)', () => {
 
     await waitFor(() => expect(view.getByTestId('field-itemName')).toBeTruthy());
     fireEvent.changeText(view.getByTestId('field-itemName'), 'Custom Service');
+    // Quantity opens empty (M-08), so the user types it.
+    fireEvent.changeText(view.getByTestId('field-quantity'), '1');
     fireEvent.changeText(view.getByTestId('field-unitPrice'), '150');
     fireEvent.press(view.getByTestId('save-invoice-line'));
 

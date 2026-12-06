@@ -80,7 +80,7 @@ describe('formValuesToInvoiceLineInput', () => {
     // General's field list has no "weight" field, so it's dropped even though the raw value was set.
     expect(result.weight).toBeNull();
     expect(result.quantity).toBe(2);
-    expect(result.discountPercent).toBe(0); // active field, default to 0 when unset
+    expect(result.discountPercent).toBeNull(); // active field left empty = not set (M-08), never an invented 0
   });
 
   it('supports a manual line with no catalog item (itemId null)', () => {

@@ -38,6 +38,21 @@ export function invoiceLineToFormDefaults(line: InvoiceItemInput | null) {
 }
 
 /**
+ * Form defaults for a brand-new line (M-08): every number the user types opens empty — no quantity of 1, no
+ * price or discount of 0 — and the hint is the input's placeholder. Units and the business's own default tax
+ * rate are still prefilled; they're settings the user chose, not invented numbers.
+ */
+export function newInvoiceLineFormDefaults(blankLine: InvoiceItemInput) {
+  return {
+    ...invoiceLineToFormDefaults(blankLine),
+    quantity: '',
+    unitPrice: '',
+    totalPrice: '',
+    discountPercent: '',
+  };
+}
+
+/**
  * Validated flat form output -> the shape the draft store expects.
  * `itemId` isn't a form field (it's fixed once a line is created from a
  * catalog item, or null for a manual line) so it's threaded through
@@ -82,7 +97,8 @@ export function formValuesToInvoiceLineInput(
     // Only the active mode's price is kept — the other is zeroed/nulled so it can never linger and be misread later.
     unitPrice: values.priceMode === 'total' ? 0 : (values.unitPrice ?? 0),
     totalPrice: values.priceMode === 'total' ? (values.totalPrice ?? 0) : null,
-    discountPercent: has(fieldConfig, 'discount') ? (values.discountPercent ?? 0) : null,
+    // An empty discount means "no discount" — not set, so stored as null rather than an invented 0 (M-08).
+    discountPercent: has(fieldConfig, 'discount') ? values.discountPercent : null,
     taxPercent: has(fieldConfig, 'tax') ? values.taxPercent : null,
   };
 }

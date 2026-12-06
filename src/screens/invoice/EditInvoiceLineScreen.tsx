@@ -8,7 +8,11 @@ import { Alert, Text, View } from 'react-native';
 import { InvoiceLineFormFields } from '@/components/invoice/InvoiceLineFormFields';
 import { BottomActionBar } from '@/components/shared/BottomActionBar';
 import { KeyboardAvoidingScreen } from '@/components/shared/KeyboardAvoidingScreen';
-import { formValuesToInvoiceLineInput, invoiceLineToFormDefaults } from '@/domain/invoice/formMapping';
+import {
+  formValuesToInvoiceLineInput,
+  invoiceLineToFormDefaults,
+  newInvoiceLineFormDefaults,
+} from '@/domain/invoice/formMapping';
 import { blankInvoiceLine } from '@/domain/invoice/snapshot';
 import {
   invoiceLineFormSchemaForPricingMethod,
@@ -114,7 +118,9 @@ function InvoiceLineFormInner({
     formState: { errors, isSubmitting },
   } = useForm<InvoiceLineFormValues, unknown, InvoiceLineFormOutput>({
     resolver: zodResolver(invoiceLineFormSchemaForPricingMethod(pricingMethodId, fieldConfig)),
-    defaultValues: invoiceLineToFormDefaults(existingLine ?? blankInvoiceLine(fieldConfig, defaultTaxRate)),
+    defaultValues: existingLine
+      ? invoiceLineToFormDefaults(existingLine)
+      : newInvoiceLineFormDefaults(blankInvoiceLine(fieldConfig, defaultTaxRate)),
   });
 
   const onSubmit = handleSubmit((values) => {

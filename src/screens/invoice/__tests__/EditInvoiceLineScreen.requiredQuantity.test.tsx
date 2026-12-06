@@ -31,8 +31,9 @@ describe('EditInvoiceLineScreen required quantity (BUG-05, General)', () => {
       <EditInvoiceLineScreen navigation={navigation as never} route={{ params: { lineIndex: null } } as never} />,
     );
     await waitFor(() => expect(view.getByTestId('field-quantity')).toBeTruthy());
-    // The visible initial default of 1 is fine.
-    expect(view.getByTestId('field-quantity').props.value).toBe('1');
+    // A new line's quantity opens empty, with a placeholder hint instead of a default of 1 (M-08).
+    expect(view.getByTestId('field-quantity').props.value).toBe('');
+    expect(view.getByTestId('field-quantity').props.placeholder).toBe('0');
 
     await fireEvent.changeText(view.getByTestId('field-itemName'), 'Widget');
     await fireEvent.changeText(view.getByTestId('field-quantity'), '');

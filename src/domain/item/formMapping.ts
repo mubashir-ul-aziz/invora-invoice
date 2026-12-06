@@ -10,7 +10,8 @@ export function itemToFormDefaults(item: Item | null) {
     sku: input.sku ?? '',
     unit: input.unit ?? '',
     priceMode: input.priceMode ?? 'unit',
-    defaultPrice: String(input.defaultPrice ?? 0),
+    // A new item's price opens empty with a "0.00" placeholder (M-08); the schema requires it before saving.
+    defaultPrice: item ? String(item.defaultPrice ?? 0) : '',
     taxRate: input.taxRate != null ? String(input.taxRate) : '',
     weight: input.weight != null ? String(input.weight) : '',
     weightUnit: input.weightUnit ?? '',
