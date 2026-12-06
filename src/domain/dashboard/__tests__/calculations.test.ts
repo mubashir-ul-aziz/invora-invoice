@@ -25,6 +25,7 @@ describe('summarizeDashboard', () => {
       paidCount: 0,
       pendingCount: 0,
       overdueCount: 0,
+      freeCount: 0,
       otherCurrencyCount: 0,
       recentInvoices: [],
     });

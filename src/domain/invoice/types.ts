@@ -256,7 +256,7 @@ export interface InvoiceInput {
  */
 export type InvoiceUpdateInput = Pick<InvoiceInput, 'issueDate' | 'dueDate' | 'notes' | 'terms' | 'items'>;
 
-export type InvoiceStatus = 'unpaid' | 'partial' | 'paid' | 'overdue' | 'cancelled';
+export type InvoiceStatus = 'unpaid' | 'partial' | 'paid' | 'overdue' | 'cancelled' | 'free';
 
 /** Search + filter criteria for the Invoice List screen. */
 export interface InvoiceFilter {

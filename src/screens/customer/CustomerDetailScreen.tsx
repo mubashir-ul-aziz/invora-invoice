@@ -36,6 +36,7 @@ const STATUS_ICON: Record<InvoiceStatus, keyof typeof Feather.glyphMap> = {
   paid: 'check-circle',
   overdue: 'alert-circle',
   cancelled: 'x-circle',
+  free: 'gift',
 };
 
 /**
@@ -505,7 +506,7 @@ function invoiceCaption(entry: InvoiceWithStatus): string {
   if (status === 'overdue') {
     return `Overdue • due ${formatIsoDate(invoice.dueDate)}`;
   }
-  if (status === 'paid') {
+  if (status === 'paid' || status === 'free') {
     return `Issued ${formatIsoDate(invoice.issueDate)}`;
   }
   return invoice.dueDate ? `Due ${formatIsoDate(invoice.dueDate)}` : `Issued ${formatIsoDate(invoice.issueDate)}`;

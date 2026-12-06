@@ -51,7 +51,9 @@ describe('cancelled invoice status', () => {
     const filter = { ...EMPTY_INVOICE_FILTER, status: 'cancelled' as const };
     expect(invoiceMatchesFilter({ ...invoice, cancelledAt: '2026-11-10T09:00:00.000Z' }, 0, filter)).toBe(true);
     expect(invoiceMatchesFilter(invoice, 0, filter)).toBe(false);
-    expect(invoiceMatchesFilter(invoice, 0, { ...EMPTY_INVOICE_FILTER, status: 'overdue' })).toBe(true);
+    // No items = a 0.00 total, which is Free (M-12) — never Overdue, even past its due date.
+    expect(invoiceMatchesFilter(invoice, 0, { ...EMPTY_INVOICE_FILTER, status: 'free' })).toBe(true);
+    expect(invoiceMatchesFilter(invoice, 0, { ...EMPTY_INVOICE_FILTER, status: 'overdue' })).toBe(false);
   });
 });
 

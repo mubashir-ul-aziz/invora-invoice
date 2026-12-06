@@ -257,6 +257,8 @@ export function InvoiceDetailScreen({ navigation, route }: Props) {
 
   const { invoice, totals, status: invoiceStatus } = detail;
   const isCancelled = invoiceStatus === 'cancelled';
+  // Nothing to pay (M-12): no Record Payment action.
+  const isFree = invoiceStatus === 'free';
   const currency = invoice.currency || businessCurrency;
   const formatMoney = (amount: number) => formatCurrency(amount, currency);
   const currencyLabel = currency ? `${currency.trim().toUpperCase()} (${getCurrencySymbol(currency)})` : getCurrencySymbol(currency);
@@ -588,7 +590,7 @@ export function InvoiceDetailScreen({ navigation, route }: Props) {
               testID="action-share"
             />
           </View>
-          {!isCancelled && (
+          {!isCancelled && !isFree && (
             <View style={styles.recordPaymentWrap}>
               <ActionButton
                 label="Record Payment"
@@ -629,6 +631,9 @@ function describeAging(dueDate: string | null, status: InvoiceWithStatus['status
   }
   if (status === 'cancelled') {
     return 'Cancelled';
+  }
+  if (status === 'free') {
+    return 'Nothing to pay';
   }
   if (!dueDate) {
     return 'No due date';

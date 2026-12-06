@@ -113,7 +113,7 @@ export function InvoiceListScreen({ navigation, route }: Props) {
   // Cancelled invoices are kept in the list but owe nothing. The total is in the business currency only (C-01):
   // invoices in other currencies are never added in, just counted for the note under the card.
   const openEntries = useMemo(
-    () => entries.filter((entry) => entry.status !== 'paid' && entry.status !== 'cancelled'),
+    () => entries.filter((entry) => entry.status !== 'paid' && entry.status !== 'cancelled' && entry.status !== 'free'),
     [entries],
   );
   const outstandingEntries = useMemo(
@@ -127,9 +127,11 @@ export function InvoiceListScreen({ navigation, route }: Props) {
   );
 
   const visibleEntries = useMemo(() => {
-    const list = statusFilter === 'all' ? entries : entries.filter((entry) => entry.status === statusFilter);
+    // Picking an invoice is always for recording a payment, and a Free invoice takes none (M-12).
+    const pickable = onSelectInvoice ? entries.filter((entry) => entry.status !== 'free') : entries;
+    const list = statusFilter === 'all' ? pickable : pickable.filter((entry) => entry.status === statusFilter);
     return sortMode === 'newest' ? list : [...list].reverse();
-  }, [entries, statusFilter, sortMode]);
+  }, [entries, statusFilter, sortMode, onSelectInvoice]);
 
   // Invoices are already sorted newest-issue-date first (`sortInvoices`), so
   // consecutive same-day entries collapse into one "Today"/"Yesterday"/date

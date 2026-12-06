@@ -21,6 +21,7 @@ const STATUS_ICON: Record<InvoiceWithStatus['status'], keyof typeof Feather.glyp
   unpaid: 'clock',
   paid: 'check-circle',
   cancelled: 'x-circle',
+  free: 'gift',
 };
 
 /**
@@ -102,7 +103,7 @@ export function InvoiceListRow({ entry, onPress, testID }: Props) {
 
 function formatDetailDate(entry: InvoiceWithStatus): string {
   const { invoice, status } = entry;
-  if (status === 'paid' || status === 'cancelled') {
+  if (status === 'paid' || status === 'cancelled' || status === 'free') {
     return `Issued ${formatShortDate(invoice.issueDate)}`;
   }
   if (!invoice.dueDate) {

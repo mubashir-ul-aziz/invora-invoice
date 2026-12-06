@@ -66,6 +66,8 @@ export interface DashboardSummary {
   pendingCount: number;
   /** Count of invoices whose computed status is `'overdue'`. */
   overdueCount: number;
+  /** Count of invoices whose computed status is `'free'` (total 0 or below — nothing to pay, M-12). */
+  freeCount: number;
   /** Active invoices in a currency other than the business's, left out of the money totals (see `summarizeDashboard`'s `currency` option). */
   otherCurrencyCount: number;
   /**
@@ -88,6 +90,7 @@ export const EMPTY_DASHBOARD_SUMMARY: DashboardSummary = {
   invoiceCount: 0,
   paidCount: 0,
   pendingCount: 0,
+  freeCount: 0,
   overdueCount: 0,
   otherCurrencyCount: 0,
   recentInvoices: [],

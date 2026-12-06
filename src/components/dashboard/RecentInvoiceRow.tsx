@@ -20,6 +20,7 @@ const STATUS_ICON: Record<DashboardRecentInvoice['status'], keyof typeof Feather
   unpaid: 'clock',
   paid: 'check-circle',
   cancelled: 'x-circle',
+  free: 'gift',
 };
 
 /**
@@ -88,7 +89,7 @@ function badgeLabel(entry: DashboardRecentInvoice, formatMoney: (amount: number)
   if (entry.status === 'partial') {
     return `Part (${formatMoney(entry.amountPaid)} pd)`;
   }
-  return { unpaid: 'Unpaid', paid: 'Paid', overdue: 'Overdue', cancelled: 'Cancelled' }[entry.status];
+  return { unpaid: 'Unpaid', paid: 'Paid', overdue: 'Overdue', cancelled: 'Cancelled', free: 'Free' }[entry.status];
 }
 
 function describeDate(entry: DashboardRecentInvoice): { text: string; danger?: boolean } {

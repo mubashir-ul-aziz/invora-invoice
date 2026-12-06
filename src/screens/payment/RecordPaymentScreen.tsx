@@ -122,6 +122,24 @@ export function RecordPaymentScreen({ navigation, route }: Props) {
     );
   }
 
+  if (detail.status === 'free') {
+    return (
+      <View style={styles.centered} testID="record-payment-free">
+        <Text style={styles.paidTitle} accessibilityRole="header">
+          This invoice is free
+        </Text>
+        <Text style={styles.paidBody}>
+          {`${detail.invoice.invoiceNumber} has a total of 0, so there's nothing to pay and no payments can be recorded on it.`}
+        </Text>
+        <ActionButton
+          label="View invoice"
+          onPress={() => navigation.navigate('InvoiceDetail', { invoiceId })}
+          testID="record-payment-view-invoice"
+        />
+      </View>
+    );
+  }
+
   if (detail.status === 'cancelled') {
     return (
       <View style={styles.centered} testID="record-payment-cancelled">

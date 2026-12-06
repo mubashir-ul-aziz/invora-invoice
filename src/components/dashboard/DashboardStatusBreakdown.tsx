@@ -25,6 +25,7 @@ export function DashboardStatusBreakdown({ summary, testID }: Props) {
   const paidPercent = total > 0 ? (summary.paidCount / total) * 100 : 0;
   const pendingPercent = total > 0 ? (summary.pendingCount / total) * 100 : 0;
   const overduePercent = total > 0 ? (summary.overdueCount / total) * 100 : 0;
+  const freePercent = total > 0 ? (summary.freeCount / total) * 100 : 0;
 
   return (
     <View style={styles.card} testID={testID}>
@@ -40,11 +41,15 @@ export function DashboardStatusBreakdown({ summary, testID }: Props) {
         {overduePercent > 0 && (
           <View style={[styles.segment, { width: `${overduePercent}%`, backgroundColor: OVERDUE_COLOR }]} />
         )}
+        {freePercent > 0 && (
+          <View style={[styles.segment, { width: `${freePercent}%`, backgroundColor: colors.textMuted }]} />
+        )}
       </View>
       <View style={styles.legend}>
         <LegendItem color={colors.success} label={`Paid (${summary.paidCount})`} />
         <LegendItem color={PENDING_COLOR} label={`Pending (${summary.pendingCount})`} />
         <LegendItem color={OVERDUE_COLOR} label={`Late (${summary.overdueCount})`} />
+        {summary.freeCount > 0 && <LegendItem color={colors.textMuted} label={`Free (${summary.freeCount})`} />}
       </View>
     </View>
   );

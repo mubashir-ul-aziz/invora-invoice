@@ -29,6 +29,11 @@ export function computeInvoiceStatus(input: InvoiceStatusInput): InvoiceStatus {
   if (input.cancelledAt) {
     return 'cancelled';
   }
+  // Nothing to pay (a 0.00 or 100%-discount invoice): "Free" — never overdue, paid or partial, and it takes no
+  // payments (M-12).
+  if (isFreeTotal(input.grandTotal)) {
+    return 'free';
+  }
   const today = input.today ?? todayLocalIso();
   const amountPaid = Math.max(0, input.amountPaid);
 
@@ -44,12 +49,18 @@ export function computeInvoiceStatus(input: InvoiceStatusInput): InvoiceStatus {
   return 'unpaid';
 }
 
+/** Whether an invoice's grand total leaves nothing to pay (0 or below) — such an invoice is "Free" (M-12). */
+export function isFreeTotal(grandTotal: number): boolean {
+  return !(grandTotal > 0);
+}
+
 export const INVOICE_STATUS_LABELS: Record<InvoiceStatus, string> = {
   unpaid: 'Unpaid',
   partial: 'Partial',
   paid: 'Paid',
   overdue: 'Overdue',
   cancelled: 'Cancelled',
+  free: 'Free',
 };
 
 /** Whether an invoice is cancelled/voided — see `Invoice.cancelledAt`. */
@@ -63,5 +74,6 @@ export const INVOICE_STATUS_OPTIONS: { value: InvoiceStatus | 'all'; label: stri
   { value: 'partial', label: 'Partial' },
   { value: 'paid', label: 'Paid' },
   { value: 'overdue', label: 'Overdue' },
+  { value: 'free', label: 'Free' },
   { value: 'cancelled', label: 'Cancelled' },
 ];

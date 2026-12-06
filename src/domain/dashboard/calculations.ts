@@ -84,6 +84,7 @@ export function summarizeDashboard(
   let paidCount = 0;
   let pendingCount = 0;
   let overdueCount = 0;
+  let freeCount = 0;
   let activeCount = 0;
   let otherCurrencyCount = 0;
   const countsTowardTotals = (entry: DashboardInvoiceEntry) => isInCurrencyScope(entry.currency, options.currency);
@@ -120,6 +121,9 @@ export function summarizeDashboard(
       overdueCount += 1;
     } else if (status === 'paid') {
       paidCount += 1;
+    } else if (status === 'free') {
+      // Nothing to pay (M-12): never pending or overdue, and its remaining balance is 0.
+      freeCount += 1;
     } else {
       pendingCount += 1;
     }
@@ -157,6 +161,7 @@ export function summarizeDashboard(
     paidCount,
     pendingCount,
     overdueCount,
+    freeCount,
     otherCurrencyCount,
     recentInvoices,
   };

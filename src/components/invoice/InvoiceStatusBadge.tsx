@@ -19,6 +19,7 @@ export const useStatusColors = makeThemed((colors) => ({
     paid: colors.successBg,
     overdue: colors.dangerBg,
     cancelled: colors.border,
+    free: colors.primarySurface,
   } as Record<InvoiceStatus, string>,
   STATUS_TEXT: {
     unpaid: colors.textMuted,
@@ -26,6 +27,7 @@ export const useStatusColors = makeThemed((colors) => ({
     paid: colors.success,
     overdue: colors.danger,
     cancelled: colors.text,
+    free: colors.primary,
   } as Record<InvoiceStatus, string>,
 }));
 
