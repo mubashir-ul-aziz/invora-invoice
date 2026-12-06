@@ -18,7 +18,7 @@ import { getDatabase, getDrizzle } from '../db/client';
 import { invoice, invoiceItem, payment } from '../db/schema';
 import type { PaymentRepository } from './PaymentRepository';
 
-function toPayment(row: typeof payment.$inferSelect): Payment {
+function toPayment(row: typeof payment.$inferSelect, currency: string | null = null): Payment {
   return {
     id: row.id,
     invoiceId: row.invoiceId,
@@ -32,8 +32,12 @@ function toPayment(row: typeof payment.$inferSelect): Payment {
     notes: row.notes,
     createdAt: new Date(row.createdAt).toISOString(),
     updatedAt: new Date(row.updatedAt).toISOString(),
+    currency,
   };
 }
+
+/** Each payment row joined to its invoice's currency (C-01: a payment is shown in its invoice's currency). */
+const PAYMENT_WITH_CURRENCY = { row: payment, currency: invoice.currency };
 
 /**
  * Real implementation of `PaymentRepository` against the `payment` table
@@ -67,12 +71,13 @@ export class SqlitePaymentRepository implements PaymentRepository {
     }
 
     const rows = await db
-      .select()
+      .select(PAYMENT_WITH_CURRENCY)
       .from(payment)
+      .leftJoin(invoice, eq(invoice.id, payment.invoiceId))
       .where(conditions.length ? and(...conditions) : undefined)
       .orderBy(desc(payment.paymentDate));
 
-    return sortPayments(rows.map(toPayment));
+    return sortPayments(rows.map((r) => toPayment(r.row, r.currency)));
   }
 
   async listByInvoice(invoiceId: string): Promise<Payment[]> {
@@ -82,9 +87,13 @@ export class SqlitePaymentRepository implements PaymentRepository {
   async getById(id: string): Promise<Payment | null> {
     await getDatabase();
     const db = getDrizzle();
-    const rows = await db.select().from(payment).where(eq(payment.id, id));
+    const rows = await db
+      .select(PAYMENT_WITH_CURRENCY)
+      .from(payment)
+      .leftJoin(invoice, eq(invoice.id, payment.invoiceId))
+      .where(eq(payment.id, id));
     const row = rows[0];
-    return row ? toPayment(row) : null;
+    return row ? toPayment(row.row, row.currency) : null;
   }
 
   async create(input: PaymentInput): Promise<Payment> {

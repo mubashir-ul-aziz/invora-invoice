@@ -58,6 +58,11 @@ export interface CustomerBalanceSummary {
   /** The portion of `outstanding` that belongs to invoices past their due date. */
   overdueAmount: number;
   invoiceCount: number;
+  /**
+   * Invoices left out of every figure above because they are in a currency other than the one the summary is shown
+   * in (C-01: amounts in different currencies are never added together). 0 when no currency scope was given.
+   */
+  otherCurrencyCount: number;
 }
 
 export const EMPTY_CUSTOMER_BALANCE_SUMMARY: CustomerBalanceSummary = {
@@ -66,6 +71,7 @@ export const EMPTY_CUSTOMER_BALANCE_SUMMARY: CustomerBalanceSummary = {
   outstanding: 0,
   overdueAmount: 0,
   invoiceCount: 0,
+  otherCurrencyCount: 0,
 };
 
 export type CustomerActivityType = 'invoice' | 'payment';
@@ -94,6 +100,11 @@ export interface CustomerActivityEntry {
    * overdue so a voided invoice can't distort the balance either way.
    */
   excludedFromBalance?: boolean;
+  /**
+   * The currency `amount` is in: the invoice's own currency (a payment carries its invoice's). Null/omitted for rows
+   * saved before `Invoice.currency` existed, which display (and count) as the business currency.
+   */
+  currency?: string | null;
 }
 
 /** Filter for the Customer History screen. */

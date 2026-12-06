@@ -27,8 +27,8 @@ export class InMemoryCustomerActivityRepository implements CustomerActivityRepos
     this.entriesByCustomer = new Map(Object.entries(seed).map(([id, entries]) => [id, [...entries]]));
   }
 
-  async getSummary(customerId: string): Promise<CustomerBalanceSummary> {
-    return summarizeActivity(this.entriesByCustomer.get(customerId) ?? []);
+  async getSummary(customerId: string, currency?: string | null): Promise<CustomerBalanceSummary> {
+    return summarizeActivity(this.entriesByCustomer.get(customerId) ?? [], { currency });
   }
 
   async getHistory(

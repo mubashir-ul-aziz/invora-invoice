@@ -10,7 +10,8 @@ import { sumPayments } from '@/domain/payment/calculations';
 import { PAYMENT_METHOD_FILTER_OPTIONS } from '@/domain/payment/types';
 import type { Payment } from '@/domain/payment/types';
 import type { RootStackParamList } from '@/navigation/types';
-import { useFormatMoney } from '@/state/currencyContext';
+import { otherCurrencyNote, splitByCurrencyScope } from '@/domain/shared/currencyScope';
+import { useCurrencyCode, useFormatMoney } from '@/state/currencyContext';
 import { usePaymentStore } from '@/state/paymentStore';
 import { CurrencyIcon } from '@/components/shared/CurrencyIcon';
 import { makeStyles, useTheme } from '@/theme/theme';
@@ -48,8 +49,11 @@ export function PaymentHistoryScreen({ navigation }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const totalCollected = useMemo(() => sumPayments(entries), [entries]);
   const formatMoney = useFormatMoney();
+  const currency = useCurrencyCode();
+  // Totals are in the business currency only (C-01): payments on other-currency invoices are never added in.
+  const scoped = useMemo(() => splitByCurrencyScope(entries, (p) => p.currency, currency), [entries, currency]);
+  const totalCollected = useMemo(() => sumPayments(scoped.inScope), [scoped]);
 
   const sections = useMemo(() => groupPaymentsByMonth(entries), [entries]);
 
@@ -93,6 +97,11 @@ export function PaymentHistoryScreen({ navigation }: Props) {
                 {entries.length} payment{entries.length === 1 ? '' : 's'} shown
               </Text>
             </View>
+            {scoped.otherCount > 0 && (
+              <Text style={styles.heroStatText} testID="payment-history-other-currency-note">
+                {otherCurrencyNote(scoped.otherCount, currency, 'payment')}
+              </Text>
+            )}
           </View>
         )}
 
@@ -168,7 +177,7 @@ export function PaymentHistoryScreen({ navigation }: Props) {
                 </Text>
               </View>
               <Text style={styles.sectionHeaderTotal}>
-                {formatMoney(sumPayments(section.data))}
+                {formatMoney(sumPayments(splitByCurrencyScope(section.data, (p) => p.currency, currency).inScope))}
                 <Text style={styles.sectionHeaderTotalSuffix}> subtotal</Text>
               </Text>
             </View>

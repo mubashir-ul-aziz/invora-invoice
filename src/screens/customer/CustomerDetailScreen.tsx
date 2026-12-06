@@ -17,7 +17,8 @@ import { openEmail, openGoogleMaps, openPhone, openWebsite, openWhatsApp } from 
 import type { RootStackParamList } from '@/navigation/types';
 import { useCustomerActivityStore } from '@/state/customerActivityStore';
 import { useCustomerStore } from '@/state/customerStore';
-import { useFormatMoney, useInvoiceFormatMoney } from '@/state/currencyContext';
+import { otherCurrencyNote } from '@/domain/shared/currencyScope';
+import { useCurrencyCode, useFormatMoney, useInvoiceFormatMoney } from '@/state/currencyContext';
 import { useInvoiceDraftStore } from '@/state/invoiceDraftStore';
 import { useInvoiceSettingsStore } from '@/state/invoiceSettingsStore';
 import { useInvoiceStore, type InvoiceWithStatus } from '@/state/invoiceStore';
@@ -59,6 +60,7 @@ export function CustomerDetailScreen({ navigation, route }: Props) {
   const { settings: invoiceSettings, load: loadInvoiceSettings } = useInvoiceSettingsStore();
   const { guard: guardInvoiceCreation, modal: invoiceLimitModal } = useInvoiceLimitGuard(navigation);
   const formatMoney = useFormatMoney();
+  const currency = useCurrencyCode();
   const [status, setStatus] = useState<LoadStatus>('loading');
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [invoices, setInvoices] = useState<InvoiceWithStatus[]>([]);
@@ -84,7 +86,7 @@ export function CustomerDetailScreen({ navigation, route }: Props) {
         }
         setCustomer(found);
         const [, customerInvoices] = await Promise.all([
-          loadActivity(customerId),
+          loadActivity(customerId, currency),
           listForCustomer(customerId),
         ]);
         if (cancelled) {
@@ -102,7 +104,7 @@ export function CustomerDetailScreen({ navigation, route }: Props) {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [customerId]);
+  }, [customerId, currency]);
 
   if (status === 'loading') {
     return (
@@ -254,6 +256,11 @@ export function CustomerDetailScreen({ navigation, route }: Props) {
           </>
         ) : (
           <Text style={styles.progressCaption}>Nothing billed to this customer yet.</Text>
+        )}
+        {summary.otherCurrencyCount > 0 && (
+          <Text style={styles.progressCaption} testID="customer-detail-other-currency-note">
+            {otherCurrencyNote(summary.otherCurrencyCount, currency)}
+          </Text>
         )}
       </View>
 

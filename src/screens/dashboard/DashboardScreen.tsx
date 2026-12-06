@@ -14,6 +14,7 @@ import { useInvoiceLimitGuard } from '@/components/subscription/useInvoiceLimitG
 import { PAYMENT_TERMS_OPTIONS } from '@/domain/business/types';
 import type { DashboardRecentInvoice } from '@/domain/dashboard/types';
 import { addDaysIso, todayIsoDate } from '@/domain/invoice/formMapping';
+import { otherCurrencyNote } from '@/domain/shared/currencyScope';
 import { navigateToTab } from '@/navigation/tabs';
 import type { RootStackParamList } from '@/navigation/types';
 import { useBusinessProfileStore } from '@/state/businessProfileStore';
@@ -153,9 +154,7 @@ export function DashboardScreen({ navigation }: Props) {
         <DashboardSummaryCard summary={summary} testID="dashboard-summary" />
         {summary.otherCurrencyCount > 0 && (
           <Text style={styles.currencyNote} testID="dashboard-other-currency-note">
-            {`Totals are in ${businessCurrency ?? 'your business currency'}. ${summary.otherCurrencyCount} ${
-              summary.otherCurrencyCount === 1 ? 'invoice' : 'invoices'
-            } in other currencies ${summary.otherCurrencyCount === 1 ? "isn't" : "aren't"} included.`}
+            {otherCurrencyNote(summary.otherCurrencyCount, businessCurrency)}
           </Text>
         )}
 

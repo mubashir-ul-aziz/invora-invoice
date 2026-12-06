@@ -15,7 +15,8 @@ import { INVOICE_STATUS_LABELS } from '@/domain/invoice/status';
 import type { InvoiceStatus } from '@/domain/invoice/types';
 import { groupByDateSection } from '@/domain/shared/dateSections';
 import type { RootStackParamList } from '@/navigation/types';
-import { useFormatMoney } from '@/state/currencyContext';
+import { isInCurrencyScope, otherCurrencyNote } from '@/domain/shared/currencyScope';
+import { useCurrencyCode, useFormatMoney } from '@/state/currencyContext';
 import { useInvoiceDraftStore } from '@/state/invoiceDraftStore';
 import { useInvoiceSettingsStore } from '@/state/invoiceSettingsStore';
 import { useInvoiceStore, type InvoiceWithStatus } from '@/state/invoiceStore';
@@ -80,6 +81,7 @@ export function InvoiceListScreen({ navigation, route }: Props) {
   const { settings: invoiceSettings, load: loadInvoiceSettings } = useInvoiceSettingsStore();
   const { guard: guardInvoiceCreation, modal: invoiceLimitModal } = useInvoiceLimitGuard(navigation);
   const formatMoney = useFormatMoney();
+  const currency = useCurrencyCode();
 
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [sortMode, setSortMode] = useState<SortMode>('newest');
@@ -108,11 +110,17 @@ export function InvoiceListScreen({ navigation, route }: Props) {
     return counts;
   }, [entries]);
 
-  // Cancelled invoices are kept in the list but owe nothing.
-  const outstandingEntries = useMemo(
+  // Cancelled invoices are kept in the list but owe nothing. The total is in the business currency only (C-01):
+  // invoices in other currencies are never added in, just counted for the note under the card.
+  const openEntries = useMemo(
     () => entries.filter((entry) => entry.status !== 'paid' && entry.status !== 'cancelled'),
     [entries],
   );
+  const outstandingEntries = useMemo(
+    () => openEntries.filter((entry) => isInCurrencyScope(entry.invoice.currency, currency)),
+    [openEntries, currency],
+  );
+  const otherCurrencyCount = openEntries.length - outstandingEntries.length;
   const totalOutstanding = useMemo(
     () => outstandingEntries.reduce((sum, entry) => sum + Math.max(0, entry.totals.grandTotal - entry.amountPaid), 0),
     [outstandingEntries],
@@ -233,6 +241,11 @@ export function InvoiceListScreen({ navigation, route }: Props) {
                 <Text style={styles.summaryCaption}>
                   {outstandingEntries.length} pending or overdue invoice{outstandingEntries.length === 1 ? '' : 's'}
                 </Text>
+                {otherCurrencyCount > 0 && (
+                  <Text style={styles.summaryCaption} testID="invoice-list-other-currency-note">
+                    {otherCurrencyNote(otherCurrencyCount, currency)}
+                  </Text>
+                )}
               </View>
             </View>
           )}

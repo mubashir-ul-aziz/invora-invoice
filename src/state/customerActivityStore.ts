@@ -20,8 +20,11 @@ interface CustomerActivityState {
   history: CustomerActivityEntry[];
   filter: CustomerActivityFilter;
   error: string | null;
-  /** Loads both the summary and the (filtered) history for a customer. */
-  load: (customerId: string) => Promise<void>;
+  /**
+   * Loads both the summary and the (filtered) history for a customer. `currency` is the display (business) currency
+   * the summary is totalled in: invoices in other currencies are left out of it (C-01).
+   */
+  load: (customerId: string, currency?: string | null) => Promise<void>;
   /** Merges a partial filter change and re-fetches history for the current customer. */
   setFilter: (patch: Partial<CustomerActivityFilter>) => Promise<void>;
 }
@@ -43,11 +46,11 @@ export function createCustomerActivityStore(
     filter: EMPTY_CUSTOMER_ACTIVITY_FILTER,
     error: null,
 
-    load: async (customerId) => {
+    load: async (customerId, currency) => {
       set({ status: 'loading', error: null, customerId, filter: EMPTY_CUSTOMER_ACTIVITY_FILTER });
       try {
         const [summary, history] = await Promise.all([
-          repository.getSummary(customerId),
+          repository.getSummary(customerId, currency),
           repository.getHistory(customerId, EMPTY_CUSTOMER_ACTIVITY_FILTER),
         ]);
         set({ summary, history, status: 'ready' });

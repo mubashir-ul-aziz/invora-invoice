@@ -15,7 +15,8 @@ import type { Customer, CustomerBalanceSummary } from '@/domain/customer/types';
 import type { RootStackParamList } from '@/navigation/types';
 import { useCustomerBalancesStore } from '@/state/customerBalancesStore';
 import { useCustomerStore } from '@/state/customerStore';
-import { useFormatMoney } from '@/state/currencyContext';
+import { otherCurrencyNote } from '@/domain/shared/currencyScope';
+import { useCurrencyCode, useFormatMoney } from '@/state/currencyContext';
 import { toast } from '@/state/toastStore';
 import { makeStyles, useTheme } from '@/theme/theme';
 
@@ -64,6 +65,7 @@ export function CustomerListScreen({ navigation, route }: Props) {
   const { status, customers, filter, error, load, setFilter, remove } = useCustomerStore();
   const { balances, loadMany: loadBalances } = useCustomerBalancesStore();
   const formatMoney = useFormatMoney();
+  const currency = useCurrencyCode();
 
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [sortMode, setSortMode] = useState<SortMode>('name');
@@ -76,10 +78,14 @@ export function CustomerListScreen({ navigation, route }: Props) {
   const customerIdsKey = useMemo(() => customers.map((c) => c.id).join(','), [customers]);
   useEffect(() => {
     if (customers.length > 0) {
-      loadBalances(customers.map((c) => c.id));
+      // Balances are totalled in the business currency only (C-01): other-currency invoices are left out and noted.
+      loadBalances(
+        customers.map((c) => c.id),
+        currency,
+      );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [customerIdsKey]);
+  }, [customerIdsKey, currency]);
 
   const loadedBalances = useMemo(
     () => customers.map((c) => balances[c.id]).filter((b): b is CustomerBalanceSummary => !!b),
@@ -88,6 +94,7 @@ export function CustomerListScreen({ navigation, route }: Props) {
   const dueCount = loadedBalances.filter((b) => classifyBalanceStatus(b) !== 'settled').length;
   const settledCount = loadedBalances.filter((b) => classifyBalanceStatus(b) === 'settled').length;
   const totalOutstanding = loadedBalances.reduce((sum, b) => sum + b.outstanding, 0);
+  const otherCurrencyCount = loadedBalances.reduce((sum, b) => sum + (b.otherCurrencyCount ?? 0), 0);
   const settledRatio = loadedBalances.length > 0 ? (settledCount / loadedBalances.length) * 100 : 0;
 
   const visibleCustomers = useMemo(() => {
@@ -354,6 +361,11 @@ export function CustomerListScreen({ navigation, route }: Props) {
               </View>
             </View>
           </View>
+          {otherCurrencyCount > 0 && (
+            <Text style={styles.currencyNote} testID="customer-other-currency-note">
+              {otherCurrencyNote(otherCurrencyCount, currency)}
+            </Text>
+          )}
         </View>
       )}
 
@@ -554,6 +566,7 @@ const useStyles = makeStyles((colors) => ({
   summaryValue: { fontSize: 16, fontWeight: '700', color: colors.text },
   summaryValueDanger: { fontSize: 16, fontWeight: '700', color: colors.danger },
   summaryRatioRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  currencyNote: { color: colors.textMuted, fontSize: 12, marginTop: 6 },
 
   // --- Select Customer (picker mode / invoice-creation Step 1) ---
   pressedCard: { opacity: 0.85 },

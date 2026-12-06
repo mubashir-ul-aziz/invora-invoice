@@ -48,10 +48,16 @@ export interface Payment {
   notes: string | null;
   createdAt: string;
   updatedAt: string;
+  /**
+   * The currency `amount` is in — always the invoice's own `Invoice.currency`, read from the invoice (never stored on
+   * the payment). Null/omitted when unknown (an invoice saved before currencies existed): shown in the business
+   * currency then. Set only when reading; ignored on create/update.
+   */
+  currency?: string | null;
 }
 
 /** Fields the Record Payment screen collects; id/timestamps are repository-managed. */
-export type PaymentInput = Omit<Payment, 'id' | 'createdAt' | 'updatedAt'>;
+export type PaymentInput = Omit<Payment, 'id' | 'createdAt' | 'updatedAt' | 'currency'>;
 
 /** What Edit Payment is allowed to change — `invoiceId`/customer snapshot are fixed at creation, see the module doc comment. */
 export type PaymentUpdateInput = Pick<Payment, 'amount' | 'paymentDate' | 'method' | 'reference' | 'notes'>;

@@ -125,6 +125,46 @@ describe('InvoiceBackedCustomerActivityRepository', () => {
     expect(invoiceOnly[0].status).toBe('partial');
   });
 
+  it('keeps a USD + EUR customer’s balances per currency and tags each row with its invoice currency (C-01)', async () => {
+    const invoices = new InMemoryInvoiceRepository();
+    const usd = await invoices.create('INV-1', makeInput({ dueDate: '2099-01-01', currency: 'USD' }));
+    await invoices.create(
+      'INV-2',
+      makeInput({
+        dueDate: '2099-01-01',
+        currency: 'EUR',
+        items: [{ ...EMPTY_INVOICE_ITEM_INPUT, itemName: 'Gadget', quantity: 1, unitPrice: 91 }],
+      }),
+    );
+    const paymentRepo = new InMemoryPaymentRepository();
+    await paymentRepo.create({
+      invoiceId: usd.id,
+      invoiceNumber: 'INV-1',
+      customerId: 'cust_1',
+      customerName: 'Acme Co',
+      amount: 48.61,
+      paymentDate: '2026-06-05',
+      method: 'cash',
+      reference: null,
+      notes: null,
+    });
+    const repo = new InvoiceBackedCustomerActivityRepository(
+      invoices,
+      new PaymentBackedPaymentTotalsRepository(paymentRepo),
+      paymentRepo,
+    );
+
+    const inEur = await repo.getSummary('cust_1', 'EUR');
+    expect(inEur).toMatchObject({ totalBilled: 91, totalPaid: 0, outstanding: 91, invoiceCount: 1, otherCurrencyCount: 1 });
+
+    const inUsd = await repo.getSummary('cust_1', 'USD');
+    expect(inUsd).toMatchObject({ totalBilled: 100, totalPaid: 48.61, outstanding: 51.39, otherCurrencyCount: 1 });
+
+    const history = await repo.getHistory('cust_1');
+    expect(history.find((e) => e.type === 'payment')?.currency).toBe('USD');
+    expect(history.filter((e) => e.type === 'invoice').map((e) => e.currency).sort()).toEqual(['EUR', 'USD']);
+  });
+
   it('does not leak another customer’s payments into this customer’s history', async () => {
     const invoices = new InMemoryInvoiceRepository();
     await invoices.create('INV-1', makeInput({ customerId: 'cust_1' }));

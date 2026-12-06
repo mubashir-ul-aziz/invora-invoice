@@ -101,6 +101,7 @@ describe('customer balance excludes cancelled invoices and their payments', () =
       outstanding: 70,
       overdueAmount: 100,
       invoiceCount: 1,
+      otherCurrencyCount: 0,
     });
   });
 });

@@ -4,6 +4,7 @@ import React from 'react';
 import { InMemoryPaymentRepository } from '@/data/payment/InMemoryPaymentRepository';
 import type { PaymentInput } from '@/domain/payment/types';
 import { createPaymentStore } from '@/state/paymentStore';
+import { InvoiceCurrencyProvider } from '@/state/currencyContext';
 
 let mockPaymentStore: ReturnType<typeof createPaymentStore>;
 
@@ -59,6 +60,36 @@ describe('PaymentHistoryScreen', () => {
 
     await waitFor(() => expect(view.getByText('INV-1 · Acme Co')).toBeTruthy());
     expect(view.getByText('$300.00')).toBeTruthy();
+  });
+
+  it('shows each payment in its invoice currency and never adds currencies together (C-01)', async () => {
+    const stamp = '2026-06-05T00:00:00.000Z';
+    const repo = new InMemoryPaymentRepository([
+      { ...makeInput({ amount: 100 }), id: 'p_usd', currency: 'USD', createdAt: stamp, updatedAt: stamp },
+      {
+        ...makeInput({ invoiceId: 'inv_2', invoiceNumber: 'INV-2', amount: 50 }),
+        id: 'p_eur',
+        currency: 'EUR',
+        createdAt: stamp,
+        updatedAt: stamp,
+      },
+    ]);
+    mockPaymentStore = createPaymentStore(repo);
+    const view = await render(
+      <InvoiceCurrencyProvider currency="EUR">
+        <PaymentHistoryScreen navigation={navigation as never} route={{} as never} />
+      </InvoiceCurrencyProvider>,
+    );
+
+    await waitFor(() => expect(view.getByText('INV-2 · Acme Co')).toBeTruthy());
+    // Rows: the USD payment stays in dollars; the EUR one in euros.
+    expect(view.getByText('$100.00')).toBeTruthy();
+    expect(view.getAllByText(/€50.00/).length).toBeGreaterThan(0);
+    // Totals: only the EUR payment, plus a note about the USD one. Never €150.00.
+    expect(view.queryByText(/150.00/)).toBeNull();
+    expect(view.getByTestId('payment-history-other-currency-note').props.children).toBe(
+      "Totals are in EUR. 1 payment in other currencies isn't included.",
+    );
   });
 
   it('filters the list by search text', async () => {

@@ -1,3 +1,5 @@
+import { isInCurrencyScope } from '@/domain/shared/currencyScope';
+
 import {
   EMPTY_CUSTOMER_BALANCE_SUMMARY,
   type CustomerActivityEntry,
@@ -30,8 +32,24 @@ export function classifyBalanceStatus(summary: CustomerBalanceSummary): Customer
  * defined twice. Per `MVP_BUILD_PLAN.md` §6.3, this is always a calculation
  * over entries — nothing here reads or writes a stored balance field.
  */
-export function summarizeActivity(entries: CustomerActivityEntry[]): CustomerBalanceSummary {
-  const counted = entries.filter((entry) => !entry.excludedFromBalance);
+export interface SummarizeActivityOptions {
+  /**
+   * The currency the summary is shown in (the business currency). Entries in any other currency are left out of
+   * every figure and counted in `otherCurrencyCount` instead (C-01) — same rule as the Dashboard. Omitted/null:
+   * everything counts.
+   */
+  currency?: string | null;
+}
+
+export function summarizeActivity(
+  entries: CustomerActivityEntry[],
+  options: SummarizeActivityOptions = {},
+): CustomerBalanceSummary {
+  const active = entries.filter((entry) => !entry.excludedFromBalance);
+  const counted = active.filter((entry) => isInCurrencyScope(entry.currency, options.currency));
+  const otherCurrencyCount = active.filter(
+    (entry) => entry.type === 'invoice' && !isInCurrencyScope(entry.currency, options.currency),
+  ).length;
   const invoices = counted.filter((entry) => entry.type === 'invoice');
   const payments = counted.filter((entry) => entry.type === 'payment');
 
@@ -47,6 +65,7 @@ export function summarizeActivity(entries: CustomerActivityEntry[]): CustomerBal
     outstanding: Math.max(0, round2(totalBilled - totalPaid)),
     overdueAmount,
     invoiceCount: invoices.length,
+    otherCurrencyCount,
   };
 }
 

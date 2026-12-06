@@ -10,8 +10,11 @@ interface CustomerBalancesState {
   status: CustomerBalancesStatus;
   balances: Record<string, CustomerBalanceSummary>;
   error: string | null;
-  /** Fetches (and replaces the cache with) the balance summary for each given customer id. */
-  loadMany: (customerIds: string[]) => Promise<void>;
+  /**
+   * Fetches (and replaces the cache with) the balance summary for each given customer id. `currency` is the display
+   * (business) currency: invoices in other currencies are left out of each balance (C-01).
+   */
+  loadMany: (customerIds: string[], currency?: string | null) => Promise<void>;
 }
 
 /**
@@ -31,11 +34,11 @@ export function createCustomerBalancesStore(
     balances: {},
     error: null,
 
-    loadMany: async (customerIds) => {
+    loadMany: async (customerIds, currency) => {
       set({ status: 'loading', error: null });
       try {
         const entries = await Promise.all(
-          customerIds.map(async (id) => [id, await repository.getSummary(id)] as const),
+          customerIds.map(async (id) => [id, await repository.getSummary(id, currency)] as const),
         );
         set({ balances: Object.fromEntries(entries), status: 'ready' });
       } catch (err) {

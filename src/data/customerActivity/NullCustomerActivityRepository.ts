@@ -20,7 +20,7 @@ import type { CustomerActivityRepository } from './CustomerActivityRepository';
  * See the interface doc comment for how Phase 6/7 replace it.
  */
 export class NullCustomerActivityRepository implements CustomerActivityRepository {
-  async getSummary(_customerId: string): Promise<CustomerBalanceSummary> {
+  async getSummary(_customerId: string, _currency?: string | null): Promise<CustomerBalanceSummary> {
     return EMPTY_CUSTOMER_BALANCE_SUMMARY;
   }
 

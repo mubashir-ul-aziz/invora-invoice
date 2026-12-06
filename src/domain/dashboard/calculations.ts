@@ -14,6 +14,7 @@
  */
 import { computeInvoiceStatus } from '@/domain/invoice/status';
 import { remainingBalance } from '@/domain/payment/calculations';
+import { isInCurrencyScope } from '@/domain/shared/currencyScope';
 import { todayLocalIso } from '@/domain/shared/localDate';
 
 import {
@@ -41,11 +42,6 @@ export interface SummarizeDashboardOptions {
    * `otherCurrencyCount`. Omitted or null: every invoice counts (nothing to compare against).
    */
   currency?: string | null;
-}
-
-function normalizeCurrency(code: string | null | undefined): string | null {
-  const trimmed = code?.trim().toUpperCase();
-  return trimmed ? trimmed : null;
 }
 
 /** Rounds to the nearest cent — every value this module produces goes through this once, at the point it's computed. */
@@ -90,11 +86,7 @@ export function summarizeDashboard(
   let overdueCount = 0;
   let activeCount = 0;
   let otherCurrencyCount = 0;
-  const totalsCurrency = normalizeCurrency(options.currency);
-  const countsTowardTotals = (entry: DashboardInvoiceEntry) => {
-    const entryCurrency = normalizeCurrency(entry.currency);
-    return totalsCurrency === null || entryCurrency === null || entryCurrency === totalsCurrency;
-  };
+  const countsTowardTotals = (entry: DashboardInvoiceEntry) => isInCurrencyScope(entry.currency, options.currency);
 
   const withStatus = entries.map((entry) => {
     const status = computeInvoiceStatus({

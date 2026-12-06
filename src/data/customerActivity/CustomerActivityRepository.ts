@@ -21,7 +21,11 @@ import type {
  * or this interface itself needs to change.
  */
 export interface CustomerActivityRepository {
-  getSummary(customerId: string): Promise<CustomerBalanceSummary>;
+  /**
+   * `currency`: the currency the summary is shown in (the business currency). Invoices in any other currency, and
+   * their payments, are left out of the totals and counted in `otherCurrencyCount` (C-01). Omitted: everything counts.
+   */
+  getSummary(customerId: string, currency?: string | null): Promise<CustomerBalanceSummary>;
   /** Returns entries newest-first, optionally filtered to just invoices or just payments. */
   getHistory(customerId: string, filter?: CustomerActivityFilter): Promise<CustomerActivityEntry[]>;
 }

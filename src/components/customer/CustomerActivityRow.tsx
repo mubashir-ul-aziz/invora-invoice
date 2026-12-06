@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 
 import type { CustomerActivityEntry } from '@/domain/customer/types';
 import { formatDisplayDate } from '@/domain/shared/dateDisplay';
-import { useFormatMoney } from '@/state/currencyContext';
+import { useInvoiceFormatMoney } from '@/state/currencyContext';
 import { makeStyles } from '@/theme/theme';
 
 interface Props {
@@ -15,7 +15,8 @@ interface Props {
 export function CustomerActivityRow({ entry, testID }: Props) {
   const styles = useStyles();
   const isInvoice = entry.type === 'invoice';
-  const formatMoney = useFormatMoney();
+  // Each row in its own invoice's currency (C-01).
+  const formatMoney = useInvoiceFormatMoney(entry.currency);
   return (
     <View style={styles.row} testID={testID}>
       <View

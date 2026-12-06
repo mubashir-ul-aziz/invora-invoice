@@ -13,7 +13,8 @@ import { parseDateOrTimestamp } from '@/domain/shared/localDate';
 import type { RootStackParamList } from '@/navigation/types';
 import { useCustomerActivityStore } from '@/state/customerActivityStore';
 import { useCustomerStore } from '@/state/customerStore';
-import { useFormatMoney } from '@/state/currencyContext';
+import { otherCurrencyNote } from '@/domain/shared/currencyScope';
+import { useCurrencyCode, useFormatMoney, useInvoiceFormatMoney } from '@/state/currencyContext';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CustomerHistory'>;
@@ -104,6 +105,7 @@ export function CustomerHistoryScreen({ navigation, route }: Props) {
     load,
     setFilter,
   } = useCustomerActivityStore();
+  const currency = useCurrencyCode();
   const [customerStatus, setCustomerStatus] = useState<LoadStatus>('loading');
   const [customer, setCustomer] = useState<Customer | null>(null);
 
@@ -134,9 +136,9 @@ export function CustomerHistoryScreen({ navigation, route }: Props) {
   }, [customerId]);
 
   useEffect(() => {
-    load(customerId);
+    load(customerId, currency);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [customerId]);
+  }, [customerId, currency]);
 
   const sections = useMemo(() => groupByMonth(history), [history]);
 
@@ -170,7 +172,7 @@ export function CustomerHistoryScreen({ navigation, route }: Props) {
       <View style={styles.centered} testID="customer-history-error">
         <Text style={styles.errorText}>Couldn&apos;t load history.</Text>
         {!!error && <Text style={styles.errorDetail}>{error}</Text>}
-        <ActionButton label="Try again" onPress={() => load(customerId)} />
+        <ActionButton label="Try again" onPress={() => load(customerId, currency)} />
       </View>
     );
   }
@@ -236,6 +238,7 @@ function OverviewBanner({ customer, summary }: { customer: Customer; summary: Cu
   const { colors } = useTheme();
   const styles = useStyles();
   const formatMoney = useFormatMoney();
+  const currency = useCurrencyCode();
   return (
     <View style={styles.banner} testID="customer-history-banner">
       <View style={styles.bannerTopRow}>
@@ -267,6 +270,11 @@ function OverviewBanner({ customer, summary }: { customer: Customer; summary: Cu
           </Text>
         </View>
       </View>
+      {summary.otherCurrencyCount > 0 && (
+        <Text style={styles.bannerSubtitle} testID="customer-history-other-currency-note">
+          {otherCurrencyNote(summary.otherCurrencyCount, currency)}
+        </Text>
+      )}
     </View>
   );
 }
@@ -327,7 +335,8 @@ function HistoryEntryCard({
   const isInvoice = entry.type === 'invoice';
   const markerColor = isInvoice ? colors.primary : colors.success;
   const markerIcon: keyof typeof Feather.glyphMap = isInvoice ? 'file-text' : 'credit-card';
-  const formatMoney = useFormatMoney();
+  // Each row in its own invoice's currency (C-01), never relabelled in the business currency.
+  const formatMoney = useInvoiceFormatMoney(entry.currency);
 
   const statusBackground = isInvoice && isInvoiceStatus(entry.status) ? STATUS_BACKGROUND[entry.status] : colors.successBg;
   const statusColor = isInvoice && isInvoiceStatus(entry.status) ? STATUS_TEXT[entry.status] : colors.success;

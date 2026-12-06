@@ -60,6 +60,49 @@ describe('summarizeActivity', () => {
   });
 });
 
+describe('summarizeActivity — mixed currencies (C-01)', () => {
+  const usdInvoice = invoice({ id: 'u1', amount: 51.39, currency: 'USD', status: 'overdue' });
+  const eurInvoice = invoice({ id: 'e1', amount: 91, currency: 'EUR' });
+  const usdPayment = payment({ id: 'pu', amount: 10, currency: 'USD' });
+  const eurPayment = payment({ id: 'pe', amount: 20, currency: 'EUR' });
+  const entries = [usdInvoice, eurInvoice, usdPayment, eurPayment];
+
+  it('never adds amounts in different currencies together', () => {
+    const summary = summarizeActivity(entries, { currency: 'EUR' });
+    expect(summary).toMatchObject({
+      totalBilled: 91,
+      totalPaid: 20,
+      outstanding: 71,
+      overdueAmount: 0,
+      invoiceCount: 1,
+      otherCurrencyCount: 1,
+    });
+  });
+
+  it('totals the other currency when that is the display currency', () => {
+    expect(summarizeActivity(entries, { currency: 'usd' })).toMatchObject({
+      totalBilled: 51.39,
+      totalPaid: 10,
+      overdueAmount: 51.39,
+      invoiceCount: 1,
+      otherCurrencyCount: 1,
+    });
+  });
+
+  it('counts legacy rows with no currency as the display currency', () => {
+    const legacy = invoice({ id: 'l1', amount: 5, currency: null });
+    expect(summarizeActivity([legacy, eurInvoice], { currency: 'EUR' })).toMatchObject({
+      totalBilled: 96,
+      otherCurrencyCount: 0,
+    });
+  });
+
+  it('does not count a cancelled other-currency invoice as left out', () => {
+    const cancelled = invoice({ id: 'c1', currency: 'USD', excludedFromBalance: true });
+    expect(summarizeActivity([cancelled, eurInvoice], { currency: 'EUR' }).otherCurrencyCount).toBe(0);
+  });
+});
+
 describe('sortActivityChronological', () => {
   it('orders entries newest first without mutating the input', () => {
     const older = invoice({ id: 'old', date: '2026-01-01T00:00:00.000Z' });

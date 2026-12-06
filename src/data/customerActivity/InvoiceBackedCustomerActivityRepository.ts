@@ -26,8 +26,8 @@ export class InvoiceBackedCustomerActivityRepository implements CustomerActivity
     private readonly payments: PaymentRepository,
   ) {}
 
-  async getSummary(customerId: string): Promise<CustomerBalanceSummary> {
-    return summarizeActivity(await this.buildEntries(customerId));
+  async getSummary(customerId: string, currency?: string | null): Promise<CustomerBalanceSummary> {
+    return summarizeActivity(await this.buildEntries(customerId), { currency });
   }
 
   async getHistory(
@@ -64,6 +64,7 @@ export class InvoiceBackedCustomerActivityRepository implements CustomerActivity
           amount: grandTotal,
           status,
           excludedFromBalance: status === 'cancelled',
+          currency: invoice.currency ?? null,
         });
       }
     }
@@ -74,6 +75,8 @@ export class InvoiceBackedCustomerActivityRepository implements CustomerActivity
       customerId,
     });
     const cancelledInvoiceIds = new Set(invoices.filter((inv) => inv.cancelledAt).map((inv) => inv.id));
+    // A payment is in its invoice's currency.
+    const currencyByInvoiceId = new Map(invoices.map((inv) => [inv.id, inv.currency ?? null] as const));
     const paymentEntries: CustomerActivityEntry[] = payments.map((p) => ({
       id: p.id,
       type: 'payment' as const,
@@ -82,6 +85,7 @@ export class InvoiceBackedCustomerActivityRepository implements CustomerActivity
       amount: p.amount,
       status: PAYMENT_METHOD_LABELS[p.method],
       excludedFromBalance: cancelledInvoiceIds.has(p.invoiceId),
+      currency: currencyByInvoiceId.get(p.invoiceId) ?? p.currency ?? null,
     }));
 
     return [...invoiceEntries, ...paymentEntries];

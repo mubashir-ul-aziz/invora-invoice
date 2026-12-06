@@ -21,7 +21,7 @@ import { openGoogleMaps } from '@/lib/linking';
 import type { RootStackParamList } from '@/navigation/types';
 import { useCustomerActivityStore } from '@/state/customerActivityStore';
 import { useCustomerStore } from '@/state/customerStore';
-import { useFormatMoney } from '@/state/currencyContext';
+import { useCurrencyCode, useFormatMoney } from '@/state/currencyContext';
 import { toast } from '@/state/toastStore';
 import { makeStyles, useTheme } from '@/theme/theme';
 
@@ -68,6 +68,7 @@ export function EditCustomerScreen({ navigation, route }: Props) {
   const { getById, update, remove } = useCustomerStore();
   const { summary, load: loadActivity } = useCustomerActivityStore();
   const formatMoney = useFormatMoney();
+  const currency = useCurrencyCode();
   const [status, setStatus] = useState<LoadStatus>('loading');
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -100,7 +101,7 @@ export function EditCustomerScreen({ navigation, route }: Props) {
         }
         setCustomer(found);
         reset(customerToFormDefaults(found));
-        await loadActivity(customerId);
+        await loadActivity(customerId, currency);
         if (cancelled) {
           return;
         }
