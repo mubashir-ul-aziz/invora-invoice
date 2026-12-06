@@ -89,6 +89,8 @@ export const invoiceSettingsFormSchema = z.object({
     .transform((value) => (value === null ? null : Number(value))),
   defaultPaymentTermsDays: z.number().int().min(0).nullable(),
   defaultInvoiceTemplate: z.enum(['classic', 'modern', 'compact']),
+  /** M-23 — null = Automatic. Optional so callers that don't show it keep the stored choice. */
+  pdfPageSize: z.enum(['a4', 'letter']).nullable().optional(),
   invoiceType: z.enum(['general', 'quantity', 'weight', 'length', 'area', 'volume', 'time', 'service', 'custom']),
 });
 

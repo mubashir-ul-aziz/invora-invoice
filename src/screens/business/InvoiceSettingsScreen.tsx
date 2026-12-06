@@ -25,6 +25,7 @@ import {
   type InvoiceSettingsFormOutput,
   type InvoiceSettingsFormValues,
 } from '@/domain/business/validation';
+import { PDF_PAGE_SIZE_OPTIONS } from '@/domain/pdf/pageSize';
 import type { RootStackParamList } from '@/navigation/types';
 import { useInvoiceSettingsStore } from '@/state/invoiceSettingsStore';
 import { toast } from '@/state/toastStore';
@@ -269,6 +270,20 @@ export function InvoiceSettingsScreen({ navigation }: Props) {
                 );
               })}
             </View>
+          )}
+        />
+        {/* M-23 — A4 or US Letter; Automatic picks Letter in Letter regions and A4 elsewhere. */}
+        <Controller
+          control={control}
+          name="pdfPageSize"
+          render={({ field: { value, onChange } }) => (
+            <OptionPicker
+              label="Paper size"
+              options={PDF_PAGE_SIZE_OPTIONS}
+              value={value ?? null}
+              onChange={onChange}
+              testID="field-pdfPageSize"
+            />
           )}
         />
       </View>

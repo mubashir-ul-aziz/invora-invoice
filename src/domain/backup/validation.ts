@@ -66,6 +66,8 @@ const businessRow = z.object({
   defaultPaymentTermsDays: z.number().int().min(0).nullable().optional().transform((v) => v ?? null),
   // `'minimal'` is the pre-Phase-9 name for `'compact'` — normalized on read by `SqliteBusinessRepository`.
   defaultInvoiceTemplate: z.enum(['classic', 'modern', 'compact', 'minimal']).default('classic'),
+  /** M-23. Absent in backups made before it existed (= Automatic). */
+  pdfPageSize: z.enum(['a4', 'letter']).nullable().optional().transform((v) => v ?? null),
   invoiceType: z.enum(INVOICE_TYPES).default('general'),
   customInvoiceFields: optText,
   customUnits: optText,

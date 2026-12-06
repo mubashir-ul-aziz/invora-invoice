@@ -1,3 +1,4 @@
+import { resolvePdfPageSize, type PdfPageSize } from '@/domain/pdf/pageSize';
 import { create } from 'zustand';
 
 import type { BusinessRepository } from '@/data/business/BusinessRepository';
@@ -85,6 +86,7 @@ async function buildData(
   deps: PdfStoreDeps,
   invoice: Invoice,
   template: InvoiceTemplate,
+  pageSize: PdfPageSize,
 ): Promise<InvoicePdfData> {
   const [business, customer, payments, invoiceTypeSelection] = await Promise.all([
     deps.businessRepository.getProfile(),
@@ -109,6 +111,7 @@ async function buildData(
 
   return buildInvoicePdfData({
     template,
+    pageSize,
     invoice,
     totals,
     status,
@@ -164,12 +167,16 @@ export function createPdfStore(overrides: Partial<PdfStoreDeps> = {}) {
         }
         const settings = await deps.businessRepository.getInvoiceSettings();
         const resolvedTemplate = template ?? settings?.defaultInvoiceTemplate ?? 'classic';
-        const data = await buildData(deps, invoice, resolvedTemplate);
+        // A4 or US Letter (M-23): the business's choice, or Automatic by region.
+        const pageSize = resolvePdfPageSize(settings?.pdfPageSize);
+        const data = await buildData(deps, invoice, resolvedTemplate, pageSize);
         if (deps.pdfService.unavailableReason) {
           set({ invoice, data, pdfUri: null, status: 'ready' });
           return;
         }
-        const pdfUri = assertPdfUri(await deps.pdfService.generatePdf(renderInvoiceHtml(data), { fileName: invoicePdfFileName(invoice.invoiceNumber) }));
+        const pdfUri = assertPdfUri(
+          await deps.pdfService.generatePdf(renderInvoiceHtml(data), { fileName: invoicePdfFileName(invoice.invoiceNumber), pageSize }),
+        );
         set({ invoice, data, pdfUri, status: 'ready' });
       } catch (err) {
         set(fail('generating the invoice PDF failed', err));
@@ -184,12 +191,15 @@ export function createPdfStore(overrides: Partial<PdfStoreDeps> = {}) {
       lastRequest = { invoiceId: invoice.id, template };
       set({ status: 'loading', error: null });
       try {
-        const data = await buildData(deps, invoice, template);
+        const pageSize = get().data?.pageSize ?? resolvePdfPageSize(null);
+        const data = await buildData(deps, invoice, template, pageSize);
         if (deps.pdfService.unavailableReason) {
           set({ data, pdfUri: null, status: 'ready' });
           return;
         }
-        const pdfUri = assertPdfUri(await deps.pdfService.generatePdf(renderInvoiceHtml(data), { fileName: invoicePdfFileName(invoice.invoiceNumber) }));
+        const pdfUri = assertPdfUri(
+          await deps.pdfService.generatePdf(renderInvoiceHtml(data), { fileName: invoicePdfFileName(invoice.invoiceNumber), pageSize }),
+        );
         set({ data, pdfUri, status: 'ready' });
       } catch (err) {
         set(fail('regenerating the invoice PDF with a new template failed', err));

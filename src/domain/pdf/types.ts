@@ -1,3 +1,4 @@
+import type { PdfPageSize } from './pageSize';
 import type { InvoiceTemplate } from '@/domain/business/types';
 import type { InvoiceFieldConfig } from '@/domain/invoiceType/types';
 import type { InvoicePaymentSummary } from '@/domain/payment/calculations';
@@ -66,4 +67,6 @@ export interface InvoicePdfData {
   payments: InvoicePdfPayment[];
   /** e.g. "Paid" / "Partial" / "Unpaid" / "Overdue" — from `domain/invoice/status.ts`'s `INVOICE_STATUS_LABELS`. */
   statusLabel: string;
+  /** Paper size the document is laid out for (M-23). Absent = A4. */
+  pageSize?: PdfPageSize;
 }

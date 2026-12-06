@@ -1,3 +1,4 @@
+import { isPdfPageSize } from '@/domain/pdf/pageSize';
 import { and, eq, sql } from 'drizzle-orm';
 
 import {
@@ -81,6 +82,7 @@ function toSettings(row: typeof business.$inferSelect): InvoiceSettings {
     defaultTaxRate: row.defaultTaxRate,
     defaultPaymentTermsDays: row.defaultPaymentTermsDays,
     defaultInvoiceTemplate: toInvoiceTemplate(row.defaultInvoiceTemplate),
+    pdfPageSize: isPdfPageSize(row.pdfPageSize) ? row.pdfPageSize : null,
     invoiceType: normalizeLegacyInvoiceTypeId(row.invoiceType) as InvoiceType,
     updatedAt: new Date(row.updatedAt).toISOString(),
   };
@@ -251,6 +253,8 @@ export class SqliteBusinessRepository implements BusinessRepository {
       defaultTaxRate: input.defaultTaxRate,
       defaultPaymentTermsDays: input.defaultPaymentTermsDays,
       defaultInvoiceTemplate: input.defaultInvoiceTemplate,
+      // Left out of the input = keep the stored choice (M-23), so screens that don't show it can't reset it.
+      ...(input.pdfPageSize !== undefined ? { pdfPageSize: input.pdfPageSize } : {}),
       invoiceType: input.invoiceType,
       shareSlug,
       createdAt,

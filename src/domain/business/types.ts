@@ -1,4 +1,5 @@
 import { INVOICE_TYPE_REGISTRY, type InvoiceTypeId } from '@/domain/invoiceType/invoiceTypeRegistry';
+import type { PdfPageSize } from '@/domain/pdf/pageSize';
 
 /**
  * Business / Company + Invoice Settings domain types (Phase 2). Both map to
@@ -80,6 +81,11 @@ export interface InvoiceSettings {
   /** Days until due; 0 = due on receipt; null means no default term is set. */
   defaultPaymentTermsDays: number | null;
   defaultInvoiceTemplate: InvoiceTemplate;
+  /**
+   * Invoice PDF paper size (M-23); null = Automatic (US Letter in Letter regions, A4 elsewhere — see
+   * `domain/pdf/pageSize.ts`). Optional: a save that leaves it out keeps the stored choice.
+   */
+  pdfPageSize?: PdfPageSize | null;
   invoiceType: InvoiceType;
   updatedAt: string;
 }

@@ -1,4 +1,5 @@
-import type { PdfService } from './PdfService';
+import type { PdfPageSize } from '@/domain/pdf/pageSize';
+import type { GeneratePdfOptions, PdfService } from './PdfService';
 
 /**
  * The Jest-safe double for `PdfService` — `expo-print`/`expo-sharing`/
@@ -19,9 +20,13 @@ export class FakePdfService implements PdfService {
   /** The `fileName` each `generatePdf` call asked for (undefined when none was given). */
   generatedFileNames: (string | undefined)[] = [];
 
-  async generatePdf(html: string, options?: { fileName?: string }): Promise<string> {
+  /** The paper size each `generatePdf` call asked for (M-23). */
+  generatedPageSizes: (PdfPageSize | undefined)[] = [];
+
+  async generatePdf(html: string, options?: GeneratePdfOptions): Promise<string> {
     this.generatedHtml.push(html);
     this.generatedFileNames.push(options?.fileName);
+    this.generatedPageSizes.push(options?.pageSize);
     this.counter += 1;
     return `file://fake/invoice-${this.counter}.pdf`;
   }

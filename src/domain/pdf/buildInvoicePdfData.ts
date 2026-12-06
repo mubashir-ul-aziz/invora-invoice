@@ -1,3 +1,4 @@
+import type { PdfPageSize } from './pageSize';
 import type { BusinessProfile, InvoiceTemplate } from '@/domain/business/types';
 import type { Customer } from '@/domain/customer/types';
 import type { InvoiceTotals } from '@/domain/invoice/calculations';
@@ -14,6 +15,8 @@ import type { InvoicePdfData } from './types';
 
 export interface BuildInvoicePdfDataArgs {
   template: InvoiceTemplate;
+  /** Paper size (M-23) — the business's choice, already resolved from Automatic. */
+  pageSize?: PdfPageSize;
   invoice: Invoice;
   totals: InvoiceTotals;
   status: InvoiceStatus;
@@ -44,6 +47,7 @@ export function buildInvoicePdfData(args: BuildInvoicePdfDataArgs): InvoicePdfDa
 
   return {
     template: args.template,
+    pageSize: args.pageSize,
     business: {
       // Business/customer names and addresses and item names are title-cased for print only (`capitalizeWords`);
       // the stored values, forms and app screens keep exactly what the user typed.

@@ -1,3 +1,4 @@
+import type { PdfPageSize } from '@/domain/pdf/pageSize';
 import {
   formatNextInvoiceNumber,
   type BusinessProfile,
@@ -42,6 +43,7 @@ interface Row {
   defaultTaxRate: number | null;
   defaultPaymentTermsDays: number | null;
   defaultInvoiceTemplate: InvoiceTemplate;
+  pdfPageSize?: PdfPageSize | null;
   invoiceType: InvoiceType;
   /** Only meaningful when `invoiceType` is `'custom'` — see `db/schema.ts`. */
   customFieldKeys: FieldKey[];
@@ -77,6 +79,7 @@ function toSettings(row: Row): InvoiceSettings {
     defaultTaxRate: row.defaultTaxRate,
     defaultPaymentTermsDays: row.defaultPaymentTermsDays,
     defaultInvoiceTemplate: row.defaultInvoiceTemplate,
+    pdfPageSize: row.pdfPageSize ?? null,
     invoiceType: row.invoiceType,
     updatedAt: row.updatedAt,
   };
@@ -115,6 +118,7 @@ export class InMemoryBusinessRepository implements BusinessRepository {
       defaultTaxRate: this.row?.defaultTaxRate ?? null,
       defaultPaymentTermsDays: this.row?.defaultPaymentTermsDays ?? null,
       defaultInvoiceTemplate: this.row?.defaultInvoiceTemplate ?? 'classic',
+      pdfPageSize: this.row?.pdfPageSize ?? null,
       invoiceType: this.row?.invoiceType ?? 'general',
       customFieldKeys: this.row?.customFieldKeys ?? [],
       customUnits: this.row?.customUnits ?? { ...EMPTY_CUSTOM_UNITS },
@@ -145,6 +149,8 @@ export class InMemoryBusinessRepository implements BusinessRepository {
       customFieldKeys: this.row?.customFieldKeys ?? [],
       customUnits: this.row?.customUnits ?? { ...EMPTY_CUSTOM_UNITS },
       ...input,
+      // Left out of the input = keep the stored choice (M-23).
+      pdfPageSize: input.pdfPageSize !== undefined ? input.pdfPageSize : (this.row?.pdfPageSize ?? null),
       // Only reserveNextInvoiceNumber() moves the counter (M-02).
       nextInvoiceNumber: this.row?.nextInvoiceNumber ?? 1,
       updatedAt: now,
@@ -174,6 +180,7 @@ export class InMemoryBusinessRepository implements BusinessRepository {
       defaultTaxRate: this.row?.defaultTaxRate ?? null,
       defaultPaymentTermsDays: this.row?.defaultPaymentTermsDays ?? null,
       defaultInvoiceTemplate: this.row?.defaultInvoiceTemplate ?? 'classic',
+      pdfPageSize: this.row?.pdfPageSize ?? null,
       invoiceType: input.invoiceTypeId,
       // Kept whatever method is selected (M-05): picking a fixed method must not wipe the Custom field set.
       customFieldKeys: input.customFieldKeys.length > 0 ? normalizeCustomFieldKeys(input.customFieldKeys) : [],
@@ -210,6 +217,7 @@ export class InMemoryBusinessRepository implements BusinessRepository {
       defaultTaxRate: this.row?.defaultTaxRate ?? null,
       defaultPaymentTermsDays: this.row?.defaultPaymentTermsDays ?? null,
       defaultInvoiceTemplate: this.row?.defaultInvoiceTemplate ?? 'classic',
+      pdfPageSize: this.row?.pdfPageSize ?? null,
       invoiceType: this.row?.invoiceType ?? 'general',
       customFieldKeys: this.row?.customFieldKeys ?? [],
       customUnits: updated,
@@ -240,6 +248,7 @@ export class InMemoryBusinessRepository implements BusinessRepository {
       defaultTaxRate: this.row?.defaultTaxRate ?? null,
       defaultPaymentTermsDays: this.row?.defaultPaymentTermsDays ?? null,
       defaultInvoiceTemplate: this.row?.defaultInvoiceTemplate ?? 'classic',
+      pdfPageSize: this.row?.pdfPageSize ?? null,
       invoiceType: this.row?.invoiceType ?? 'general',
       customFieldKeys: this.row?.customFieldKeys ?? [],
       customUnits: this.row?.customUnits ?? { ...EMPTY_CUSTOM_UNITS },

@@ -1,3 +1,4 @@
+import { PDF_PAGE_DIMENSIONS, type PdfPageSize } from '@/domain/pdf/pageSize';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as MailComposer from 'expo-mail-composer';
 import * as Print from 'expo-print';
@@ -6,7 +7,7 @@ import * as Sharing from 'expo-sharing';
 import { PDF_FOOTER_RESERVE } from '@/domain/pdf/pageFooter';
 import { assertPdfUri, logPdfDiagnostic } from '@/domain/pdf/pdfErrors';
 
-import type { PdfService } from './PdfService';
+import type { GeneratePdfOptions, PdfService } from './PdfService';
 import { stampPageNumbers } from './stampPageNumbers';
 
 /**
@@ -16,8 +17,8 @@ import { stampPageNumbers } from './stampPageNumbers';
  * other functionality in this codebase.
  */
 export class ExpoPdfService implements PdfService {
-  async generatePdf(html: string, options?: { fileName?: string }): Promise<string> {
-    const uri = await this.renderPdf(html);
+  async generatePdf(html: string, options?: GeneratePdfOptions): Promise<string> {
+    const uri = await this.renderPdf(html, options?.pageSize ?? 'a4');
     return options?.fileName ? this.nameForSharing(uri, options.fileName) : uri;
   }
 
@@ -40,10 +41,13 @@ export class ExpoPdfService implements PdfService {
     }
   }
 
-  private async renderPdf(html: string): Promise<string> {
+  private async renderPdf(html: string, pageSize: PdfPageSize): Promise<string> {
     const result = await Print.printToFileAsync({
       html,
       base64: true,
+      // A4 or US Letter, in points (M-23) — without these iOS always printed US Letter.
+      width: PDF_PAGE_DIMENSIONS[pageSize].width,
+      height: PDF_PAGE_DIMENSIONS[pageSize].height,
       // iOS only (Android reads the HTML's `@page` rule instead): keep the bottom strip free for the page number.
       margins: { top: 0, left: 0, right: 0, bottom: PDF_FOOTER_RESERVE },
     });

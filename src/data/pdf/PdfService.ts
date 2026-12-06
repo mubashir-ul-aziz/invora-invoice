@@ -1,3 +1,4 @@
+import type { PdfPageSize } from '@/domain/pdf/pageSize';
 /**
  * Every device-native operation the PDF/Sharing functionality needs, behind
  * one interface — same "screens/stores depend on an interface, never a
@@ -9,6 +10,12 @@
  * can't drive these native modules without a device. `FakePdfService` is the
  * Jest-safe double every store/screen test injects instead.
  */
+export interface GeneratePdfOptions {
+  fileName?: string;
+  /** Paper size (M-23). The HTML's own `@page` rule carries it too (Android reads that); iOS uses this. */
+  pageSize?: PdfPageSize;
+}
+
 export interface PdfService {
   /**
    * Set when this platform can't produce PDF files at all (the web build — see `WebPdfService`, H-03). The PDF
@@ -21,7 +28,7 @@ export interface PdfService {
    * "PDF generation must work offline". `fileName` (e.g. "INV-483920-12.pdf") is the name the file is shared under;
    * without it, or if naming fails, the print engine's own (random) name is kept.
    */
-  generatePdf(html: string, options?: { fileName?: string }): Promise<string>;
+  generatePdf(html: string, options?: GeneratePdfOptions): Promise<string>;
   /** Opens the OS's native print/preview UI for an already-generated PDF file — this **is** the "PDF preview" surface: the user sees the real, rendered PDF (with the OS's own Share/Print actions available from inside it), not an in-app re-implementation of a PDF renderer. */
   previewPdf(uri: string): Promise<void>;
   /** Opens the native share sheet for a PDF file — surfaces WhatsApp/Mail/Drive/etc. as OS-provided share targets, per "sharing should use native mobile sharing capabilities". */

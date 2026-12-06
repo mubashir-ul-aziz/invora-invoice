@@ -52,6 +52,7 @@ export function realisticBackupTables(): BackupTables {
         defaultTaxRate: 20,
         defaultPaymentTermsDays: 14,
         defaultInvoiceTemplate: 'modern',
+        pdfPageSize: null,
         invoiceType: 'area',
         customInvoiceFields: null,
         customUnits: '{"generic":["box"]}',

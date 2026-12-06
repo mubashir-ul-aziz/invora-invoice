@@ -48,6 +48,7 @@ export function settingsToFormDefaults(settings: InvoiceSettings | null) {
     defaultTaxRate: input.defaultTaxRate != null ? String(input.defaultTaxRate) : '',
     defaultPaymentTermsDays: input.defaultPaymentTermsDays,
     defaultInvoiceTemplate: input.defaultInvoiceTemplate,
+    pdfPageSize: input.pdfPageSize ?? null,
     invoiceType: input.invoiceType,
   };
 }
@@ -62,6 +63,7 @@ export function formValuesToSettingsInput(
     defaultTaxRate: values.defaultTaxRate,
     defaultPaymentTermsDays: values.defaultPaymentTermsDays,
     defaultInvoiceTemplate: values.defaultInvoiceTemplate,
+    pdfPageSize: values.pdfPageSize,
     invoiceType: values.invoiceType,
   };
 }
@@ -85,6 +87,7 @@ export function settingsWithTemplate(
     defaultTaxRate: base.defaultTaxRate,
     defaultPaymentTermsDays: base.defaultPaymentTermsDays,
     defaultInvoiceTemplate,
+    pdfPageSize: base.pdfPageSize,
     invoiceType: base.invoiceType,
   };
 }

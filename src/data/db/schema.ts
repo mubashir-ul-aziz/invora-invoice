@@ -53,6 +53,8 @@ export const business = sqliteTable('business', {
   })
     .notNull()
     .default('classic'),
+  /** Invoice PDF paper size, 'a4' | 'letter'; null = Automatic (M-23). See `BUSINESS_COLUMN_UPGRADES`. */
+  pdfPageSize: text('pdf_page_size'),
   /**
    * Entry point for the Phase 3 Invoice Type / Domain functionality — this
    * column just remembers the selection; the field-matrix behavior behind
@@ -628,6 +630,7 @@ export const CREATE_TABLES_SQL = `
     default_tax_rate REAL,
     default_payment_terms_days INTEGER,
     default_invoice_template TEXT NOT NULL DEFAULT 'classic',
+    pdf_page_size TEXT,
     invoice_type TEXT NOT NULL DEFAULT 'general',
     custom_invoice_fields TEXT,
     custom_units TEXT,
@@ -837,6 +840,7 @@ export const BUSINESS_COLUMN_UPGRADES: { column: string; definition: string }[] 
   { column: 'invoice_type', definition: "TEXT NOT NULL DEFAULT 'general'" },
   { column: 'custom_invoice_fields', definition: 'TEXT' },
   { column: 'custom_units', definition: 'TEXT' },
+  { column: 'pdf_page_size', definition: 'TEXT' },
 ];
 
 /**

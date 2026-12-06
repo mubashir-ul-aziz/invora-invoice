@@ -1,3 +1,4 @@
+import { PDF_PAGE_CSS_SIZE } from './pageSize';
 import { formatDisplayDate } from '@/domain/shared/dateDisplay';
 
 import { escapeHtml, escapeHtmlMultiline } from './escapeHtml';
@@ -21,7 +22,7 @@ const TEMPLATE_CSS: Record<InvoicePdfData['template'], string> = {
   classic: `
     body.tpl-classic { font-family: Georgia, 'Times New Roman', serif; color: #1a1a1a; }
     .tpl-classic .header { border-bottom: 2px solid #1a1a1a; padding-bottom: 10px; }
-    .tpl-classic .invoice-title { font-size: 21px; letter-spacing: 1.5px; text-transform: uppercase; }
+    .tpl-classic .invoice-title { font-size: 18pt; letter-spacing: 1.5px; text-transform: uppercase; }
     .tpl-classic table.line-items { border: 1px solid #1a1a1a; }
     .tpl-classic table.line-items th, .tpl-classic table.line-items td { border: 1px solid #ccc; }
     .tpl-classic table.line-items th { background: #f0f0f0; }
@@ -31,7 +32,7 @@ const TEMPLATE_CSS: Record<InvoicePdfData['template'], string> = {
     body.tpl-modern { font-family: 'Helvetica Neue', Arial, sans-serif; color: #171923; }
     .tpl-modern .header { background: #2952CC; color: #fff; padding: 14px 18px; border-radius: 10px; }
     .tpl-modern .header .muted, .tpl-modern .header .invoice-number { color: #E3E9FF; }
-    .tpl-modern .invoice-title { font-size: 20px; font-weight: 700; }
+    .tpl-modern .invoice-title { font-size: 17pt; font-weight: 700; }
     .tpl-modern table.line-items th { background: #EEF2FF; color: #2952CC; }
     .tpl-modern table.line-items td { border-bottom: 1px solid #E2E5EC; }
     .tpl-modern .grand-total td { color: #2952CC; }
@@ -39,25 +40,25 @@ const TEMPLATE_CSS: Record<InvoicePdfData['template'], string> = {
   compact: `
     body.tpl-compact { font-family: Arial, Helvetica, sans-serif; color: #171923; }
     .tpl-compact .header { border-bottom: 1px solid #999; padding-bottom: 6px; }
-    .tpl-compact .invoice-title { font-size: 19px; font-weight: 700; }
+    .tpl-compact .invoice-title { font-size: 16pt; font-weight: 700; }
     .tpl-compact table.line-items th { border-bottom: 1px solid #999; }
     .tpl-compact table.line-items td { border-bottom: 1px solid #eee; }
   `,
 };
 
 const BASE_CSS = `
-  @page { margin: 0 0 ${PDF_FOOTER_RESERVE}px 0; }
+  /* Body text is set in pt so it prints at a readable size (M-23): at least 9pt everywhere, 10pt for body text. */
   * { box-sizing: border-box; }
-  body { margin: 26px 30px; font-family: Arial, Helvetica, sans-serif; font-size: 8px; line-height: 1.4; color: #1a1a1a; }
+  body { margin: 26px 30px; font-family: Arial, Helvetica, sans-serif; font-size: 10pt; line-height: 1.4; color: #1a1a1a; }
   .header { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; margin-bottom: 14px; }
   .logo { max-height: 48px; max-width: 140px; object-fit: contain; margin-bottom: 6px; }
-  .business-name { font-size: 14px; font-weight: 700; }
-  .invoice-title { font-size: 19px; font-weight: 700; }
-  .invoice-number { font-size: 9px; font-weight: 600; color: #444; margin-top: 2px; }
-  .muted { color: #666; font-size: 7.5px; line-height: 1.4; }
+  .business-name { font-size: 15pt; font-weight: 700; }
+  .invoice-title { font-size: 16pt; font-weight: 700; }
+  .invoice-number { font-size: 10pt; font-weight: 600; color: #444; margin-top: 2px; }
+  .muted { color: #666; font-size: 9pt; line-height: 1.4; }
   .section { margin-top: 12px; }
   .section-title {
-    font-size: 8px;
+    font-size: 9pt;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.8px;
@@ -66,8 +67,8 @@ const BASE_CSS = `
     page-break-after: avoid;
     break-after: avoid;
   }
-  .customer-name { font-size: 9px; font-weight: 700; }
-  .details-row { font-size: 8.5px; margin-top: 2px; }
+  .customer-name { font-size: 11pt; font-weight: 700; }
+  .details-row { font-size: 10pt; margin-top: 2px; }
 
   /* Item table: a <colgroup> gives every column a fixed percentage of the
      full content width (page width minus body margin) computed from each
@@ -76,34 +77,34 @@ const BASE_CSS = `
      how many optional columns a pricing method (e.g. Volume) turns on. Long
      text wraps inside its own cell instead of forcing horizontal overflow. */
   table.items { width: 100%; margin-top: 8px; border-collapse: collapse; table-layout: fixed; }
-  table.items th { text-align: left; font-size: 7.5px; font-weight: 700; padding: 5px 6px; vertical-align: bottom; }
-  table.items td { font-size: 7.5px; padding: 5px 6px; vertical-align: middle; }
+  table.items th { text-align: left; font-size: 9pt; font-weight: 700; padding: 5px 6px; vertical-align: bottom; }
+  table.items td { font-size: 9.5pt; padding: 5px 6px; vertical-align: middle; }
   table.items td.num, table.items th.num { text-align: right; }
   table.line-items th, table.line-items td { white-space: normal; word-break: break-word; }
   table.line-items th.num, table.line-items td.num { white-space: nowrap; }
   table.line-items tbody tr { page-break-inside: avoid; break-inside: avoid; }
   table.line-items thead { display: table-header-group; }
-  .item-name { font-size: 8.5px; font-weight: 600; }
-  .item-desc { display: block; font-size: 6.5px; font-weight: 400; color: #777; line-height: 1.3; margin-top: 1px; }
+  .item-name { font-size: 10pt; font-weight: 600; }
+  .item-desc { display: block; font-size: 9pt; font-weight: 400; color: #777; line-height: 1.3; margin-top: 1px; }
 
   .totals { display: flex; justify-content: flex-end; margin-top: 12px; page-break-inside: avoid; break-inside: avoid; }
-  table.totals-table { min-width: 220px; font-size: 8px; }
+  table.totals-table { min-width: 220px; font-size: 10pt; }
   table.totals-table td { padding: 3px 8px; }
   table.totals-table td:first-child { color: #555; }
-  table.totals-table td:last-child { text-align: right; font-variant-numeric: tabular-nums; font-size: 9px; }
-  table.totals-table tr.grand-total td { font-size: 11px; font-weight: 700; }
-  .status-badge { display: inline-block; padding: 2px 9px; border-radius: 10px; font-size: 8px; font-weight: 700; background: #EEF2FF; color: #2952CC; }
+  table.totals-table td:last-child { text-align: right; font-variant-numeric: tabular-nums; font-size: 10pt; }
+  table.totals-table tr.grand-total td { font-size: 12.5pt; font-weight: 700; }
+  .status-badge { display: inline-block; padding: 2px 9px; border-radius: 10px; font-size: 9pt; font-weight: 700; background: #EEF2FF; color: #2952CC; }
 
   .payment-history { margin-top: 14px; page-break-inside: avoid; break-inside: avoid; }
-  table.payments th { font-size: 7.5px; font-weight: 700; }
-  table.payments td { font-size: 7.5px; }
+  table.payments th { font-size: 9pt; font-weight: 700; }
+  table.payments td { font-size: 9pt; }
   table.payments td.num, table.payments th.num { white-space: nowrap; }
   table.payments td:first-child, table.payments th:first-child { white-space: nowrap; }
   table.payments td:nth-child(2), table.payments th:nth-child(2) { white-space: nowrap; }
   table.payments td:nth-child(3), table.payments th:nth-child(3) { white-space: normal; word-break: break-word; }
 
   .notes-terms { display: flex; gap: 20px; margin-top: 14px; page-break-inside: avoid; break-inside: avoid; }
-  .notes-terms > div { flex: 1; font-size: 7.5px; line-height: 1.4; }
+  .notes-terms > div { flex: 1; font-size: 9.5pt; line-height: 1.4; }
   .two-col { display: flex; justify-content: space-between; gap: 20px; }
 `;
 
@@ -187,7 +188,7 @@ export function renderInvoiceHtml(data: InvoicePdfData): string {
 <html>
 <head>
 <meta charset="utf-8" />
-<style>${BASE_CSS}${TEMPLATE_CSS[data.template]}</style>
+<style>@page { size: ${PDF_PAGE_CSS_SIZE[data.pageSize ?? 'a4']}; margin: 0 0 ${PDF_FOOTER_RESERVE}px 0; }${BASE_CSS}${TEMPLATE_CSS[data.template]}</style>
 </head>
 <body class="tpl-${data.template}">
   <div class="header">
