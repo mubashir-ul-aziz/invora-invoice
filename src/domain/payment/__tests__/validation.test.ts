@@ -46,11 +46,13 @@ describe('paymentFormSchema', () => {
     expect(paymentFormSchema.safeParse(baseValues({ paymentDate: '2026-02-30' })).success).toBe(false);
   });
 
-  it('accepts an upcoming (future) payment date', () => {
+  it('rejects an upcoming (future) payment date (M-14)', () => {
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
     const iso = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`;
-    expect(paymentFormSchema.safeParse(baseValues({ paymentDate: iso })).success).toBe(true);
+    const result = paymentFormSchema.safeParse(baseValues({ paymentDate: iso }));
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0].message).toBe("Payment date can't be in the future.");
   });
 
   it('accepts a payment dated today', () => {

@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { todayLocalIso } from '@/domain/shared/localDate';
+
 import {
   decimalLimitMessage,
   MONEY_LIMIT,
@@ -55,7 +57,9 @@ export const paymentFormSchema = z.object({
   paymentDate: z
     .string()
     .trim()
-    .refine(isValidCalendarDate, { message: 'Enter a valid date (YYYY-MM-DD).' }),
+    .refine(isValidCalendarDate, { message: 'Enter a valid date (YYYY-MM-DD).', abort: true })
+    // A payment has already happened, so it can't be dated after today (M-14).
+    .refine((value) => value <= todayLocalIso(), { message: "Payment date can't be in the future." }),
   method: z.enum(['cash', 'bank_transfer', 'card', 'paypal', 'other']),
   reference: optionalTrimmed(),
   notes: optionalTrimmed(),

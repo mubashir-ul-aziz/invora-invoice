@@ -109,7 +109,7 @@ export function PaymentFormFields({ control, errors, minPaymentDate, onFullPay, 
               onBlur={onBlur}
               error={errors.paymentDate?.message}
               minimumDate={minPaymentDate ? parseIsoDateLocal(minPaymentDate) : null}
-              maximumDate={null}
+              // DateField's default maximum is today: a payment can't be dated in the future (M-14).
               testID="field-paymentDate"
             />
           )}
