@@ -32,6 +32,7 @@ export const BUSINESS_REPOSITORY_WRITES = [
   'saveInvoiceTypeSelection',
   'addCustomUnit',
   'reserveNextInvoiceNumber',
+  'releaseInvoiceNumber',
 ] as const satisfies readonly (keyof BusinessRepository)[];
 
 export const BUSINESS_CARD_REPOSITORY_WRITES = ['saveCard'] as const satisfies readonly (keyof BusinessCardRepository)[];

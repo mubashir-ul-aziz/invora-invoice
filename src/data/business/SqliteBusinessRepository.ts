@@ -1,4 +1,4 @@
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 
 import {
   formatNextInvoiceNumber,
@@ -413,6 +413,42 @@ export class SqliteBusinessRepository implements BusinessRepository {
         return candidate;
       }
     }
+  }
+
+  async releaseInvoiceNumber(invoiceNumber: string): Promise<boolean> {
+    await getDatabase();
+    const db = getDrizzle();
+    const [row] = await db
+      .select({ invoicePrefix: business.invoicePrefix, nextInvoiceNumber: business.nextInvoiceNumber })
+      .from(business)
+      .where(eq(business.id, BUSINESS_ID));
+    if (!row || row.nextInvoiceNumber <= 1) {
+      return false;
+    }
+    if (formatNextInvoiceNumber(row.invoicePrefix, row.nextInvoiceNumber - 1) !== invoiceNumber) {
+      return false;
+    }
+    const taken = await db
+      .select({ id: invoice.id })
+      .from(invoice)
+      .where(eq(invoice.invoiceNumber, invoiceNumber))
+      .limit(1);
+    if (taken.length > 0) {
+      return false;
+    }
+    // Conditional on the exact counter/prefix just read, so a reservation made in between is never undone.
+    const released = await db
+      .update(business)
+      .set({ nextInvoiceNumber: row.nextInvoiceNumber - 1, updatedAt: Date.now() })
+      .where(
+        and(
+          eq(business.id, BUSINESS_ID),
+          eq(business.nextInvoiceNumber, row.nextInvoiceNumber),
+          eq(business.invoicePrefix, row.invoicePrefix),
+        ),
+      )
+      .returning({ id: business.id });
+    return released.length > 0;
   }
 
   private async reserveOneInvoiceNumber(db: ReturnType<typeof getDrizzle>): Promise<string> {

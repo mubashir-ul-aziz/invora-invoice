@@ -15,6 +15,7 @@ function failingRepository(message: string): BusinessRepository {
     getCustomUnits: () => Promise.reject(new Error(message)),
     addCustomUnit: () => Promise.reject(new Error(message)),
     reserveNextInvoiceNumber: () => Promise.reject(new Error(message)),
+    releaseInvoiceNumber: () => Promise.reject(new Error(message)),
   };
 }
 

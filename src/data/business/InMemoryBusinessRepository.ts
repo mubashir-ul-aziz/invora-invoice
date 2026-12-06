@@ -243,4 +243,16 @@ export class InMemoryBusinessRepository implements BusinessRepository {
     };
     return invoiceNumber;
   }
+
+  async releaseInvoiceNumber(invoiceNumber: string): Promise<boolean> {
+    const row = this.row;
+    if (!row || row.nextInvoiceNumber <= 1) {
+      return false;
+    }
+    if (formatNextInvoiceNumber(row.invoicePrefix, row.nextInvoiceNumber - 1) !== invoiceNumber) {
+      return false;
+    }
+    this.row = { ...row, nextInvoiceNumber: row.nextInvoiceNumber - 1, updatedAt: new Date().toISOString() };
+    return true;
+  }
 }

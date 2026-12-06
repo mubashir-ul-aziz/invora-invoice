@@ -107,6 +107,16 @@ describe('InMemoryBusinessRepository', () => {
     expect(profile?.nextInvoiceNumber).toBe(6);
   });
 
+  it('releaseInvoiceNumber gives back only the latest reservation (M-01)', async () => {
+    const repo = new InMemoryBusinessRepository();
+    const first = await repo.reserveNextInvoiceNumber();
+    const second = await repo.reserveNextInvoiceNumber();
+
+    expect(await repo.releaseInvoiceNumber(first)).toBe(false);
+    expect(await repo.releaseInvoiceNumber(second)).toBe(true);
+    expect(await repo.reserveNextInvoiceNumber()).toBe(second);
+  });
+
   it('reserveNextInvoiceNumber formats and atomically increments the counter', async () => {
     const repo = new InMemoryBusinessRepository();
     const saved = await repo.saveProfile({

@@ -57,6 +57,29 @@ describe('invoiceStore save failures', () => {
     expect(await invoices.list()).toHaveLength(0);
   });
 
+  it('a failed insert gives its number back, so the retry is saved as INV-01 with no gap (M-01)', async () => {
+    const invoices = new InMemoryInvoiceRepository();
+    jest.spyOn(invoices, 'create').mockRejectedValueOnce(new Error('disk I/O error'));
+    const business = await businessWithProfile();
+    const store = createInvoiceStore(invoices, business, new ZeroPaymentTotalsRepository());
+
+    await expect(store.getState().create(makeInput())).rejects.toThrow('disk I/O error');
+    const retried = await store.getState().create(makeInput());
+
+    expect(retried.invoiceNumber).toBe('INV-01');
+    expect((await business.getProfile())?.nextInvoiceNumber).toBe(2);
+  });
+
+  it('a failure after reserving but before the insert also gives the number back (M-01)', async () => {
+    const invoices = new InMemoryInvoiceRepository();
+    const business = await businessWithProfile();
+    jest.spyOn(business, 'getInvoiceTypeSelection').mockRejectedValueOnce(new Error('read failed'));
+    const store = createInvoiceStore(invoices, business, new ZeroPaymentTotalsRepository());
+
+    await expect(store.getState().create(makeInput())).rejects.toThrow('read failed');
+    expect((await store.getState().create(makeInput())).invoiceNumber).toBe('INV-01');
+  });
+
   it('logs the entitlement step when the subscription check throws unexpectedly', async () => {
     const store = createInvoiceStore(new InMemoryInvoiceRepository(), await businessWithProfile(), new ZeroPaymentTotalsRepository(), {
       assertCanCreate: () => Promise.reject(new TypeError('secure store unavailable')),

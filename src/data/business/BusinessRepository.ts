@@ -64,4 +64,11 @@ export interface BusinessRepository {
    * preferable to a duplicate.
    */
   reserveNextInvoiceNumber(): Promise<string>;
+  /**
+   * Gives back a number `reserveNextInvoiceNumber()` handed out when the invoice it was for was never saved (M-01),
+   * so the next save reuses it instead of leaving a permanent gap. Only rolls the counter back while that number is
+   * still the latest reservation (nothing was reserved after it, and the prefix hasn't changed) and no invoice uses
+   * it; otherwise it does nothing — a gap is still better than a duplicate. Resolves whether the number was released.
+   */
+  releaseInvoiceNumber(invoiceNumber: string): Promise<boolean>;
 }

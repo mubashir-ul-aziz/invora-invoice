@@ -199,6 +199,8 @@ export function createInvoiceStore(
     create: (input) => {
       const run = async () => {
         let stage: InvoiceSaveStage = 'limits';
+        // Set once a number is reserved and cleared once the invoice is saved: a failure in between gives it back (M-01).
+        let unusedNumber: string | null = null;
         try {
           assertBusinessWritable();
           assertInvoiceWithinLimits(input.items, input.invoiceTypeId);
@@ -206,6 +208,7 @@ export function createInvoiceStore(
           await creationGate?.assertCanCreate();
           stage = 'reserve-number';
           const invoiceNumber = await businessRepository.reserveNextInvoiceNumber();
+          unusedNumber = invoiceNumber;
           stage = 'load-business';
           const [profile, typeSelection] = await Promise.all([
             businessRepository.getProfile(),
@@ -231,6 +234,7 @@ export function createInvoiceStore(
             logInvoiceSaveFailure('insert', error);
             created = committed;
           }
+          unusedNumber = null;
           try {
             await creationGate?.recordCreated();
           } catch {
@@ -241,6 +245,10 @@ export function createInvoiceStore(
         } catch (error) {
           if (!isExpectedSaveOutcome(error)) {
             logInvoiceSaveFailure(stage, error);
+          }
+          if (unusedNumber) {
+            // The invoice was never saved: release its number so the retry gets INV-01, not INV-02 (M-01).
+            await businessRepository.releaseInvoiceNumber(unusedNumber).catch(() => false);
           }
           throw error;
         }
