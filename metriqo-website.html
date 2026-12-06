@@ -578,7 +578,7 @@ details[open] summary .pm{background:var(--primary-surface)}
      1. Google Play link: set PLAY_STORE_URL in the <script> at the bottom of this file.
         Every "Get it on Google Play" button uses it.
      2. Support email: search this file for  support@yourdomain.com  and replace it.
-     3. Privacy & Legal link: search for  PRIVACY_URL  and replace the "#".
+     3. Privacy & Legal links to privacy-policy.html (keep both files in the same folder).
      ====================================================================== -->
 
 <!-- ===================== Header ===================== -->
@@ -835,12 +835,12 @@ details[open] summary .pm{background:var(--primary-surface)}
 
       <!-- Backup -->
       <article class="tile t-backup blue reveal">
-        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H7a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 11 4 4 0 0 1 17.5 19z"/></svg></span>
-        <h3>Back up to Google Drive</h3>
-        <p>Save a backup to your own Google Drive and restore it on a new phone.</p>
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6m-3 3 3 3 3-3"/></svg></span>
+        <h3>Back up and restore</h3>
+        <p>Export all your business data as a backup file and restore it later, for example on a new phone.</p>
         <div class="viz backup-viz" aria-hidden="true">
           <svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="23" fill="rgba(255,255,255,.12)"/><path d="M24 31V17m0 0-6 6m6-6 6 6" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <div><b>Backup complete</b>Your data, your Drive</div>
+          <div><b>Backup exported</b>Keep the file somewhere safe</div>
         </div>
       </article>
 
@@ -1146,7 +1146,7 @@ details[open] summary .pm{background:var(--primary-surface)}
         <span class="chip">Payment tracking</span>
         <span class="chip">Customer balances</span>
         <span class="chip">Digital business card</span>
-        <span class="chip">Google Drive backup</span>
+        <span class="chip">Backup &amp; restore</span>
         <span class="chip">App lock</span>
       </div>
     </div>
@@ -1169,7 +1169,7 @@ details[open] summary .pm{background:var(--primary-surface)}
       </details>
       <details>
         <summary>Where is my data stored?<span class="pm" aria-hidden="true"></span></summary>
-        <p class="faq-a">On your own phone. You can also save a backup to your own Google Drive and restore it later, for example on a new phone.</p>
+        <p class="faq-a">On your own phone. The developer does not receive or store your business data on a server. You can export a backup file and restore it later, for example on a new phone.</p>
       </details>
       <details>
         <summary>How do I send an invoice to my customer?<span class="pm" aria-hidden="true"></span></summary>
@@ -1240,7 +1240,7 @@ details[open] summary .pm{background:var(--primary-surface)}
         <h4>Help</h4>
         <ul>
           <li><a href="#faq">FAQ</a></li>
-          <li><a href="#" data-privacy>Privacy &amp; Legal</a></li><!-- PRIVACY_URL: replace "#" with your privacy page -->
+          <li><a href="privacy-policy.html">Privacy &amp; Legal</a></li>
         </ul>
       </div>
       <div class="foot-col wide">
