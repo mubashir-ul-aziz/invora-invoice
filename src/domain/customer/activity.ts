@@ -55,14 +55,22 @@ export function summarizeActivity(
 
   const totalBilled = round2(invoices.reduce((sum, entry) => sum + entry.amount, 0));
   const totalPaid = round2(payments.reduce((sum, entry) => sum + entry.amount, 0));
+  // Each invoice's own remaining balance (M-13) — the same figure the Dashboard adds up. An overpaid invoice
+  // counts as 0, never as a credit against another invoice.
+  const remaining = (entry: CustomerActivityEntry) =>
+    entry.amountPaid != null ? Math.max(0, entry.amount - entry.amountPaid) : entry.amount;
+  const perInvoice = invoices.every((entry) => entry.amountPaid != null);
   const overdueAmount = round2(
-    invoices.filter((entry) => entry.status === 'overdue').reduce((sum, entry) => sum + entry.amount, 0),
+    invoices.filter((entry) => entry.status === 'overdue').reduce((sum, entry) => sum + remaining(entry), 0),
   );
+  const outstanding = perInvoice
+    ? round2(invoices.reduce((sum, entry) => sum + remaining(entry), 0))
+    : Math.max(0, round2(totalBilled - totalPaid));
 
   return {
     totalBilled,
     totalPaid,
-    outstanding: Math.max(0, round2(totalBilled - totalPaid)),
+    outstanding,
     overdueAmount,
     invoiceCount: invoices.length,
     otherCurrencyCount,

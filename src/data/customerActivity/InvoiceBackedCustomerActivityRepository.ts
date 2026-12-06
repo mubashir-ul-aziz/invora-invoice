@@ -62,6 +62,7 @@ export class InvoiceBackedCustomerActivityRepository implements CustomerActivity
           date: invoice.issueDate,
           title: `Invoice ${invoice.invoiceNumber}`,
           amount: grandTotal,
+          amountPaid,
           status,
           excludedFromBalance: status === 'cancelled',
           currency: invoice.currency ?? null,

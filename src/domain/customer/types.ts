@@ -105,6 +105,12 @@ export interface CustomerActivityEntry {
    * saved before `Invoice.currency` existed, which display (and count) as the business currency.
    */
   currency?: string | null;
+  /**
+   * Invoice entries only: how much has been paid on this invoice. Lets the summary use each invoice's own remaining
+   * balance (M-13), so an overpayment on one invoice never cancels a balance on another and "overdue" counts only
+   * the unpaid part. Omitted by older/mock sources, which fall back to whole-invoice amounts.
+   */
+  amountPaid?: number;
 }
 
 /** Filter for the Customer History screen. */
