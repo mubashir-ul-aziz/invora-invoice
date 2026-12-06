@@ -74,7 +74,7 @@ export function CustomerDetailScreen({ navigation, route }: Props) {
 
   useEffect(() => {
     let cancelled = false;
-    (async () => {
+    const loadAll = async () => {
       try {
         const found = await getById(customerId);
         if (cancelled) {
@@ -99,12 +99,19 @@ export function CustomerDetailScreen({ navigation, route }: Props) {
           setStatus('error');
         }
       }
-    })();
+    };
+    loadAll();
+    // M-03: reload whenever the screen comes back into focus (e.g. after Edit Customer, Record Payment or an
+    // invoice change), so it never shows the old phone/email or balances after a save elsewhere.
+    const unsubscribe = navigation.addListener?.('focus', () => {
+      loadAll();
+    });
     return () => {
       cancelled = true;
+      unsubscribe?.();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [customerId, currency]);
+  }, [customerId, currency, navigation]);
 
   if (status === 'loading') {
     return (
