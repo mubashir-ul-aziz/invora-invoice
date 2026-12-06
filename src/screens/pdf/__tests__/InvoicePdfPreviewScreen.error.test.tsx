@@ -57,7 +57,6 @@ async function setUp(overrides: Partial<InvoiceInput> = {}) {
     currency: 'USD',
     taxId: null,
     invoicePrefix: 'INV-',
-    nextInvoiceNumber: 2,
   });
   const pdfService = new FakePdfService();
   mockPdfStore = createPdfStore({

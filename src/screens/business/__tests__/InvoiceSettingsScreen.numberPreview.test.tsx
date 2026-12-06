@@ -41,7 +41,9 @@ describe('InvoiceSettingsScreen next-number preview', () => {
 
   it('shows the saved sequence, zero-padded, without the business code', async () => {
     const repo = new InMemoryBusinessRepository();
-    const profile = await repo.saveProfile({ ...EMPTY_BUSINESS_PROFILE_INPUT, nextInvoiceNumber: 4 });
+    const profile = await repo.saveProfile({ ...EMPTY_BUSINESS_PROFILE_INPUT });
+    // Move the counter the only way it can move (M-02): by reserving numbers.
+    for (let i = 1; i < 4; i += 1) await repo.reserveNextInvoiceNumber();
     mockStore = createInvoiceSettingsStore(repo);
     await mockStore.getState().load();
     const view = await renderScreen();

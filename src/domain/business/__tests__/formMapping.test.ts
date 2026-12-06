@@ -13,7 +13,8 @@ describe('profileToFormDefaults / formValuesToProfileInput', () => {
     expect(defaults.businessName).toBe('');
     expect(defaults.currency).toBe('USD');
     expect(defaults.invoicePrefix).toBe('INV-');
-    expect(defaults.nextInvoiceNumber).toBe('1');
+    // The counter is repository-managed (M-02): it is never a form field.
+    expect(defaults).not.toHaveProperty('nextInvoiceNumber');
   });
 
   it('round-trips a saved profile through form defaults and back', () => {
@@ -34,7 +35,7 @@ describe('profileToFormDefaults / formValuesToProfileInput', () => {
     };
 
     const defaults = profileToFormDefaults(profile);
-    expect(defaults.nextInvoiceNumber).toBe('12');
+    expect(defaults).not.toHaveProperty('nextInvoiceNumber');
 
     const input = formValuesToProfileInput({
       businessName: defaults.businessName,
@@ -46,7 +47,6 @@ describe('profileToFormDefaults / formValuesToProfileInput', () => {
       currency: profile.currency,
       taxId: profile.taxId,
       invoicePrefix: profile.invoicePrefix,
-      nextInvoiceNumber: profile.nextInvoiceNumber,
     });
 
     expect(input).toEqual({
@@ -59,7 +59,6 @@ describe('profileToFormDefaults / formValuesToProfileInput', () => {
       currency: 'EUR',
       taxId: 'VAT123',
       invoicePrefix: 'ACM-',
-      nextInvoiceNumber: 12,
     });
   });
 });
@@ -93,7 +92,6 @@ describe('settingsToFormDefaults / formValuesToSettingsInput', () => {
   it('maps validated form output to the repository input shape', () => {
     const input = formValuesToSettingsInput({
       invoicePrefix: 'INV-',
-      nextInvoiceNumber: 5,
       currency: 'USD',
       defaultTaxRate: null,
       defaultPaymentTermsDays: null,
@@ -102,7 +100,6 @@ describe('settingsToFormDefaults / formValuesToSettingsInput', () => {
     });
     expect(input).toEqual({
       invoicePrefix: 'INV-',
-      nextInvoiceNumber: 5,
       currency: 'USD',
       defaultTaxRate: null,
       defaultPaymentTermsDays: null,
@@ -117,7 +114,6 @@ describe('settingsWithTemplate', () => {
     const input = settingsWithTemplate(null, 'modern');
     expect(input).toEqual({
       invoicePrefix: 'INV-',
-      nextInvoiceNumber: 1,
       currency: 'USD',
       defaultTaxRate: null,
       defaultPaymentTermsDays: null,
@@ -143,7 +139,6 @@ describe('settingsWithTemplate', () => {
 
     expect(input).toEqual({
       invoicePrefix: 'ACM-',
-      nextInvoiceNumber: 42,
       currency: 'EUR',
       defaultTaxRate: 7.5,
       defaultPaymentTermsDays: 30,

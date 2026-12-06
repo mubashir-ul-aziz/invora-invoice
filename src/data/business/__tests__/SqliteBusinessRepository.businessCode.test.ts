@@ -61,7 +61,8 @@ describe('SqliteBusinessRepository business code stability (real SQLite)', () =>
     expect((await repo.getProfile())?.businessCode).toBe(legacy);
     await repo.saveProfile(VALID_BUSINESS_PROFILE_INPUT);
     await repo.addCustomUnit('weight', 'stone');
-    expect(await repo.reserveNextInvoiceNumber()).toBe('INV-01');
+    // The seeded counter (3) survives the profile save: only reservations move it (M-02).
+    expect(await repo.reserveNextInvoiceNumber()).toBe('INV-03');
     expect(storedCode()).toBe(legacy);
   });
 

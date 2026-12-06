@@ -70,8 +70,9 @@ describe('BusinessScreen', () => {
       businessName: 'Acme Co',
       currency: 'EUR',
       invoicePrefix: 'ACM-',
-      nextInvoiceNumber: 7,
     });
+    // Move the counter the only way it can move (M-02): by reserving numbers.
+    for (let i = 1; i < 7; i += 1) await repo.reserveNextInvoiceNumber();
     mockStore = createBusinessProfileStore(repo);
     const view = await renderScreen();
 

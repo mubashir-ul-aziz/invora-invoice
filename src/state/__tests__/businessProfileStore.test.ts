@@ -37,7 +37,6 @@ describe('businessProfileStore', () => {
       ...EMPTY_BUSINESS_PROFILE_INPUT,
       businessName: 'Acme Co',
       invoicePrefix: 'ACM-',
-      nextInvoiceNumber: 10,
     });
 
     expect(store.getState().status).toBe('ready');

@@ -55,7 +55,9 @@ describe('InvoiceReviewScreen save over the money limit (BUG-06)', () => {
   it('saves nothing, keeps the draft and invoice number, and explains the limit instead of "Please try again"', async () => {
     const toastSpy = jest.spyOn(toast, 'error');
     const businessRepo = new InMemoryBusinessRepository();
-    await businessRepo.saveProfile({ ...VALID_BUSINESS_PROFILE_INPUT, nextInvoiceNumber: 3 });
+    await businessRepo.saveProfile({ ...VALID_BUSINESS_PROFILE_INPUT });
+    // Move the counter the only way it can move (M-02): by reserving numbers.
+    for (let i = 1; i < 3; i += 1) await businessRepo.reserveNextInvoiceNumber();
     mockBusinessProfileStore = createBusinessProfileStore(businessRepo);
     const invoiceRepo = new InMemoryInvoiceRepository();
     mockInvoiceStore = createInvoiceStore(invoiceRepo, businessRepo, new ZeroPaymentTotalsRepository());

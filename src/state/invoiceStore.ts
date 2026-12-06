@@ -28,7 +28,9 @@ import { InvoiceCancelledError } from '@/domain/invoice/errors';
 import { logInvoiceSaveFailure, type InvoiceSaveStage } from '@/domain/invoice/saveDiagnostics';
 import { InvoiceLimitError } from '@/domain/subscription/invoiceAccess';
 
+import { useBusinessProfileStore } from './businessProfileStore';
 import { assertBusinessWritable, isReadOnlyModeError } from './businessWriteGuard';
+import { useInvoiceSettingsStore } from './invoiceSettingsStore';
 
 /** Refusals the save screen explains to the user itself (limit reached, too large, cancelled), not failures to log. */
 function isExpectedSaveOutcome(error: unknown): boolean {
@@ -144,6 +146,8 @@ export function createInvoiceStore(
   businessRepository: BusinessRepository = getBusinessRepository(),
   paymentTotalsRepository: PaymentTotalsRepository = getPaymentTotalsRepository(),
   creationGate: InvoiceCreationGate | null = null,
+  /** Called after every successful create — the app refreshes the stores that preview the next invoice number (M-02). */
+  onCreated: (() => void) | null = null,
 ) {
   // Serializes create(): the limit check, the insert and the usage counter
   // bump must not interleave, or two quick taps could both pass the check.
@@ -241,6 +245,11 @@ export function createInvoiceStore(
             // The invoice is saved; a failed counter bump must never fail the save.
           }
           await get().load();
+          try {
+            onCreated?.();
+          } catch {
+            // A stale "next invoice" preview must never fail a save.
+          }
           return created;
         } catch (error) {
           if (!isExpectedSaveOutcome(error)) {
@@ -295,7 +304,21 @@ export function createInvoiceStore(
  * real subscription gate (resolved lazily so importing this module never
  * touches RevenueCat or SQLite).
  */
-export const useInvoiceStore = createInvoiceStore(undefined, undefined, undefined, {
-  assertCanCreate: () => getEntitlementService().assertCanCreate(),
-  recordCreated: () => getEntitlementService().recordCreated(),
-});
+export const useInvoiceStore = createInvoiceStore(
+  undefined,
+  undefined,
+  undefined,
+  {
+    assertCanCreate: () => getEntitlementService().assertCanCreate(),
+    recordCreated: () => getEntitlementService().recordCreated(),
+  },
+  // M-02: the Business profile and Invoice Settings forms preview the next number from these stores; reload any
+  // that's been loaded so the preview (and nothing else) reflects the number just used.
+  () => {
+    for (const store of [useInvoiceSettingsStore, useBusinessProfileStore]) {
+      if (store.getState().status === 'ready') {
+        void store.getState().load();
+      }
+    }
+  },
+);

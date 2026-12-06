@@ -50,8 +50,12 @@ export interface BusinessProfile {
   updatedAt: string;
 }
 
-/** Fields the Edit Business screen collects; id/businessCode/updatedAt are repository-managed. */
-export type BusinessProfileInput = Omit<BusinessProfile, 'id' | 'updatedAt' | 'businessCode'>;
+/**
+ * Fields the Edit Business screen collects; id/businessCode/updatedAt are repository-managed. `nextInvoiceNumber`
+ * is too (M-02): only `BusinessRepository.reserveNextInvoiceNumber()` ever writes it, so a form seeded from a stale
+ * store can never move the counter backwards and re-issue a deleted invoice's number.
+ */
+export type BusinessProfileInput = Omit<BusinessProfile, 'id' | 'updatedAt' | 'businessCode' | 'nextInvoiceNumber'>;
 
 export const EMPTY_BUSINESS_PROFILE_INPUT: BusinessProfileInput = {
   businessName: '',
@@ -63,7 +67,6 @@ export const EMPTY_BUSINESS_PROFILE_INPUT: BusinessProfileInput = {
   currency: 'USD',
   taxId: null,
   invoicePrefix: 'INV-',
-  nextInvoiceNumber: 1,
 };
 
 export interface InvoiceSettings {
@@ -81,11 +84,11 @@ export interface InvoiceSettings {
   updatedAt: string;
 }
 
-export type InvoiceSettingsInput = Omit<InvoiceSettings, 'updatedAt' | 'businessCode'>;
+/** `nextInvoiceNumber` is repository-managed — see `BusinessProfileInput` (M-02). */
+export type InvoiceSettingsInput = Omit<InvoiceSettings, 'updatedAt' | 'businessCode' | 'nextInvoiceNumber'>;
 
 export const EMPTY_INVOICE_SETTINGS_INPUT: InvoiceSettingsInput = {
   invoicePrefix: 'INV-',
-  nextInvoiceNumber: 1,
   currency: 'USD',
   defaultTaxRate: null,
   defaultPaymentTermsDays: null,

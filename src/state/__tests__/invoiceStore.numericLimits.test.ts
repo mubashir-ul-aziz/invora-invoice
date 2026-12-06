@@ -22,7 +22,9 @@ function makeInput(prices: number[]): InvoiceInput {
 
 async function setup() {
   const business = new InMemoryBusinessRepository();
-  await business.saveProfile({ ...EMPTY_BUSINESS_PROFILE_INPUT, nextInvoiceNumber: 7 });
+  await business.saveProfile({ ...EMPTY_BUSINESS_PROFILE_INPUT });
+  // Move the counter the only way it can move (M-02): by reserving numbers.
+  for (let i = 1; i < 7; i += 1) await business.reserveNextInvoiceNumber();
   const invoices = new InMemoryInvoiceRepository();
   const store = createInvoiceStore(invoices, business, new ZeroPaymentTotalsRepository());
   return { business, invoices, store };

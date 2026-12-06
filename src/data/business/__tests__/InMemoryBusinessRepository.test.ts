@@ -19,13 +19,13 @@ describe('InMemoryBusinessRepository', () => {
       address: '1 Main St',
       taxId: 'VAT123',
       invoicePrefix: 'ACM-',
-      nextInvoiceNumber: 42,
     });
 
     expect(saved.id).toBeTruthy();
     expect(saved.businessName).toBe('Acme Co');
     expect(saved.invoicePrefix).toBe('ACM-');
-    expect(saved.nextInvoiceNumber).toBe(42);
+    // Repository-managed (M-02): a new business starts at 1.
+    expect(saved.nextInvoiceNumber).toBe(1);
     // A unique 6-digit business id is generated automatically — never typed
     // by the caller (there's no such field on `BusinessProfileInput`).
     expect(saved.businessCode).toMatch(/^\d{6}$/);
@@ -86,25 +86,27 @@ describe('InMemoryBusinessRepository', () => {
       ...EMPTY_BUSINESS_PROFILE_INPUT,
       businessName: 'Acme Co',
       invoicePrefix: 'ACM-',
-      nextInvoiceNumber: 5,
       currency: 'EUR',
     });
 
+    await repo.reserveNextInvoiceNumber();
+    await repo.reserveNextInvoiceNumber();
+
     const settings = await repo.getInvoiceSettings();
     expect(settings?.invoicePrefix).toBe('ACM-');
-    expect(settings?.nextInvoiceNumber).toBe(5);
+    expect(settings?.nextInvoiceNumber).toBe(3);
     expect(settings?.currency).toBe('EUR');
 
     const updatedSettings = await repo.saveInvoiceSettings({
       ...EMPTY_INVOICE_SETTINGS_INPUT,
       invoicePrefix: 'ACM-',
-      nextInvoiceNumber: 6,
       currency: 'EUR',
     });
-    expect(updatedSettings.nextInvoiceNumber).toBe(6);
+    // Saving settings never moves the counter (M-02).
+    expect(updatedSettings.nextInvoiceNumber).toBe(3);
 
     const profile = await repo.getProfile();
-    expect(profile?.nextInvoiceNumber).toBe(6);
+    expect(profile?.nextInvoiceNumber).toBe(3);
   });
 
   it('releaseInvoiceNumber gives back only the latest reservation (M-01)', async () => {
@@ -122,17 +124,16 @@ describe('InMemoryBusinessRepository', () => {
     const saved = await repo.saveProfile({
       ...EMPTY_BUSINESS_PROFILE_INPUT,
       invoicePrefix: 'ACM-',
-      nextInvoiceNumber: 5,
     });
 
     const first = await repo.reserveNextInvoiceNumber();
-    expect(first).toBe('ACM-05');
+    expect(first).toBe('ACM-01');
 
     const second = await repo.reserveNextInvoiceNumber();
-    expect(second).toBe('ACM-06');
+    expect(second).toBe('ACM-02');
 
     const profile = await repo.getProfile();
-    expect(profile?.nextInvoiceNumber).toBe(7);
+    expect(profile?.nextInvoiceNumber).toBe(3);
     // The business code is fixed at creation and never changes across saves.
     expect(profile?.businessCode).toBe(saved.businessCode);
   });

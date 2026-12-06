@@ -53,8 +53,9 @@ describe('invoiceStore', () => {
     await business.saveProfile({
       ...EMPTY_BUSINESS_PROFILE_INPUT,
       invoicePrefix: 'ACM-',
-      nextInvoiceNumber: 5,
     });
+    // Move the counter the only way it can move (M-02): by reserving numbers.
+    for (let i = 1; i < 5; i += 1) await business.reserveNextInvoiceNumber();
     const store = createInvoiceStore(new InMemoryInvoiceRepository(), business, new ZeroPaymentTotalsRepository());
 
     const created = await store.getState().create(makeInput());

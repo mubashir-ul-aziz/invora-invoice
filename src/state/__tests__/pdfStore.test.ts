@@ -72,7 +72,6 @@ async function seedBusinessRepository(): Promise<InMemoryBusinessRepository> {
     currency: 'USD',
     taxId: 'TAX-1',
     invoicePrefix: 'INV-',
-    nextInvoiceNumber: 2,
   });
   return repo;
 }

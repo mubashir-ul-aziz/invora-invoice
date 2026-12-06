@@ -43,7 +43,6 @@ describe('InvoiceTemplatesScreen', () => {
     const repo = new InMemoryBusinessRepository();
     await repo.saveInvoiceSettings({
       invoicePrefix: 'ACM-',
-      nextInvoiceNumber: 9,
       currency: 'EUR',
       defaultTaxRate: 5,
       defaultPaymentTermsDays: 15,

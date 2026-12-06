@@ -21,7 +21,7 @@ const input: InvoiceInput = {
 
 async function setup(gate: InvoiceCreationGate | null) {
   const business = new InMemoryBusinessRepository();
-  await business.saveProfile({ ...EMPTY_BUSINESS_PROFILE_INPUT, invoicePrefix: 'ACM-', nextInvoiceNumber: 1 });
+  await business.saveProfile({ ...EMPTY_BUSINESS_PROFILE_INPUT, invoicePrefix: 'ACM-' });
   const invoices = new InMemoryInvoiceRepository();
   const store = createInvoiceStore(invoices, business, new ZeroPaymentTotalsRepository(), gate);
   return { business, invoices, store };

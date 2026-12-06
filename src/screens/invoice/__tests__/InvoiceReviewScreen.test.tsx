@@ -68,8 +68,9 @@ describe('InvoiceReviewScreen', () => {
     await businessRepo.saveProfile({
       ...EMPTY_BUSINESS_PROFILE_INPUT,
       invoicePrefix: 'ACM-',
-      nextInvoiceNumber: 3,
     });
+    // Move the counter the only way it can move (M-02): by reserving numbers.
+    for (let i = 1; i < 3; i += 1) await businessRepo.reserveNextInvoiceNumber();
     mockBusinessProfileStore = createBusinessProfileStore(businessRepo);
 
     useInvoiceDraftStore.getState().startCreate({ invoiceTypeId: 'general' });

@@ -119,6 +119,8 @@ export class InMemoryBusinessRepository implements BusinessRepository {
       customFieldKeys: this.row?.customFieldKeys ?? [],
       customUnits: this.row?.customUnits ?? { ...EMPTY_CUSTOM_UNITS },
       ...input,
+      // Only reserveNextInvoiceNumber() moves the counter (M-02).
+      nextInvoiceNumber: this.row?.nextInvoiceNumber ?? 1,
       updatedAt: now,
     };
     return toProfile(this.row);
@@ -143,6 +145,8 @@ export class InMemoryBusinessRepository implements BusinessRepository {
       customFieldKeys: this.row?.customFieldKeys ?? [],
       customUnits: this.row?.customUnits ?? { ...EMPTY_CUSTOM_UNITS },
       ...input,
+      // Only reserveNextInvoiceNumber() moves the counter (M-02).
+      nextInvoiceNumber: this.row?.nextInvoiceNumber ?? 1,
       updatedAt: now,
     };
     return toSettings(this.row);

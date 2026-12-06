@@ -3,7 +3,7 @@ import type { z } from 'zod';
 import { businessCardFormSchema } from '@/domain/businessCard/validation';
 import { EMPTY_BUSINESS_CARD_INPUT, socialLinkValue, type BusinessCard, type BusinessCardInput } from '@/domain/businessCard/types';
 
-import { invoicePrefixField, nextInvoiceNumberField } from './validation';
+import { invoicePrefixField } from './validation';
 import { EMPTY_BUSINESS_PROFILE_INPUT, type BusinessProfile, type BusinessProfileInput } from './types';
 
 /**
@@ -17,7 +17,6 @@ import { EMPTY_BUSINESS_PROFILE_INPUT, type BusinessProfile, type BusinessProfil
  */
 export const businessFormSchema = businessCardFormSchema.extend({
   invoicePrefix: invoicePrefixField,
-  nextInvoiceNumber: nextInvoiceNumberField,
 });
 
 export type BusinessFormValues = z.input<typeof businessFormSchema>;
@@ -38,7 +37,6 @@ export function businessToFormDefaults(profile: BusinessProfile | null, card: Bu
     currency: profileInput.currency || cardInput.currency || 'USD',
     taxId: profileInput.taxId ?? cardInput.taxId ?? '',
     invoicePrefix: profileInput.invoicePrefix || 'INV-',
-    nextInvoiceNumber: String(profileInput.nextInvoiceNumber ?? 1),
     whatsapp: card ? socialLinkValue(card, 'whatsapp') ?? '' : '',
     facebook: card ? socialLinkValue(card, 'facebook') ?? '' : '',
     instagram: card ? socialLinkValue(card, 'instagram') ?? '' : '',
@@ -58,7 +56,6 @@ export function businessFormToProfileInput(values: BusinessFormOutput): Business
     currency: values.currency,
     taxId: values.taxId,
     invoicePrefix: values.invoicePrefix,
-    nextInvoiceNumber: values.nextInvoiceNumber,
   };
 }
 

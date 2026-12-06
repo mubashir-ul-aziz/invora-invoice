@@ -19,7 +19,7 @@ describe('businessProfileFormSchema', () => {
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.data.currency).toBe('USD');
-      expect(result.data.nextInvoiceNumber).toBe(1);
+      expect(result.data).not.toHaveProperty('nextInvoiceNumber');
     }
   });
 
@@ -33,14 +33,12 @@ describe('businessProfileFormSchema', () => {
     expect(result.success).toBe(false);
   });
 
-  it('rejects a non-integer next invoice number', () => {
-    const result = businessProfileFormSchema.safeParse({ ...base, nextInvoiceNumber: '1.5' });
-    expect(result.success).toBe(false);
-  });
-
-  it('rejects a next invoice number below 1', () => {
-    const result = businessProfileFormSchema.safeParse({ ...base, nextInvoiceNumber: '0' });
-    expect(result.success).toBe(false);
+  it('never takes the next invoice number from the form (M-02: repository-managed)', () => {
+    const result = businessProfileFormSchema.safeParse({ ...base, nextInvoiceNumber: '3' });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data).not.toHaveProperty('nextInvoiceNumber');
+    }
   });
 
   it('defaults an empty invoice prefix to "INV-"', () => {

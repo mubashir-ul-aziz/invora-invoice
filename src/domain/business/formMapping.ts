@@ -21,7 +21,6 @@ export function profileToFormDefaults(profile: BusinessProfile | null) {
     currency: input.currency || 'USD',
     taxId: input.taxId ?? '',
     invoicePrefix: input.invoicePrefix || 'INV-',
-    nextInvoiceNumber: String(input.nextInvoiceNumber ?? 1),
   };
 }
 
@@ -37,7 +36,6 @@ export function formValuesToProfileInput(values: BusinessProfileFormOutput): Bus
     currency: values.currency,
     taxId: values.taxId,
     invoicePrefix: values.invoicePrefix,
-    nextInvoiceNumber: values.nextInvoiceNumber,
   };
 }
 
@@ -46,7 +44,6 @@ export function settingsToFormDefaults(settings: InvoiceSettings | null) {
   const input = settings ?? EMPTY_INVOICE_SETTINGS_INPUT;
   return {
     invoicePrefix: input.invoicePrefix || 'INV-',
-    nextInvoiceNumber: String(input.nextInvoiceNumber ?? 1),
     currency: input.currency || 'USD',
     defaultTaxRate: input.defaultTaxRate != null ? String(input.defaultTaxRate) : '',
     defaultPaymentTermsDays: input.defaultPaymentTermsDays,
@@ -61,7 +58,6 @@ export function formValuesToSettingsInput(
 ): InvoiceSettingsInput {
   return {
     invoicePrefix: values.invoicePrefix,
-    nextInvoiceNumber: values.nextInvoiceNumber,
     currency: values.currency,
     defaultTaxRate: values.defaultTaxRate,
     defaultPaymentTermsDays: values.defaultPaymentTermsDays,
@@ -85,7 +81,6 @@ export function settingsWithTemplate(
   const base = settings ?? EMPTY_INVOICE_SETTINGS_INPUT;
   return {
     invoicePrefix: base.invoicePrefix,
-    nextInvoiceNumber: base.nextInvoiceNumber,
     currency: base.currency,
     defaultTaxRate: base.defaultTaxRate,
     defaultPaymentTermsDays: base.defaultPaymentTermsDays,

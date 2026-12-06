@@ -64,7 +64,6 @@ export const businessProfileFormSchema = z.object({
   currency: currencyField,
   taxId: optionalTrimmed(),
   invoicePrefix: invoicePrefixField,
-  nextInvoiceNumber: nextInvoiceNumberField,
 });
 
 export type BusinessProfileFormValues = z.input<typeof businessProfileFormSchema>;
@@ -72,7 +71,6 @@ export type BusinessProfileFormOutput = z.output<typeof businessProfileFormSchem
 
 export const invoiceSettingsFormSchema = z.object({
   invoicePrefix: invoicePrefixField,
-  nextInvoiceNumber: nextInvoiceNumberField,
   currency: currencyField,
   defaultTaxRate: z
     .string()

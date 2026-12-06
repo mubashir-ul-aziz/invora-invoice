@@ -15,6 +15,7 @@ export const VALID_BUSINESS_PROFILE_INPUT: BusinessProfileInput = {
 export const VALID_BUSINESS_PROFILE: BusinessProfile = {
   ...VALID_BUSINESS_PROFILE_INPUT,
   id: 'biz_test',
+  nextInvoiceNumber: 1,
   businessCode: '123456',
   updatedAt: '2026-01-01T00:00:00.000Z',
 };
