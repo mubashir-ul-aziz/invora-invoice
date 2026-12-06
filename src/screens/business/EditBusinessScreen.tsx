@@ -46,17 +46,27 @@ type Props = NativeStackScreenProps<RootStackParamList, 'EditBusiness' | 'EditBu
 export function EditBusinessScreen({ navigation, route }: Props) {
   const { colors } = useTheme();
   const styles = useStyles();
-  // Neither store is loaded here — same convention the two screens this
-  // form replaces followed: `BusinessScreen` and `DigitalCardScreen` (the
-  // only two entry points into this screen) each load *both* stores on
-  // mount, so by the time a user reaches this form both are already
-  // populated. Loading them again from here as well would race their
-  // promises against this screen's own mount/unmount in tests (and, in the
-  // app, needlessly re-fetch data the hub screen the user just came from
-  // already has).
+  // H-01: this form saves *both* slices of the business row, so it must never
+  // start from an unloaded store — saving from `card = null` wrote a blank
+  // owner name and emptied the social links. It is opened directly from
+  // Settings → Business profile, Business Settings and the "add your
+  // business details first" redirect, none of which load the card store, so
+  // any store that hasn't been loaded yet (or failed to) is loaded here, and
+  // Save stays disabled until both are ready. A store that's already loaded
+  // (e.g. by the Business hub the user came from) isn't re-fetched.
   const profileStore = useBusinessProfileStore();
   const cardStore = useBusinessCardStore();
   const bothLoaded = profileStore.status === 'ready' && cardStore.status === 'ready';
+
+  useEffect(() => {
+    if (profileStore.status === 'idle' || profileStore.status === 'error') {
+      profileStore.load();
+    }
+    if (cardStore.status === 'idle' || cardStore.status === 'error') {
+      cardStore.load();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const {
     control,
@@ -80,6 +90,10 @@ export function EditBusinessScreen({ navigation, route }: Props) {
   const isSaving = isSubmitting || profileStore.status === 'saving' || cardStore.status === 'saving';
 
   const onSubmit = handleSubmit(async (values) => {
+    if (!bothLoaded) {
+      // Never save over data that hasn't been read yet (H-01).
+      return;
+    }
     try {
       // Sequential, not Promise.all: both writes target the same row, and
       // the first save is what creates it when this is a brand-new
@@ -103,10 +117,10 @@ export function EditBusinessScreen({ navigation, route }: Props) {
       footer={
         <BottomActionBar
           primary={{
-            label: isSaving ? 'Saving…' : 'Save Changes',
+            label: isSaving ? 'Saving…' : bothLoaded ? 'Save Changes' : 'Loading…',
             icon: 'check',
             onPress: onSubmit,
-            disabled: isSaving,
+            disabled: isSaving || !bothLoaded,
             testID: 'save-business',
           }}
         />
