@@ -24,7 +24,7 @@ import { toBusinessSnapshot } from '@/domain/invoice/partySnapshot';
 import type { InvoiceTypeId } from '@/domain/invoiceType/invoiceTypeRegistry';
 import { resolveCustomFieldKeys } from '@/domain/invoiceType/types';
 import { INVOICE_TOTAL_LIMIT_MESSAGE, isMoneyWithinLimit, NumericLimitError } from '@/domain/shared/numericLimits';
-import { InvoiceCancelledError } from '@/domain/invoice/errors';
+import { InvoiceCancelledError, InvoiceHasPaymentsError } from '@/domain/invoice/errors';
 import { logInvoiceSaveFailure, type InvoiceSaveStage } from '@/domain/invoice/saveDiagnostics';
 import { InvoiceLimitError } from '@/domain/subscription/invoiceAccess';
 
@@ -293,6 +293,10 @@ export function createInvoiceStore(
 
     remove: async (id) => {
       assertBusinessWritable();
+      // Deleting would cascade-delete its payments (M-10): refuse, and let the user cancel it instead.
+      if ((await paymentTotalsRepository.getTotalPaid(id)) > 0) {
+        throw new InvoiceHasPaymentsError();
+      }
       await invoiceRepository.delete(id);
       await get().load();
     },

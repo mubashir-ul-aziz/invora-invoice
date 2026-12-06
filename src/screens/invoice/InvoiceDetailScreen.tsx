@@ -13,6 +13,7 @@ import { PaymentSummaryCard } from '@/components/payment/PaymentSummaryCard';
 import { OverflowMenu } from '@/components/shared/OverflowMenu';
 import type { Customer } from '@/domain/customer/types';
 import { formatCurrency, getCurrencySymbol } from '@/domain/business/currency';
+import { InvoiceHasPaymentsError } from '@/domain/invoice/errors';
 import type { Invoice } from '@/domain/invoice/types';
 import { describeLineMeasurement } from '@/domain/invoiceType/calculators';
 import { getInvoiceTypeDefinition } from '@/domain/invoiceType/invoiceTypeRegistry';
@@ -181,6 +182,22 @@ export function InvoiceDetailScreen({ navigation, route }: Props) {
     if (!detail || !guardBusinessWrite()) {
       return;
     }
+    // Deleting would also delete its recorded payments (M-10), so it's refused — Cancel keeps both.
+    const paymentCount = payments.length;
+    if (paymentCount > 0 || (paymentSummary?.amountPaid ?? 0) > 0) {
+      const canCancel = detail.status !== 'cancelled';
+      Alert.alert(
+        "Can't delete invoice",
+        `Invoice ${detail.invoice.invoiceNumber} has ${paymentCount === 1 ? '1 recorded payment' : `${paymentCount} recorded payments`}. Deleting it would also delete ${paymentCount === 1 ? 'that payment' : 'those payments'}.${canCancel ? ' Cancel the invoice instead to keep it and its payments in your records.' : ''}`,
+        canCancel
+          ? [
+              { text: 'Keep invoice', style: 'cancel' },
+              { text: 'Cancel invoice', style: 'destructive', onPress: handleCancelInvoice },
+            ]
+          : [{ text: 'OK', style: 'cancel' }],
+      );
+      return;
+    }
     Alert.alert(
       'Delete invoice',
       `Delete invoice "${detail.invoice.invoiceNumber}"? This cannot be undone.`,
@@ -194,8 +211,14 @@ export function InvoiceDetailScreen({ navigation, route }: Props) {
               await remove(detail.invoice.id);
               toast.success(`Invoice ${detail.invoice.invoiceNumber} deleted`);
               navigation.goBack();
-            } catch {
-              toast.error({ title: "Couldn't delete", message: 'This invoice could not be deleted. Please try again.' });
+            } catch (error) {
+              toast.error({
+                title: "Couldn't delete",
+                message:
+                  error instanceof InvoiceHasPaymentsError
+                    ? error.message
+                    : 'This invoice could not be deleted. Please try again.',
+              });
             }
           },
         },
