@@ -1,0 +1,1388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Metriqo: Professional invoices from your phone</title>
+<meta name="description" content="Metriqo is a simple invoicing app for small businesses. Create professional PDF invoices, track payments and share your digital business card. It works offline.">
+<meta name="theme-color" content="#0E1B3D">
+<meta property="og:title" content="Metriqo: Professional invoices from your phone">
+<meta property="og:description" content="Create invoices, track who has paid and share your business card, with or without internet.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230E1B3D'/%3E%3Ctext x='32' y='44' font-family='Arial,Helvetica,sans-serif' font-weight='700' font-size='36' fill='%23fff' text-anchor='middle'%3Em%3C/text%3E%3Ccircle cx='48' cy='16' r='5' fill='%233B82F6'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* ===================== Tokens (from the app's "Kinetic Ledger" theme) ===================== */
+:root{
+  --bg:#F5F6FA; --surface:#FFFFFF; --surface-alt:#F8FAFC;
+  --navy:#0E1B3D; --navy-2:#14244F;
+  --primary:#2563EB; --primary-dark:#1D4ED8; --primary-bright:#3B82F6; --primary-surface:#EFF4FF;
+  --text:#171923; --muted:#5B6270; --faint:#94A0B8;
+  --border:#E2E5EC; --border-strong:#C7CEDC;
+  --success:#1E7B41; --success-bg:#E3F3E8;
+  --warning:#8A6D1D; --warning-bg:#FFF3D6;
+  --danger:#C0362C; --danger-bg:#FBE4E2;
+  --radius:20px; --radius-sm:12px;
+  --shadow:0 1px 2px rgba(14,27,61,.06), 0 8px 24px rgba(14,27,61,.06);
+  --shadow-lg:0 30px 60px -20px rgba(14,27,61,.35), 0 12px 24px -12px rgba(14,27,61,.25);
+  --font:"Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, "SF Mono", Consolas, "Roboto Mono", monospace;
+  --pad:clamp(16px, 4vw, 64px);
+  --section:clamp(64px, 9vw, 128px);
+}
+
+/* ===================== Base ===================== */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;overflow-x:hidden}
+@supports (overflow:clip){html{overflow-x:clip}}
+body{margin:0;font-family:var(--font);color:var(--text);background:var(--bg);line-height:1.6;font-size:clamp(15px,.95rem + .15vw,17px);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+@supports (overflow:clip){body{overflow-x:clip}}
+img,svg{display:block;max-width:100%}
+a{color:inherit}
+h1,h2,h3,h4{margin:0;line-height:1.12;letter-spacing:-.025em;color:var(--text)}
+p{margin:0}
+ul{margin:0;padding:0;list-style:none}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--primary-bright);outline-offset:3px;border-radius:6px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.skip{position:absolute;left:12px;top:-60px;z-index:100;background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;text-decoration:none}
+.skip:focus{top:12px}
+
+.wrap{width:100%;max-width:1600px;margin-inline:auto;padding-inline:var(--pad)}
+section{padding-block:var(--section);position:relative}
+.mono{font-family:var(--mono)}
+
+/* Section label, styled like a ledger line number */
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-family:var(--mono);font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--primary)}
+.eyebrow .ln{display:inline-grid;place-items:center;min-width:34px;height:24px;padding:0 6px;border-radius:6px;background:var(--primary-surface);border:1px solid #D6E2FF}
+.on-dark .eyebrow{color:#93B4FF}
+.on-dark .eyebrow .ln{background:rgba(59,130,246,.15);border-color:rgba(147,180,255,.25)}
+
+.h2{font-size:clamp(1.9rem,1.2rem + 2.6vw,3.4rem);font-weight:800;margin-top:14px;max-width:18ch}
+.lead{font-size:clamp(1rem,.95rem + .35vw,1.2rem);color:var(--muted);margin-top:16px;max-width:60ch}
+.on-dark .h2,.on-dark h3{color:#fff}
+.on-dark .lead{color:#B8C3DD}
+.section-head{display:grid;grid-template-columns:repeat(12,1fr);gap:24px;align-items:end;margin-bottom:clamp(32px,5vw,64px)}
+.section-head > :first-child{grid-column:1 / span 7}
+.section-head > :last-child:not(:first-child){grid-column:8 / span 5}
+@media (max-width:899px){.section-head > :first-child,.section-head > :last-child:not(:first-child){grid-column:1 / -1}}
+
+/* Ruled ledger paper background */
+.ruled{background-image:repeating-linear-gradient(to bottom,transparent 0 35px,rgba(37,99,235,.075) 35px 36px)}
+
+/* Wordmark (redraws the app logo: white/navy text, blue dot on the i) */
+.logo{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font-weight:800;font-size:1.45rem;letter-spacing:-.04em;color:var(--navy)}
+.logo-word{position:relative;line-height:1}
+.logo-word .i{position:relative;display:inline-block}
+.logo-word .i::after{content:"";position:absolute;left:50%;top:-.02em;width:.2em;height:.2em;border-radius:50%;background:var(--primary-bright);transform:translateX(-50%)}
+.logo-word::after{content:"";position:absolute;left:50%;bottom:-.32em;width:34%;height:.09em;min-height:2px;border-radius:2px;background:var(--primary-bright);transform:translateX(-50%)}
+.logo-tile{width:36px;height:36px;border-radius:10px;background:var(--navy);display:grid;place-items:center;color:#fff;font-size:1.15rem;position:relative}
+.logo-tile::after{content:"";position:absolute;right:7px;top:6px;width:6px;height:6px;border-radius:50%;background:var(--primary-bright)}
+.logo.light{color:#fff}
+
+/* ===================== Buttons ===================== */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 22px;border-radius:999px;font-weight:600;text-decoration:none;border:1px solid transparent;transition:background .2s,transform .2s,box-shadow .2s,border-color .2s;white-space:nowrap}
+.btn-primary{background:var(--primary);color:#fff;box-shadow:0 8px 20px -8px rgba(37,99,235,.7)}
+.btn-primary:hover{background:var(--primary-dark);transform:translateY(-1px)}
+.btn-ghost{background:transparent;border-color:var(--border-strong);color:var(--text)}
+.btn-ghost:hover{border-color:var(--text)}
+.btn-sm{min-height:44px;padding:8px 18px;font-size:.92rem}
+
+/* Google Play badge */
+.play{display:inline-flex;align-items:center;gap:12px;min-height:58px;padding:9px 22px 9px 16px;background:#000;color:#fff;border-radius:14px;text-decoration:none;border:1px solid #A6A6A6;transition:transform .2s,box-shadow .2s;box-shadow:0 10px 24px -12px rgba(0,0,0,.6)}
+.play:hover{transform:translateY(-2px);box-shadow:0 16px 30px -14px rgba(0,0,0,.7)}
+.play svg{width:28px;height:30px;flex:none}
+.play span{display:flex;flex-direction:column;line-height:1.1;text-align:left}
+.play small{font-size:.66rem;letter-spacing:.06em;text-transform:uppercase;opacity:.9}
+.play strong{font-size:1.35rem;font-weight:600;letter-spacing:-.01em}
+.play.on-light-dark{border-color:rgba(255,255,255,.35)}
+
+/* ===================== Header ===================== */
+.header{position:sticky;top:0;z-index:50;background:rgba(245,246,250,.82);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid transparent;transition:border-color .2s,background .2s}
+.header.scrolled{border-bottom-color:var(--border);background:rgba(245,246,250,.94)}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:20px;height:72px}
+.nav-links{display:flex;align-items:center;gap:6px}
+.nav-links a{text-decoration:none;font-weight:500;color:var(--muted);padding:10px 14px;border-radius:999px;transition:color .2s,background .2s}
+.nav-links a:hover{color:var(--text);background:rgba(14,27,61,.05)}
+.nav-cta{display:flex;align-items:center;gap:10px}
+.menu-btn{display:none;width:48px;height:48px;border-radius:12px;border:1px solid var(--border);background:var(--surface);align-items:center;justify-content:center}
+.menu-btn span,.menu-btn span::before,.menu-btn span::after{display:block;width:20px;height:2px;background:var(--text);border-radius:2px;position:relative;transition:transform .25s,background .25s}
+.menu-btn span::before,.menu-btn span::after{content:"";position:absolute;left:0}
+.menu-btn span::before{top:-6px}.menu-btn span::after{top:6px}
+.menu-btn[aria-expanded="true"] span{background:transparent}
+.menu-btn[aria-expanded="true"] span::before{transform:translateY(6px) rotate(45deg)}
+.menu-btn[aria-expanded="true"] span::after{transform:translateY(-6px) rotate(-45deg)}
+.mobile-panel{display:none}
+@media (max-width:899px){
+  .nav-links{display:none}
+  .nav-cta .btn{display:none}
+  .menu-btn{display:inline-flex}
+  .mobile-panel{display:block;position:absolute;left:0;right:0;top:100%;background:var(--surface);border-bottom:1px solid var(--border);box-shadow:0 20px 30px -20px rgba(14,27,61,.25);padding:8px var(--pad) 20px;transform-origin:top;transform:scaleY(.96);opacity:0;visibility:hidden;transition:opacity .2s,transform .2s,visibility .2s}
+  .mobile-panel.open{opacity:1;visibility:visible;transform:none}
+  .mobile-panel a:not(.btn){display:flex;align-items:center;min-height:52px;text-decoration:none;font-weight:600;font-size:1.05rem;border-bottom:1px solid var(--border)}
+  .mobile-panel .btn{width:100%;margin-top:16px}
+}
+
+/* ===================== Hero ===================== */
+.hero{padding-top:clamp(36px,6vw,88px);padding-bottom:clamp(56px,8vw,112px);overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(60% 60% at 85% 30%,rgba(59,130,246,.16),transparent 70%),radial-gradient(40% 50% at 5% 90%,rgba(37,99,235,.08),transparent 70%)}
+.hero-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(24px,3vw,48px);align-items:center;position:relative}
+.hero-copy{grid-column:1 / span 7;position:relative}
+.hero-visual{grid-column:8 / span 5;position:relative}
+.ledger-margin{position:absolute;left:calc(var(--pad) * -.5);top:0;bottom:0;width:2px;background:linear-gradient(to bottom,transparent,rgba(192,54,44,.28) 15%,rgba(192,54,44,.28) 85%,transparent)}
+.badge-row{display:inline-flex;align-items:center;gap:10px;padding:6px 14px 6px 6px;border-radius:999px;background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow);font-size:.88rem;font-weight:500;color:var(--muted)}
+.badge-row b{background:var(--success-bg);color:var(--success);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px}
+.hero h1{isolation:isolate;font-size:clamp(2.35rem,1.3rem + 4.2vw,5rem);font-weight:800;letter-spacing:-.04em;margin-top:22px;line-height:1.02}
+.hero h1 .hl{position:relative;white-space:nowrap;color:var(--primary)}
+.hero h1 .hl::after{content:"";position:absolute;left:0;right:0;bottom:.04em;height:.14em;background:var(--primary-bright);opacity:.22;border-radius:4px;z-index:-1}
+.hero h1 .soft{display:block;color:var(--muted);font-weight:700;font-size:.58em;letter-spacing:-.03em;margin-top:.35em;line-height:1.15}
+.hero .lead{margin-top:24px;max-width:54ch}
+.hero-actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px 18px;margin-top:34px}
+.hero-note{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:26px;color:var(--muted);font-size:.92rem}
+.hero-note span{display:inline-flex;align-items:center;gap:8px}
+.hero-note svg{width:18px;height:18px;color:var(--success);flex:none}
+
+/* Phone + receipt composition */
+/* The phone is drawn at one fixed size and scaled with --ps, so its screen never gets squashed. */
+.stage{--ps:1;position:relative;margin-inline:auto;width:min(100%,480px);height:calc(600px * var(--ps) + 60px)}
+.phone{position:absolute;left:50%;top:50%;width:290px;height:600px;transform:translate(-60%,-52%) rotate(-5deg) scale(var(--ps));background:#0B1328;border-radius:44px;padding:10px;box-shadow:var(--shadow-lg),inset 0 0 0 2px #24304F;z-index:2}
+.phone-notch{position:absolute;left:50%;top:18px;width:84px;height:22px;border-radius:999px;background:#0B1328;transform:translateX(-50%);z-index:3}
+.screen{width:100%;height:100%;border-radius:35px;background:var(--bg);overflow:hidden;padding:46px 14px 14px;display:flex;flex-direction:column;gap:10px;font-size:11px;line-height:1.35}
+.sc-head{display:flex;justify-content:space-between;align-items:flex-start}
+.sc-head small{display:block;color:var(--muted);font-weight:500}
+.sc-head strong{font-size:18px;letter-spacing:-.02em;font-family:var(--mono)}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-weight:700;font-size:10px;letter-spacing:.02em}
+.pill-paid{background:var(--success-bg);color:var(--success)}
+.pill-due{background:var(--warning-bg);color:var(--warning)}
+.pill-over{background:var(--danger-bg);color:var(--danger)}
+.card-sc{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:10px}
+.sc-cust{display:flex;gap:9px;align-items:center}
+.av{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;font-weight:700;font-size:11px;background:#DCE9FF;color:#003EA8;flex:none}
+.av.g{background:#DBFCEC;color:#006243}.av.s{background:#DAE2FD;color:#3F465C}.av.w{background:var(--warning-bg);color:var(--warning)}
+.sc-cust small,.sc-line small{display:block;color:var(--muted)}
+.sc-line{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px dashed var(--border)}
+.sc-line:last-child{border-bottom:0}
+.sc-line span{font-family:var(--mono);font-weight:700;white-space:nowrap}
+.sc-sum div{display:flex;justify-content:space-between;padding:2px 0;color:var(--muted)}
+.sc-sum span{font-family:var(--mono)}
+.sc-sum .tot{color:var(--text);font-weight:800;font-size:14px;border-top:1px solid var(--border);margin-top:4px;padding-top:6px}
+.bar{height:7px;border-radius:999px;background:#E6EAF2;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:inherit;background:var(--success)}
+.sc-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto}
+.sc-btn{display:grid;place-items:center;height:34px;border-radius:999px;font-weight:700;background:var(--primary);color:#fff}
+.sc-btn.ghost{background:var(--surface);color:var(--text);border:1px solid var(--border)}
+
+.receipt-wrap{position:absolute;right:0;bottom:0;width:clamp(170px,14vw,210px);transform:rotate(6deg);z-index:3;filter:drop-shadow(0 18px 24px rgba(14,27,61,.22))}
+.receipt{background:#fff;padding:16px 16px 26px;border-radius:12px 12px 0 0;font-size:11.5px;
+  -webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50% / 16px 100%;
+          mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50% / 16px 100%}
+.receipt .r-top{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-weight:600}
+.receipt .amt{font-family:var(--mono);font-size:22px;font-weight:700;margin:8px 0 2px;letter-spacing:-.02em}
+.receipt .r-row{display:flex;justify-content:space-between;padding:5px 0;border-top:1px dashed var(--border);color:var(--muted)}
+.receipt .r-row b{color:var(--text);font-weight:600}
+.stamp{display:inline-block;margin-top:10px;border:2px solid var(--success);color:var(--success);font-weight:800;letter-spacing:.14em;font-size:12px;padding:2px 10px;border-radius:6px;transform:rotate(-8deg)}
+
+.tag{position:absolute;z-index:4;display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:999px;background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow);font-size:.82rem;font-weight:600;white-space:nowrap;animation:float 6s ease-in-out infinite}
+.tag i{width:8px;height:8px;border-radius:50%;background:var(--success);box-shadow:0 0 0 4px var(--success-bg)}
+.tag.t1{left:0;top:9%}
+.tag.t2{right:2%;top:22%;animation-delay:-2s}
+.tag.t2 i{background:var(--primary);box-shadow:0 0 0 4px var(--primary-surface)}
+.tag.t3{left:4%;bottom:13%;animation-delay:-4s;font-family:var(--mono)}
+.tag.t3 i{background:var(--warning);box-shadow:0 0 0 4px var(--warning-bg)}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+
+@media (max-width:1399px){ .stage{--ps:.9} }
+@media (max-width:1199px){
+  .stage{--ps:.8}
+  .tag.t2{right:-2%}
+}
+@media (max-width:899px){
+  .hero-copy,.hero-visual{grid-column:1 / -1}
+  .ledger-margin{display:none}
+  .stage{--ps:.85;margin-top:8px}
+  .tag.t2{right:0}
+}
+@media (max-width:420px){
+  .stage{--ps:.74}
+  .tag.t1{top:2%}
+  .receipt-wrap{width:150px;right:-2px;bottom:0}
+  .receipt{padding:12px 12px 22px;font-size:10.5px}
+  .receipt .amt{font-size:18px}
+  .tag{font-size:.74rem;padding:7px 11px}
+  .tag.t2{right:0;top:16%}
+  .tag.t3{display:none}
+  .play strong{font-size:1.2rem}
+}
+
+/* ===================== Trust strip (ledger row) ===================== */
+.strip{padding-block:0;background:var(--surface);border-block:1px solid var(--border)}
+.strip-row{display:grid;grid-template-columns:repeat(4,1fr)}
+.strip-item{padding:clamp(22px,3vw,34px) clamp(14px,2vw,28px);border-left:1px solid var(--border);display:flex;flex-direction:column;gap:6px}
+.strip-item:first-child{border-left:0;padding-left:0}
+.strip-item b{font-family:var(--mono);font-size:clamp(1.35rem,1rem + 1.2vw,2rem);letter-spacing:-.03em;color:var(--navy)}
+.strip-item span{color:var(--muted);font-size:.95rem}
+@media (max-width:899px){
+  .strip-row{grid-template-columns:1fr 1fr}
+  .strip-item:nth-child(3){border-left:0;padding-left:0}
+  .strip-item:nth-child(n+3){border-top:1px solid var(--border)}
+  .strip-item:nth-child(2),.strip-item:nth-child(4){padding-right:0}
+}
+
+/* ===================== Steps ===================== */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(16px,2vw,28px);position:relative;counter-reset:step}
+.steps::before{content:"";position:absolute;left:8%;right:8%;top:28px;border-top:2px dashed var(--border-strong);z-index:0}
+.step{position:relative;z-index:1;display:flex;flex-direction:column}
+.step-num{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;background:var(--navy);color:#fff;font-family:var(--mono);font-weight:700;font-size:1.15rem;box-shadow:0 0 0 8px var(--bg)}
+.step h3{font-size:clamp(1.2rem,1rem + .6vw,1.5rem);margin-top:22px}
+.step p{color:var(--muted);margin-top:8px}
+.step-demo{margin-top:22px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);flex:1;display:flex;flex-direction:column;gap:10px;font-size:.88rem}
+.demo-row{display:flex;align-items:center;gap:12px;padding:10px;border-radius:12px;border:1px solid var(--border);background:var(--surface-alt)}
+.demo-row.sel{border-color:var(--primary);background:var(--primary-surface)}
+.demo-row .grow{flex:1;min-width:0}
+.demo-row small{display:block;color:var(--muted)}
+.demo-row .mono{font-weight:700;white-space:nowrap}
+.check{width:22px;height:22px;border-radius:50%;background:var(--primary);display:grid;place-items:center;flex:none}
+.check svg{width:12px;height:12px;color:#fff}
+.unit{font-family:var(--mono);font-size:.72rem;font-weight:700;padding:3px 8px;border-radius:6px;background:var(--primary-surface);color:var(--primary-dark)}
+.share-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.share-grid span{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 6px;border-radius:14px;border:1px solid var(--border);background:var(--surface-alt);font-weight:600;font-size:.8rem;text-align:center}
+.share-grid svg{width:26px;height:26px}
+@media (max-width:899px){
+  .steps{grid-template-columns:1fr;gap:36px}
+  .steps::before{left:27px;right:auto;top:28px;bottom:28px;border-top:0;border-left:2px dashed var(--border-strong)}
+  .step{padding-left:76px}
+  .step-num{position:absolute;left:0;top:0}
+  .step h3{margin-top:12px}
+}
+@media (max-width:420px){
+  .step{padding-left:0}
+  .steps::before{display:none}
+  .step-num{position:static}
+}
+
+/* ===================== Bento features ===================== */
+.features{background:var(--surface);border-block:1px solid var(--border)}
+.bento{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(12px,1.4vw,20px)}
+.tile{position:relative;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:clamp(20px,2.2vw,30px);display:flex;flex-direction:column;gap:10px;overflow:hidden;min-width:0}
+.tile h3{font-size:clamp(1.1rem,1rem + .45vw,1.4rem)}
+.tile p{color:var(--muted);font-size:.95rem}
+.tile .ico{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--surface);border:1px solid var(--border);color:var(--primary)}
+.tile .ico svg{width:22px;height:22px}
+.tile .viz{margin-top:auto;padding-top:14px}
+.tile.dark{background:var(--navy);border-color:var(--navy);color:#fff}
+.tile.dark h3{color:#fff}.tile.dark p{color:#B8C3DD}
+.tile.dark .ico{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.12);color:#93B4FF}
+.tile.blue{background:linear-gradient(150deg,var(--primary),var(--primary-dark));border-color:var(--primary-dark);color:#fff}
+.tile.blue h3{color:#fff}.tile.blue p{color:#DCE6FF}
+.tile.blue .ico{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.2);color:#fff}
+
+.t-pdf{grid-column:span 5;grid-row:span 2}
+.t-pay{grid-column:span 4}
+.t-lock{grid-column:span 3}
+.t-cust{grid-column:span 4}
+.t-backup{grid-column:span 3}
+.t-dash{grid-column:span 7}
+.t-tools{grid-column:span 5}
+
+/* PDF mock with A4/Letter switch */
+.seg{display:inline-flex;padding:4px;border-radius:999px;background:var(--surface);border:1px solid var(--border);gap:4px}
+.seg button{border:0;background:transparent;min-height:36px;padding:6px 16px;border-radius:999px;font-weight:600;font-size:.85rem;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--navy);color:#fff}
+.paper-stage{display:grid;place-items:center;padding:22px 0 4px;min-height:330px}
+.paper{width:min(240px,78%);aspect-ratio:210/297;background:#fff;border-radius:6px;box-shadow:0 1px 0 var(--border),0 24px 40px -18px rgba(14,27,61,.35);padding:8% 9%;display:flex;flex-direction:column;gap:6%;transition:aspect-ratio .35s ease;font-size:clamp(7px,.62vw,9px);position:relative}
+.paper.letter{aspect-ratio:216/279}
+.paper .p-head{display:flex;justify-content:space-between;align-items:flex-start}
+.paper .p-logo{font-weight:800;font-size:1.5em;color:var(--navy);letter-spacing:-.03em}
+.paper .p-inv{text-align:right;font-family:var(--mono);font-weight:700;color:var(--primary)}
+.paper .p-lines{display:flex;flex-direction:column;gap:5px}
+.paper .ln{height:5px;border-radius:3px;background:#E8ECF3}
+.paper .p-table{border-top:1.5px solid var(--navy);padding-top:6px;display:flex;flex-direction:column;gap:7px}
+.paper .p-row{display:grid;grid-template-columns:3fr 1fr 1fr;gap:6px}
+.paper .p-total{margin-top:auto;display:flex;justify-content:space-between;align-items:center;background:var(--primary-surface);border-radius:4px;padding:5px 7px;font-weight:800;font-family:var(--mono);color:var(--navy)}
+.paper .p-size{position:absolute;right:-6px;top:-10px;font-family:var(--mono);font-size:10px;font-weight:700;background:var(--navy);color:#fff;padding:3px 8px;border-radius:999px}
+
+/* Payment progress */
+.pay-amt{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.pay-amt b{font-family:var(--mono);font-size:1.5rem;letter-spacing:-.03em}
+.pay-amt span{color:var(--muted);font-size:.88rem}
+.tile .bar{height:10px;margin-top:10px;background:#E1E6EF}
+.tile .bar i{width:52%;background:linear-gradient(90deg,var(--success),#2FA35C)}
+.pay-list{margin-top:14px;display:flex;flex-direction:column;gap:8px;font-size:.86rem}
+.pay-list li{display:flex;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--border)}
+.pay-list li span:last-child{font-family:var(--mono);font-weight:700;color:var(--success)}
+
+/* Lock */
+.lock-viz{display:flex;align-items:center;gap:14px;padding:14px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}
+.lock-viz svg{width:34px;height:34px;color:#93B4FF;flex:none}
+.lock-viz small{display:block;color:#B8C3DD}
+
+/* Customers */
+.cust-list{display:flex;flex-direction:column;gap:8px;font-size:.88rem}
+.cust-list li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--surface);border:1px solid var(--border)}
+.cust-list .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.cust-list .mono{font-weight:700;font-size:.82rem;white-space:nowrap}
+
+/* Backup */
+.backup-viz{display:flex;align-items:center;gap:12px;font-size:.86rem;color:#DCE6FF}
+.backup-viz svg{width:46px;height:46px;flex:none}
+.backup-viz b{display:block;color:#fff}
+
+/* Dashboard chart */
+.dash-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:end}
+.chart{display:flex;align-items:flex-end;gap:clamp(6px,1vw,12px);height:150px;padding:0 4px;border-bottom:1px solid var(--border-strong);background:repeating-linear-gradient(to top,transparent 0 36px,rgba(14,27,61,.06) 36px 37px)}
+.chart div{flex:1;border-radius:8px 8px 3px 3px;background:linear-gradient(to top,var(--primary-dark),var(--primary-bright));transform-origin:bottom;transition:transform .9s cubic-bezier(.2,.8,.2,1)}
+.chart div:last-child{background:linear-gradient(to top,#0E1B3D,#2B3F78)}
+.chart-labels{display:flex;gap:clamp(6px,1vw,12px);padding:6px 4px 0;font-family:var(--mono);font-size:.7rem;color:var(--faint)}
+.chart-labels span{flex:1;text-align:center}
+.js .reveal:not(.in) .chart div{transform:scaleY(.05)}
+.kpis{display:flex;flex-direction:column;gap:10px}
+.kpi{padding:12px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--border)}
+.kpi small{display:block;color:var(--muted);font-size:.78rem;font-weight:600}
+.kpi b{font-family:var(--mono);font-size:1.15rem;letter-spacing:-.02em}
+.kpi .row{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+
+/* Tools chips */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:var(--surface);border:1px solid var(--border);font-weight:600;font-size:.88rem}
+.chip svg{width:16px;height:16px;color:var(--primary)}
+
+@media (max-width:1199px){
+  .bento{grid-template-columns:repeat(6,1fr)}
+  .t-pdf{grid-column:span 6;grid-row:auto}
+  .t-pdf .pdf-inner{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:center}
+  .t-pay,.t-cust{grid-column:span 3}
+  .t-lock,.t-backup{grid-column:span 3}
+  .t-dash,.t-tools{grid-column:span 6}
+}
+@media (max-width:699px){
+  .bento{grid-template-columns:1fr}
+  .t-pdf,.t-pay,.t-cust,.t-lock,.t-backup,.t-dash,.t-tools{grid-column:auto}
+  .t-pdf .pdf-inner{display:block}
+  .paper{font-size:8px}
+  .dash-grid{grid-template-columns:1fr}
+  .kpis{flex-direction:row;flex-wrap:wrap}
+  .kpi{flex:1 1 140px}
+}
+
+/* ===================== Pricing methods ===================== */
+.methods-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(20px,3vw,48px);align-items:center}
+.methods-copy{grid-column:1 / span 5}
+.calc{grid-column:7 / span 6;background:var(--surface);border:1px solid var(--border);border-radius:24px;padding:clamp(18px,2.4vw,32px);box-shadow:var(--shadow-lg);position:relative}
+.calc-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.calc-head strong{font-size:1.05rem}
+.tabs{display:inline-flex;padding:4px;border-radius:999px;background:var(--bg);border:1px solid var(--border)}
+.tabs span{padding:6px 14px;border-radius:999px;font-size:.8rem;font-weight:600;color:var(--muted)}
+.tabs span.on{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+.calc-fields{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:end;margin-top:20px}
+.field small{display:block;font-size:.76rem;font-weight:600;color:var(--muted);margin-bottom:6px}
+.field div{display:flex;justify-content:space-between;align-items:center;min-height:50px;padding:0 14px;border-radius:12px;border:1.5px solid var(--border);font-family:var(--mono);font-weight:700;font-size:1.05rem;background:var(--surface-alt)}
+.field div em{font-style:normal;font-size:.78rem;color:var(--muted)}
+.field.focus div{border-color:var(--primary);box-shadow:0 0 0 4px var(--primary-surface)}
+.times{font-family:var(--mono);font-weight:700;color:var(--faint);padding-bottom:14px}
+.calc-out{margin-top:16px;padding:16px;border-radius:16px;background:var(--navy);color:#fff;display:grid;gap:8px}
+.calc-out .r{display:flex;justify-content:space-between;gap:12px;font-family:var(--mono);font-size:.92rem;color:#B8C3DD;flex-wrap:wrap}
+.calc-out .r b{color:#fff}
+.calc-out .r.big{font-size:clamp(1.1rem,.9rem + .8vw,1.5rem);color:#fff;border-top:1px dashed rgba(255,255,255,.2);padding-top:10px}
+.calc-tip{margin-top:14px;font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+.calc-tip svg{width:18px;height:18px;color:var(--primary);flex:none}
+@media (max-width:899px){
+  .methods-copy,.calc{grid-column:1 / -1}
+}
+@media (max-width:480px){
+  .calc-fields{grid-template-columns:1fr;gap:10px}
+  .times{display:none}
+}
+
+.marquee{margin-top:clamp(40px,6vw,72px);display:grid;gap:12px;-webkit-mask:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.track{display:flex;gap:12px;width:max-content;animation:scroll 46s linear infinite}
+.track.rev{animation-direction:reverse;animation-duration:52s}
+.marquee:hover .track{animation-play-state:paused}
+@keyframes scroll{to{transform:translateX(calc(-50% - 6px))}}
+.half{display:flex;gap:12px}
+.m-chip.ex{padding:12px 20px;background:var(--surface-alt);box-shadow:none;border-style:dashed}
+.m-chip{display:inline-flex;align-items:center;gap:12px;padding:12px 20px 12px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--border);white-space:nowrap;box-shadow:var(--shadow)}
+.m-chip i{font-style:normal;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--primary-surface);color:var(--primary-dark);font-family:var(--mono);font-weight:700;font-size:.8rem}
+.m-chip b{font-weight:700}
+.m-chip span{color:var(--muted);font-size:.9rem}
+
+/* ===================== Business card ===================== */
+.card-sec{background:var(--navy);color:#fff;overflow:hidden}
+.card-sec::before{content:"";position:absolute;inset:0;background:radial-gradient(50% 60% at 80% 50%,rgba(59,130,246,.28),transparent 70%),repeating-linear-gradient(to bottom,transparent 0 35px,rgba(255,255,255,.035) 35px 36px);pointer-events:none}
+.card-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(24px,4vw,64px);align-items:center;position:relative}
+.card-copy{grid-column:1 / span 6}
+.card-visual{grid-column:7 / span 6;display:grid;place-items:center;padding:20px 0}
+.ticks{margin-top:28px;display:grid;gap:14px}
+.ticks li{display:flex;gap:14px;align-items:flex-start;color:#DCE6FF}
+.ticks li b{color:#fff;display:block}
+.ticks .tk{width:30px;height:30px;border-radius:10px;background:rgba(59,130,246,.2);display:grid;place-items:center;flex:none;color:#93B4FF}
+.ticks .tk svg{width:16px;height:16px}
+.bcard{width:min(100%,500px);aspect-ratio:1.75;border-radius:22px;background:linear-gradient(135deg,#fff 0%,#F3F6FD 100%);color:var(--text);padding:clamp(18px,3vw,30px);display:grid;grid-template-columns:1fr auto;gap:16px;box-shadow:0 40px 80px -30px rgba(0,0,0,.6);transform:rotate(-3deg);position:relative}
+.bcard::after{content:"";position:absolute;left:0;top:0;bottom:0;width:8px;border-radius:22px 0 0 22px;background:linear-gradient(to bottom,var(--primary-bright),var(--primary-dark))}
+.bcard .who{display:flex;flex-direction:column;min-width:0}
+.bcard .who b{font-size:clamp(1.05rem,.9rem + .8vw,1.5rem);letter-spacing:-.02em}
+.bcard .who span{color:var(--primary);font-weight:600;font-size:.88rem}
+.bcard .who ul{margin-top:auto;display:grid;gap:4px;font-size:clamp(.7rem,.65rem + .3vw,.86rem);color:var(--muted)}
+.bcard .who li{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bcard .qr{align-self:center;width:clamp(86px,11vw,140px);display:flex;flex-direction:column;align-items:center;gap:6px}
+.bcard .qr svg{width:100%;height:auto;border-radius:8px;background:#fff;padding:6px;border:1px solid var(--border)}
+.bcard .qr small{font-size:.66rem;color:var(--muted);font-weight:600;text-align:center}
+.bcard-back{position:absolute;left:0;top:0;width:min(100%,500px);aspect-ratio:1.75;border-radius:22px;background:#1E3268;transform:rotate(5deg) translate(18px,14px);z-index:-1;display:grid;place-items:center}
+.card-stack{position:relative;width:min(100%,500px);z-index:0}
+.share-pills{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:44px}
+.share-pills span{padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);font-size:.85rem;font-weight:600;color:#DCE6FF}
+@media (max-width:899px){
+  .card-copy,.card-visual{grid-column:1 / -1}
+  .card-visual{padding-top:0}
+}
+@media (max-width:420px){
+  .bcard{aspect-ratio:auto;grid-template-columns:1fr auto;transform:rotate(-2deg)}
+  .bcard-back{aspect-ratio:auto;height:100%}
+  .bcard .who ul{margin-top:12px}
+}
+
+/* ===================== Audience ===================== */
+.aud{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(12px,1.4vw,20px)}
+.aud-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:clamp(20px,2vw,28px);display:flex;flex-direction:column;gap:10px;transition:transform .25s,box-shadow .25s,border-color .25s}
+.aud-card:hover{transform:translateY(-4px);box-shadow:var(--shadow-lg);border-color:var(--border-strong)}
+.aud-card .ico{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:var(--primary-surface);color:var(--primary)}
+.aud-card .ico svg{width:24px;height:24px}
+.aud-card h3{font-size:1.2rem;margin-top:6px}
+.aud-card p{color:var(--muted);font-size:.95rem}
+.aud-card .eg{margin-top:auto;padding-top:12px;border-top:1px dashed var(--border);font-family:var(--mono);font-size:.8rem;color:var(--navy);font-weight:700}
+.regions{margin-top:clamp(20px,3vw,32px);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:18px clamp(18px,2vw,28px);border-radius:var(--radius);background:var(--surface);border:1px dashed var(--border-strong)}
+.regions p{font-weight:600}
+.regions .chips .chip{font-family:var(--mono)}
+@media (max-width:1199px){.aud{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:599px){.aud{grid-template-columns:1fr}}
+
+/* ===================== Pricing ===================== */
+.pricing{background:var(--surface);border-block:1px solid var(--border)}
+.bill-toggle{display:inline-flex;padding:5px;border-radius:999px;background:var(--bg);border:1px solid var(--border);gap:4px}
+.bill-toggle button{border:0;background:transparent;min-height:44px;padding:8px 20px;border-radius:999px;font-weight:600;color:var(--muted);display:inline-flex;align-items:center;gap:8px}
+.bill-toggle button[aria-pressed="true"]{background:var(--navy);color:#fff}
+.bill-toggle .save{font-size:.72rem;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--success-bg);color:var(--success)}
+.plans{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;margin-top:clamp(28px,4vw,48px)}
+.plan{flex:0 0 calc((100% - 64px) / 5);background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:26px 22px;display:flex;flex-direction:column;position:relative}
+.plan .pname{font-weight:800;font-size:1.2rem}
+.plan .ptag{color:var(--muted);font-size:.9rem}
+.plan .price{margin-top:20px;display:flex;align-items:baseline;gap:4px}
+.plan .price b{font-family:var(--mono);font-size:clamp(2.1rem,1.6rem + 1.2vw,2.8rem);letter-spacing:-.04em;line-height:1}
+.plan .price span{color:var(--muted);font-weight:500}
+.plan .billed{min-height:1.5em;font-size:.82rem;color:var(--muted);margin-top:6px}
+.plan .limit{margin-top:18px;padding:12px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--border);font-weight:600;font-size:.88rem;display:flex;flex-direction:column;gap:2px;color:var(--muted)}
+.plan .limit .mono{font-size:1.5rem;line-height:1.2;color:var(--primary)}
+.plan ul{margin:16px 0 24px;display:grid;gap:10px;font-size:.92rem;color:var(--muted)}
+.plan li{display:flex;gap:10px;align-items:flex-start}
+.plan li svg{width:18px;height:18px;color:var(--success);flex:none;margin-top:2px}
+.plan .btn{margin-top:auto;width:100%}
+.plan.pop{background:var(--navy);border-color:var(--navy);color:#fff;box-shadow:var(--shadow-lg);transform:translateY(-10px)}
+.plan.pop .ptag,.plan.pop .price span,.plan.pop .billed,.plan.pop ul{color:#B8C3DD}
+.plan.pop .limit{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.12)}
+.plan.pop .limit .mono{color:#93B4FF}
+.plan.pop .limit{color:#DCE6FF}
+.plan .limit .inf{font-family:var(--font);font-size:1.9rem;line-height:1.1}
+.plan.pop .btn-ghost{border-color:rgba(255,255,255,.3);color:#fff}
+.plan.pop li svg{color:#5EE08F}
+.pop-badge{position:absolute;top:-13px;left:22px;font-family:var(--mono);font-size:.7rem;font-weight:700;letter-spacing:.08em;padding:5px 12px;border-radius:999px;background:var(--primary-bright);color:#fff}
+.includes{margin-top:clamp(28px,4vw,48px);padding:clamp(18px,2vw,28px);border-radius:var(--radius);background:var(--bg);border:1px dashed var(--border-strong);display:grid;grid-template-columns:auto 1fr;gap:16px 28px;align-items:center}
+.includes p{font-weight:700}
+.price-note{margin-top:16px;font-size:.85rem;color:var(--muted);text-align:center}
+@media (max-width:1199px){
+  .plan{flex-basis:calc((100% - 32px) / 3)}
+  .plan.pop{transform:none}
+}
+@media (max-width:699px){
+  .plan{flex-basis:100%;max-width:480px}
+  .includes{grid-template-columns:1fr}
+}
+
+/* ===================== FAQ ===================== */
+.faq-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(24px,4vw,64px);align-items:start}
+.faq-head{grid-column:1 / span 4;position:sticky;top:110px}
+.faq-list{grid-column:5 / span 8;display:grid;gap:12px}
+details{background:var(--surface);border:1px solid var(--border);border-radius:16px;transition:border-color .2s,box-shadow .2s}
+details[open]{border-color:var(--border-strong);box-shadow:var(--shadow)}
+summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 20px;min-height:60px;font-weight:700;font-size:clamp(1rem,.95rem + .2vw,1.1rem)}
+summary::-webkit-details-marker{display:none}
+summary .pm{width:32px;height:32px;border-radius:10px;background:var(--bg);display:grid;place-items:center;flex:none;position:relative}
+summary .pm::before,summary .pm::after{content:"";position:absolute;width:12px;height:2px;border-radius:2px;background:var(--text);transition:transform .25s}
+summary .pm::after{transform:rotate(90deg)}
+details[open] summary .pm::after{transform:rotate(0)}
+details[open] summary .pm{background:var(--primary-surface)}
+.faq-a{padding:0 20px 20px;color:var(--muted);max-width:70ch}
+@media (max-width:899px){
+  .faq-head,.faq-list{grid-column:1 / -1}
+  .faq-head{position:static}
+}
+
+/* ===================== CTA ===================== */
+.cta{padding-block:clamp(40px,6vw,80px)}
+.cta-box{position:relative;overflow:hidden;border-radius:clamp(24px,3vw,40px);background:var(--navy);color:#fff;padding:clamp(32px,6vw,88px) clamp(22px,5vw,80px);display:grid;grid-template-columns:repeat(12,1fr);gap:24px;align-items:center}
+.cta-box::before{content:"";position:absolute;inset:0;background:radial-gradient(60% 90% at 100% 0%,rgba(59,130,246,.45),transparent 60%),repeating-linear-gradient(to bottom,transparent 0 35px,rgba(255,255,255,.04) 35px 36px);pointer-events:none}
+.cta-copy{grid-column:1 / span 8;position:relative}
+.cta-copy h2{color:#fff;font-size:clamp(2rem,1.3rem + 3vw,4rem);font-weight:800;letter-spacing:-.04em;max-width:16ch}
+.cta-copy p{color:#B8C3DD;margin-top:16px;font-size:1.1rem}
+.cta-act{grid-column:9 / span 4;position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:14px}
+.cta-act small{color:#B8C3DD}
+.big-num{position:absolute;right:-1%;bottom:-18%;font-family:var(--mono);font-weight:700;font-size:clamp(8rem,18vw,18rem);line-height:1;color:rgba(255,255,255,.04);pointer-events:none;letter-spacing:-.06em}
+@media (max-width:899px){
+  .cta-copy,.cta-act{grid-column:1 / -1}
+}
+
+/* ===================== Footer ===================== */
+.footer{padding-block:clamp(40px,5vw,64px) 28px;border-top:1px solid var(--border)}
+.foot-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:28px}
+.foot-brand{grid-column:1 / span 5}
+.foot-brand p{color:var(--muted);margin-top:16px;max-width:40ch}
+.foot-col{grid-column:span 2}
+.foot-col.wide{grid-column:span 3}
+.foot-col h4{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);font-family:var(--mono)}
+.foot-col ul{margin-top:12px;display:grid;gap:4px}
+.foot-col a{display:inline-flex;align-items:center;min-height:40px;text-decoration:none;color:var(--muted);font-weight:500;word-break:break-word}
+.foot-col a:hover{color:var(--text)}
+.foot-bottom{margin-top:36px;padding-top:20px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;color:var(--faint);font-size:.85rem}
+@media (max-width:899px){
+  .foot-brand{grid-column:1 / -1}
+  .foot-col,.foot-col.wide{grid-column:span 6}
+}
+@media (max-width:420px){
+  .foot-col,.foot-col.wide{grid-column:1 / -1}
+}
+
+/* ===================== Toast ===================== */
+.toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translate(-50%,calc(100% + 60px));visibility:hidden;z-index:90;background:var(--navy);color:#fff;padding:14px 20px;border-radius:14px;box-shadow:var(--shadow-lg);font-weight:600;font-size:.95rem;max-width:calc(100% - 32px);text-align:center;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility .35s}
+.toast.show{transform:translate(-50%,0);visibility:visible}
+
+/* ===================== Reveal on scroll ===================== */
+.js .reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.2,1)}
+.js .reveal.in{opacity:1;transform:none}
+
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .js .reveal{opacity:1;transform:none}
+  .track{width:auto;justify-content:center}
+  .half{flex-wrap:wrap;justify-content:center}
+  .track [aria-hidden="true"]{display:none}
+  .marquee{-webkit-mask:none;mask:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<!-- ======================================================================
+     EDIT THESE LATER
+     1. Google Play link: set PLAY_STORE_URL in the <script> at the bottom of this file.
+        Every "Get it on Google Play" button uses it.
+     2. Support email: search this file for  support@yourdomain.com  and replace it.
+     3. Privacy & Legal link: search for  PRIVACY_URL  and replace the "#".
+     ====================================================================== -->
+
+<!-- ===================== Header ===================== -->
+<header class="header" id="top">
+  <div class="wrap nav">
+    <a class="logo" href="#top" aria-label="Metriqo home">
+      <span class="logo-tile" aria-hidden="true">m</span>
+      <span class="logo-word">metr<span class="i">ı</span>qo</span>
+    </a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="#features">Features</a>
+      <a href="#how">How it works</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <div class="nav-cta">
+      <a class="btn btn-primary btn-sm" href="#download" data-play>Get the app</a>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Open menu"><span></span></button>
+    </div>
+  </div>
+  <div class="mobile-panel" id="mobile-menu">
+    <a href="#features">Features</a>
+    <a href="#how">How it works</a>
+    <a href="#pricing">Pricing</a>
+    <a href="#faq">FAQ</a>
+    <a class="btn btn-primary" href="#download" data-play>Get the app on Google Play</a>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- ===================== Hero ===================== -->
+<section class="hero ruled">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <span class="ledger-margin" aria-hidden="true"></span>
+      <span class="badge-row"><b>Free</b> Start with 8 invoices a month, no card needed</span>
+      <h1>
+        Invoices that look <span class="hl">professional.</span>
+        <span class="soft">Built for people who aren't accountants.</span>
+      </h1>
+      <p class="lead">Metriqo turns your phone into a complete invoicing desk. Create invoices, track who has paid and share your business card. It works with or without internet.</p>
+      <div class="hero-actions">
+        <a class="play" href="#download" data-play aria-label="Get it on Google Play">
+          <svg viewBox="0 0 24 26" aria-hidden="true"><path fill="#00D7FE" d="M1 1.2 13.6 13 1 24.8c-.4-.3-.6-.8-.6-1.4V2.6c0-.6.2-1.1.6-1.4z"/><path fill="#FFCE00" d="M17.8 17.2 13.6 13l4.2-4.2 5 2.9c1.4.8 1.4 2.1 0 2.9z"/><path fill="#FF3A44" d="M17.8 17.2 13.6 13 1 24.8c.5.5 1.2.5 2.1 0z"/><path fill="#00F076" d="M17.8 8.8 3.1.4C2.2-.1 1.5 0 1 .5L13.6 13z"/></svg>
+          <span><small>Get it on</small><strong>Google Play</strong></span>
+        </a>
+        <a class="btn btn-ghost" href="#how">See how it works</a>
+      </div>
+      <div class="hero-note">
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Works offline</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>PDFs on A4 or US Letter</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Your data stays on your phone</span>
+      </div>
+    </div>
+
+    <div class="hero-visual">
+      <div class="stage" role="img" aria-label="The Metriqo app showing invoice INV-07 for £576.00, marked as paid, next to a payment receipt">
+        <div class="phone" aria-hidden="true">
+          <div class="phone-notch"></div>
+          <div class="screen">
+            <div class="sc-head">
+              <div><small>Invoice</small><strong>INV-07</strong></div>
+              <span class="pill pill-paid">● Paid</span>
+            </div>
+            <div class="card-sc sc-cust">
+              <span class="av">HT</span>
+              <div><strong>Harbor Tiles Ltd</strong><small>Due 20 Dec 2026</small></div>
+            </div>
+            <div class="card-sc">
+              <div class="sc-line"><div><strong>Floor tiling</strong><small>24 m² × £18.50</small></div><span>£444.00</span></div>
+              <div class="sc-line"><div><strong>Grout &amp; materials</strong><small>1 × £36.00</small></div><span>£36.00</span></div>
+            </div>
+            <div class="card-sc sc-sum">
+              <div>Subtotal <span>£480.00</span></div>
+              <div>VAT 20% <span>£96.00</span></div>
+              <div class="tot">Total <span>£576.00</span></div>
+            </div>
+            <div>
+              <div class="bar"><i style="width:100%"></i></div>
+              <small style="color:var(--muted);display:block;margin-top:5px">£576.00 of £576.00 received</small>
+            </div>
+            <div class="card-sc">
+              <div class="sc-line"><div><strong>Bank transfer</strong><small>06 Dec 2026</small></div><span style="color:var(--success)">+£576.00</span></div>
+            </div>
+            <div class="sc-actions"><span class="sc-btn">Share PDF</span><span class="sc-btn ghost">Duplicate</span></div>
+          </div>
+        </div>
+
+        <div class="receipt-wrap" aria-hidden="true">
+          <div class="receipt">
+            <div class="r-top"><span>Payment</span><span class="mono">INV-07</span></div>
+            <div class="amt">£576.00</div>
+            <div style="color:var(--muted);margin-bottom:8px">Received in full</div>
+            <div class="r-row"><span>Method</span><b>Bank transfer</b></div>
+            <div class="r-row"><span>Date</span><b>06 Dec 2026</b></div>
+            <div class="r-row"><span>Balance</span><b>£0.00</b></div>
+            <span class="stamp">PAID</span>
+          </div>
+        </div>
+
+        <span class="tag t1" aria-hidden="true"><i></i>Paid in full</span>
+        <span class="tag t2" aria-hidden="true"><i></i>No signal? No problem</span>
+        <span class="tag t3" aria-hidden="true"><i></i>A4 · Letter</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== Trust strip ===================== -->
+<section class="strip" aria-label="Metriqo at a glance">
+  <div class="wrap strip-row">
+    <div class="strip-item"><b>Offline</b><span>Works with no signal at all</span></div>
+    <div class="strip-item"><b>9</b><span>Ways to price what you sell</span></div>
+    <div class="strip-item"><b>A4 / Letter</b><span>PDF paper sizes</span></div>
+    <div class="strip-item"><b>$ £ €</b><span>Bill in your own currency</span></div>
+  </div>
+</section>
+
+<!-- ===================== How it works ===================== -->
+<section id="how">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div>
+        <span class="eyebrow"><span class="ln">01</span> How it works</span>
+        <h2 class="h2">An invoice in three steps.</h2>
+      </div>
+      <p class="lead">No accounting words and no long forms. Pick who you're billing, add what you did, and send a clean PDF before you leave the job.</p>
+    </div>
+
+    <div class="steps">
+      <article class="step reveal">
+        <span class="step-num">01</span>
+        <h3>Choose a customer</h3>
+        <p>Pick someone you've billed before, or add a new customer in seconds.</p>
+        <div class="step-demo" aria-hidden="true">
+          <div class="demo-row sel"><span class="av">HT</span><div class="grow"><b>Harbor Tiles Ltd</b><small>Bristol, UK</small></div><span class="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span></div>
+          <div class="demo-row"><span class="av g">GR</span><div class="grow"><b>Green Roof Co.</b><small>Austin, TX</small></div></div>
+          <div class="demo-row"><span class="av s">LM</span><div class="grow"><b>Lena Müller</b><small>Berlin, DE</small></div></div>
+        </div>
+      </article>
+
+      <article class="step reveal">
+        <span class="step-num">02</span>
+        <h3>Add what you sold</h3>
+        <p>Bill by the hour, kg, m², metre or litre. Metriqo does the maths, down to the cent.</p>
+        <div class="step-demo" aria-hidden="true">
+          <div class="demo-row"><div class="grow"><b>Kitchen wall tiling</b><small>12.5 × €32.00</small></div><span class="unit">m²</span><span class="mono">€400.00</span></div>
+          <div class="demo-row"><div class="grow"><b>Labour</b><small>6 × €45.00</small></div><span class="unit">hr</span><span class="mono">€270.00</span></div>
+          <div class="demo-row"><div class="grow"><b>Adhesive</b><small>20 × €1.80</small></div><span class="unit">kg</span><span class="mono">€36.00</span></div>
+        </div>
+      </article>
+
+      <article class="step reveal">
+        <span class="step-num">03</span>
+        <h3>Review and send</h3>
+        <p>Check the totals, save a clean PDF and share it on WhatsApp, email or any app on your phone.</p>
+        <div class="step-demo" aria-hidden="true">
+          <div class="demo-row"><div class="grow"><b>Total due</b><small>INV-08 · Due in 14 days</small></div><span class="mono">€706.00</span></div>
+          <div class="share-grid">
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>PDF</span>
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="#1E7B41" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 20.5l1.6-5.4A8.4 8.4 0 1 1 21 11.5z"/></svg>WhatsApp</span>
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="#0E1B3D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></svg>Email</span>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== Features (bento) ===================== -->
+<section class="features" id="features">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div>
+        <span class="eyebrow"><span class="ln">02</span> Features</span>
+        <h2 class="h2">Everything a small business needs. Nothing it doesn't.</h2>
+      </div>
+      <p class="lead">Metriqo does one job well: getting you paid. Make invoices, track payments, know your customers, and keep it all safe.</p>
+    </div>
+
+    <div class="bento">
+      <!-- PDF invoices -->
+      <article class="tile t-pdf reveal">
+        <div class="pdf-inner">
+          <div>
+            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></span>
+            <h3 style="margin-top:14px">Professional PDF invoices</h3>
+            <p style="margin-top:8px">Your logo, business details, line items, tax and totals, laid out cleanly. Pick A4 for the UK and Europe or US Letter for America.</p>
+            <div style="margin-top:18px">
+              <div class="seg" role="group" aria-label="Preview paper size">
+                <button type="button" aria-pressed="true" data-paper="a4">A4</button>
+                <button type="button" aria-pressed="false" data-paper="letter">US Letter</button>
+              </div>
+            </div>
+          </div>
+          <div class="paper-stage" aria-hidden="true">
+            <div class="paper" id="paper">
+              <span class="p-size" id="paper-size">A4</span>
+              <div class="p-head"><span class="p-logo">Khan &amp; Co.</span><span class="p-inv">INVOICE<br>INV-12</span></div>
+              <div class="p-lines"><span class="ln" style="width:55%"></span><span class="ln" style="width:40%"></span><span class="ln" style="width:48%"></span></div>
+              <div class="p-table">
+                <div class="p-row"><span class="ln"></span><span class="ln"></span><span class="ln"></span></div>
+                <div class="p-row"><span class="ln" style="width:80%"></span><span class="ln"></span><span class="ln"></span></div>
+                <div class="p-row"><span class="ln" style="width:65%"></span><span class="ln"></span><span class="ln"></span></div>
+                <div class="p-row"><span class="ln" style="width:72%"></span><span class="ln"></span><span class="ln"></span></div>
+              </div>
+              <div class="p-lines" style="align-items:flex-end"><span class="ln" style="width:38%"></span><span class="ln" style="width:30%"></span></div>
+              <div class="p-total"><span>TOTAL</span><span>£1,240.00</span></div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Payments -->
+      <article class="tile t-pay reveal">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg></span>
+        <h3>Track every payment</h3>
+        <p>Record full or part payments by cash, card, bank transfer or your own method. Each invoice shows exactly what's left to pay.</p>
+        <div class="viz" aria-hidden="true">
+          <div class="pay-amt"><b>$300.00</b><span>paid of $576.00</span></div>
+          <div class="bar"><i></i></div>
+          <ul class="pay-list">
+            <li><span>Bank transfer · 02 Dec</span><span>+$200.00</span></li>
+            <li><span>Cash · 05 Dec</span><span>+$100.00</span></li>
+          </ul>
+        </div>
+      </article>
+
+      <!-- App lock -->
+      <article class="tile t-lock dark reveal">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+        <h3>App lock</h3>
+        <p>Keep your figures private with your phone's own screen lock.</p>
+        <div class="viz" aria-hidden="true">
+          <div class="lock-viz">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11c0 3 0 6-2 8M8.5 7.6A5 5 0 0 1 17 11c0 2 0 4-1 6M6 10a6 6 0 0 1 .6-2.6M14 11c0 2.5-.3 5-1.5 7M10 11a2 2 0 1 1 4 0"/></svg>
+            <div><b>Metriqo is locked</b><small>Unlock to continue</small></div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Customers -->
+      <article class="tile t-cust reveal">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></span>
+        <h3>Know who owes you</h3>
+        <p>Every customer shows what they owe, what's overdue and their full invoice history.</p>
+        <ul class="cust-list viz" aria-hidden="true">
+          <li><span class="av w">GR</span><span class="grow">Green Roof Co.</span><span class="pill pill-over">Overdue</span><span class="mono">$840.00</span></li>
+          <li><span class="av">HT</span><span class="grow">Harbor Tiles Ltd</span><span class="pill pill-due">Due</span><span class="mono">£276.00</span></li>
+          <li><span class="av g">LM</span><span class="grow">Lena Müller</span><span class="pill pill-paid">Paid</span><span class="mono">€0.00</span></li>
+        </ul>
+      </article>
+
+      <!-- Backup -->
+      <article class="tile t-backup blue reveal">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H7a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 11 4 4 0 0 1 17.5 19z"/></svg></span>
+        <h3>Back up to Google Drive</h3>
+        <p>Save a backup to your own Google Drive and restore it on a new phone.</p>
+        <div class="viz backup-viz" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="23" fill="rgba(255,255,255,.12)"/><path d="M24 31V17m0 0-6 6m6-6 6 6" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <div><b>Backup complete</b>Your data, your Drive</div>
+        </div>
+      </article>
+
+      <!-- Dashboard -->
+      <article class="tile t-dash reveal">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></span>
+        <h3>A dashboard that makes sense</h3>
+        <p>See what's been paid, what's outstanding and what's overdue at a glance. Each currency gets its own total, so dollars and euros are never added together.</p>
+        <div class="viz dash-grid" aria-hidden="true">
+          <div>
+            <div class="chart"><div style="height:38%"></div><div style="height:55%"></div><div style="height:46%"></div><div style="height:70%"></div><div style="height:62%"></div><div style="height:88%"></div></div>
+            <div class="chart-labels"><span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span></div>
+          </div>
+          <div class="kpis">
+            <div class="kpi"><small>Paid this month</small><div class="row"><b>$4,820.00</b><b style="color:var(--muted)">€1,150.00</b></div></div>
+            <div class="kpi"><small>Outstanding</small><div class="row"><b>$1,116.00</b><b style="color:var(--muted)">€706.00</b></div></div>
+            <div class="kpi"><small>Overdue</small><div class="row"><b style="color:var(--danger)">$840.00</b></div></div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Everyday tools -->
+      <article class="tile t-tools reveal">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z"/></svg></span>
+        <h3>Everyday tools, done right</h3>
+        <p>The small things that save you time every week.</p>
+        <div class="viz chips" aria-hidden="true">
+          <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Duplicate invoice</span>
+          <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Edit</span>
+          <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg>Void</span>
+          <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>Search &amp; filter</span>
+          <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></svg>Auto numbering</span>
+          <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M19 5 5 19M6.5 9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM17.5 20a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg>Line tax &amp; discount</span>
+          <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Payment terms</span>
+          <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>Dark mode</span>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== Pricing methods ===================== -->
+<section id="methods" class="ruled">
+  <div class="wrap">
+    <div class="methods-grid">
+      <div class="methods-copy reveal">
+        <span class="eyebrow"><span class="ln">03</span> Pricing methods</span>
+        <h2 class="h2">Bill the way you work.</h2>
+        <p class="lead">A tiler bills by the square metre, a consultant by the hour, a market seller by the kilo. Metriqo has nine pricing methods. Enter the measurements and it works out the total, or type the total yourself.</p>
+      </div>
+
+      <div class="calc reveal" aria-label="Example: area pricing calculation">
+        <div class="calc-head">
+          <strong>Bathroom floor · Area</strong>
+          <div class="tabs" aria-hidden="true"><span class="on">Calculate</span><span>Enter total</span></div>
+        </div>
+        <div class="calc-fields" aria-hidden="true">
+          <div class="field"><small>Length</small><div>4.2 <em>m</em></div></div>
+          <span class="times">×</span>
+          <div class="field focus"><small>Width</small><div>3.5 <em>m</em></div></div>
+        </div>
+        <div class="calc-out">
+          <div class="r"><span>Area</span><b>14.70 m²</b></div>
+          <div class="r"><span>Rate</span><b>€22.00 / m²</b></div>
+          <div class="r big"><span>Line total</span><b>€323.40</b></div>
+        </div>
+        <p class="calc-tip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>Type 12,50 or 12.50. Both work.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap">
+  <div class="marquee" aria-label="The nine pricing methods">
+    <div class="track">
+      <div class="half">
+        <span class="m-chip"><i>#</i><b>General</b><span>Any product or job</span></span>
+        <span class="m-chip"><i>×</i><b>Quantity</b><span>12 boxes, 40 units</span></span>
+        <span class="m-chip"><i>kg</i><b>Weight</b><span>kg, g, lb</span></span>
+        <span class="m-chip"><i>m</i><b>Length</b><span>m, cm, ft</span></span>
+        <span class="m-chip"><i>m²</i><b>Area</b><span>m², ft²</span></span>
+        <span class="m-chip"><i>m³</i><b>Volume</b><span>L, m³, gal</span></span>
+        <span class="m-chip"><i>hr</i><b>Time</b><span>Hours, days</span></span>
+        <span class="m-chip"><i>✓</i><b>Service</b><span>Flat fee per job</span></span>
+        <span class="m-chip"><i>✎</i><b>Custom</b><span>Your own units</span></span>
+      </div>
+      <div class="half" aria-hidden="true">
+        <span class="m-chip"><i>#</i><b>General</b><span>Any product or job</span></span>
+        <span class="m-chip"><i>×</i><b>Quantity</b><span>12 boxes, 40 units</span></span>
+        <span class="m-chip"><i>kg</i><b>Weight</b><span>kg, g, lb</span></span>
+        <span class="m-chip"><i>m</i><b>Length</b><span>m, cm, ft</span></span>
+        <span class="m-chip"><i>m²</i><b>Area</b><span>m², ft²</span></span>
+        <span class="m-chip"><i>m³</i><b>Volume</b><span>L, m³, gal</span></span>
+        <span class="m-chip"><i>hr</i><b>Time</b><span>Hours, days</span></span>
+        <span class="m-chip"><i>✓</i><b>Service</b><span>Flat fee per job</span></span>
+        <span class="m-chip"><i>✎</i><b>Custom</b><span>Your own units</span></span>
+      </div>
+    </div>
+    <div class="track rev">
+      <div class="half">
+        <span class="m-chip ex"><b>Floor tiling</b><span>€ per m²</span></span>
+        <span class="m-chip ex"><b>Consulting</b><span>$ per hour</span></span>
+        <span class="m-chip ex"><b>Flour</b><span>£ per kg</span></span>
+        <span class="m-chip ex"><b>Fencing</b><span>$ per ft</span></span>
+        <span class="m-chip ex"><b>Paint</b><span>€ per litre</span></span>
+        <span class="m-chip ex"><b>Deep clean</b><span>Flat fee</span></span>
+        <span class="m-chip ex"><b>Cupcakes</b><span>£ per piece</span></span>
+        <span class="m-chip ex"><b>Cable</b><span>€ per metre</span></span>
+        <span class="m-chip ex"><b>Delivery</b><span>$ per trip</span></span>
+      </div>
+      <div class="half" aria-hidden="true">
+        <span class="m-chip ex"><b>Floor tiling</b><span>€ per m²</span></span>
+        <span class="m-chip ex"><b>Consulting</b><span>$ per hour</span></span>
+        <span class="m-chip ex"><b>Flour</b><span>£ per kg</span></span>
+        <span class="m-chip ex"><b>Fencing</b><span>$ per ft</span></span>
+        <span class="m-chip ex"><b>Paint</b><span>€ per litre</span></span>
+        <span class="m-chip ex"><b>Deep clean</b><span>Flat fee</span></span>
+        <span class="m-chip ex"><b>Cupcakes</b><span>£ per piece</span></span>
+        <span class="m-chip ex"><b>Cable</b><span>€ per metre</span></span>
+        <span class="m-chip ex"><b>Delivery</b><span>$ per trip</span></span>
+      </div>
+    </div>
+  </div>
+  </div>
+</section>
+
+<!-- ===================== Business card ===================== -->
+<section class="card-sec on-dark" id="card">
+  <div class="wrap card-grid">
+    <div class="card-copy reveal">
+      <span class="eyebrow"><span class="ln">04</span> Digital business card</span>
+      <h2 class="h2">Hand out your card without printing a thing.</h2>
+      <p class="lead">Metriqo creates a digital business card from your business profile. A customer scans the QR code and your details go straight into their contacts.</p>
+      <ul class="ticks">
+        <li><span class="tk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><div><b>Scan to save</b>The QR code is a real contact card (vCard). One scan saves your name, phone, email and address.</div></li>
+        <li><span class="tk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><div><b>Share anywhere</b>Send your details as text plus a contact file on WhatsApp, SMS or email.</div></li>
+        <li><span class="tk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><div><b>Always up to date</b>Change your business details once and your card updates too.</div></li>
+      </ul>
+    </div>
+
+    <div class="card-visual reveal">
+      <div class="card-stack" role="img" aria-label="Example digital business card with a QR code">
+        <div class="bcard-back" aria-hidden="true"></div>
+        <div class="bcard" aria-hidden="true">
+          <div class="who">
+            <b>Amira Khan</b>
+            <span>Khan &amp; Co. Interiors</span>
+            <ul>
+              <li>+44 7700 900123</li>
+              <li>amira@khanco.example</li>
+              <li>12 Mill Lane, Bristol</li>
+            </ul>
+          </div>
+          <div class="qr"><svg id="qr" viewBox="0 0 25 25" shape-rendering="crispEdges"></svg><small>Scan to save</small></div>
+        </div>
+      </div>
+      <div class="share-pills" aria-hidden="true"><span>QR code</span><span>WhatsApp</span><span>Email</span><span>SMS</span><span>.vcf file</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== Who it's for ===================== -->
+<section id="who">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div>
+        <span class="eyebrow"><span class="ln">05</span> Who it's for</span>
+        <h2 class="h2">Made for small teams that do real work.</h2>
+      </div>
+      <p class="lead">Metriqo is for businesses of one to twenty people that need to look professional and get paid on time, without learning accounting software.</p>
+    </div>
+
+    <div class="aud">
+      <article class="aud-card reveal">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20h20M5 20V8l7-5 7 5v12M9 20v-6h6v6"/></svg></span>
+        <h3>Tradespeople</h3>
+        <p>Tilers, painters, plumbers, electricians and builders. Invoice from the van, right after the job.</p>
+        <span class="eg">24 m² × £18.50</span>
+      </article>
+      <article class="aud-card reveal">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></span>
+        <h3>Freelancers &amp; consultants</h3>
+        <p>Designers, developers, tutors and advisors. Bill by the hour, the day or the project.</p>
+        <span class="eg">7.5 hr × $85.00</span>
+      </article>
+      <article class="aud-card reveal">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h18l-1.5-5h-15zM4 9v11h16V9M9 20v-6h6v6"/></svg></span>
+        <h3>Shops &amp; makers</h3>
+        <p>Bakers, florists, market sellers and suppliers. Price by the piece, the kilo or the litre.</p>
+        <span class="eg">3.2 kg × €12.00</span>
+      </article>
+      <article class="aud-card reveal">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3 6.3 7 1-5 4.8 1.2 6.9L12 17.8 5.8 21l1.2-6.9-5-4.8 7-1z"/></svg></span>
+        <h3>Service businesses</h3>
+        <p>Cleaners, repair shops, salons and studios. A flat fee per service, sent in a minute.</p>
+        <span class="eg">1 × Deep clean $140.00</span>
+      </article>
+    </div>
+
+    <div class="regions reveal">
+      <p>Built for the US, UK and Europe</p>
+      <div class="chips">
+        <span class="chip">USD $</span><span class="chip">GBP £</span><span class="chip">EUR €</span><span class="chip">A4</span><span class="chip">US Letter</span><span class="chip">VAT / sales tax</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== Pricing ===================== -->
+<section class="pricing" id="pricing">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div>
+        <span class="eyebrow"><span class="ln">06</span> Pricing</span>
+        <h2 class="h2">Simple plans. Every feature included.</h2>
+      </div>
+      <div>
+        <p class="lead" style="margin-top:0;margin-bottom:20px">Every plan has every feature. The only difference is how many invoices you create each month.</p>
+        <div class="bill-toggle" role="group" aria-label="Billing period">
+          <button type="button" aria-pressed="true" data-bill="monthly">Monthly</button>
+          <button type="button" aria-pressed="false" data-bill="yearly">Yearly <span class="save">Save 20%</span></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="plans">
+      <article class="plan reveal">
+        <span class="pname">Free</span>
+        <span class="ptag">Get started</span>
+        <div class="price"><b>$0</b><span>/ month</span></div>
+        <div class="billed">Free forever</div>
+        <div class="limit"><span class="mono">8</span> invoices / month</div>
+        <ul>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Historical invoices</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Historical customers</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Works offline</li>
+        </ul>
+        <a class="btn btn-ghost" href="#download" data-play>Start free</a>
+      </article>
+
+      <article class="plan reveal">
+        <span class="pname">Starter</span>
+        <span class="ptag">For freelancers</span>
+        <div class="price"><b data-m="$5" data-y="$4">$5</b><span>/ month</span></div>
+        <div class="billed" data-m="Billed monthly" data-y="$48 billed yearly">Billed monthly</div>
+        <div class="limit"><span class="mono">15</span> invoices / month</div>
+        <ul>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Historical invoices</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Historical customers</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Works offline</li>
+        </ul>
+        <a class="btn btn-ghost" href="#download" data-play>Choose Starter</a>
+      </article>
+
+      <article class="plan pop reveal">
+        <span class="pop-badge">MOST POPULAR</span>
+        <span class="pname">Business</span>
+        <span class="ptag">Growing operations</span>
+        <div class="price"><b data-m="$10" data-y="$8">$10</b><span>/ month</span></div>
+        <div class="billed" data-m="Billed monthly" data-y="$96 billed yearly">Billed monthly</div>
+        <div class="limit"><span class="mono">40</span> invoices / month</div>
+        <ul>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Historical invoices</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Historical customers</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Works offline</li>
+        </ul>
+        <a class="btn btn-primary" href="#download" data-play>Choose Business</a>
+      </article>
+
+      <article class="plan reveal">
+        <span class="pname">Pro</span>
+        <span class="ptag">Established teams</span>
+        <div class="price"><b data-m="$15" data-y="$12">$15</b><span>/ month</span></div>
+        <div class="billed" data-m="Billed monthly" data-y="$144 billed yearly">Billed monthly</div>
+        <div class="limit"><span class="mono">100</span> invoices / month</div>
+        <ul>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Historical invoices</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Historical customers</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Works offline</li>
+        </ul>
+        <a class="btn btn-ghost" href="#download" data-play>Choose Pro</a>
+      </article>
+
+      <article class="plan reveal">
+        <span class="pname">Unlimited</span>
+        <span class="ptag">Maximum scale</span>
+        <div class="price"><b data-m="$20" data-y="$16">$20</b><span>/ month</span></div>
+        <div class="billed" data-m="Billed monthly" data-y="$192 billed yearly">Billed monthly</div>
+        <div class="limit"><span class="mono inf">∞</span> unlimited invoices</div>
+        <ul>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Historical invoices</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Historical customers</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Works offline</li>
+        </ul>
+        <a class="btn btn-ghost" href="#download" data-play>Choose Unlimited</a>
+      </article>
+    </div>
+
+    <div class="includes reveal">
+      <p>Every plan includes</p>
+      <div class="chips">
+        <span class="chip">All 9 pricing methods</span>
+        <span class="chip">PDF invoices</span>
+        <span class="chip">Payment tracking</span>
+        <span class="chip">Customer balances</span>
+        <span class="chip">Digital business card</span>
+        <span class="chip">Google Drive backup</span>
+        <span class="chip">App lock</span>
+      </div>
+    </div>
+    <p class="price-note">Prices in US dollars. Google Play shows the price in your local currency. Subscriptions are billed through Google Play, and you can cancel any time.</p>
+  </div>
+</section>
+
+<!-- ===================== FAQ ===================== -->
+<section id="faq">
+  <div class="wrap faq-grid">
+    <div class="faq-head reveal">
+      <span class="eyebrow"><span class="ln">07</span> FAQ</span>
+      <h2 class="h2">Questions, answered.</h2>
+      <p class="lead">Still unsure? Email us at <a href="mailto:support@yourdomain.com">support@yourdomain.com</a>.</p><!-- REPLACE support email -->
+    </div>
+    <div class="faq-list reveal">
+      <details open>
+        <summary>Does Metriqo work without internet?<span class="pm" aria-hidden="true"></span></summary>
+        <p class="faq-a">Yes. Your data is stored on your phone, so you can create invoices, record payments and make PDFs with no signal at all.</p>
+      </details>
+      <details>
+        <summary>Where is my data stored?<span class="pm" aria-hidden="true"></span></summary>
+        <p class="faq-a">On your own phone. You can also save a backup to your own Google Drive and restore it later, for example on a new phone.</p>
+      </details>
+      <details>
+        <summary>How do I send an invoice to my customer?<span class="pm" aria-hidden="true"></span></summary>
+        <p class="faq-a">Metriqo creates a PDF of the invoice. Share it on WhatsApp, email or any other app on your phone, straight from the invoice screen.</p>
+      </details>
+      <details>
+        <summary>Which currencies and paper sizes are supported?<span class="pm" aria-hidden="true"></span></summary>
+        <p class="faq-a">Choose your business currency in settings, for example US dollars, pounds or euros. PDFs can be A4 or US Letter. Totals in different currencies are kept separate and never added together.</p>
+      </details>
+      <details>
+        <summary>Can I add VAT or sales tax?<span class="pm" aria-hidden="true"></span></summary>
+        <p class="faq-a">Yes. Set a default tax rate and it's filled in on new lines automatically. You can change the tax or add a discount on any line, or mark an item as tax exempt.</p>
+      </details>
+      <details>
+        <summary>What happens when I reach my monthly invoice limit?<span class="pm" aria-hidden="true"></span></summary>
+        <p class="faq-a">Your plan sets how many new invoices you can create each month. When you need more, upgrade in the app at any time.</p>
+      </details>
+      <details>
+        <summary>How do I cancel a subscription?<span class="pm" aria-hidden="true"></span></summary>
+        <p class="faq-a">Subscriptions are managed by Google Play. Open the Play Store, go to Payments &amp; subscriptions, and cancel any time.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== Final CTA ===================== -->
+<section class="cta" id="download">
+  <div class="wrap">
+    <div class="cta-box reveal">
+      <span class="big-num" aria-hidden="true">INV</span>
+      <div class="cta-copy">
+        <h2>Send your next invoice in under a minute.</h2>
+        <p>Free to start. No card needed. Works offline.</p>
+      </div>
+      <div class="cta-act">
+        <a class="play on-light-dark" href="#download" data-play aria-label="Get it on Google Play">
+          <svg viewBox="0 0 24 26" aria-hidden="true"><path fill="#00D7FE" d="M1 1.2 13.6 13 1 24.8c-.4-.3-.6-.8-.6-1.4V2.6c0-.6.2-1.1.6-1.4z"/><path fill="#FFCE00" d="M17.8 17.2 13.6 13l4.2-4.2 5 2.9c1.4.8 1.4 2.1 0 2.9z"/><path fill="#FF3A44" d="M17.8 17.2 13.6 13 1 24.8c.5.5 1.2.5 2.1 0z"/><path fill="#00F076" d="M17.8 8.8 3.1.4C2.2-.1 1.5 0 1 .5L13.6 13z"/></svg>
+          <span><small>Get it on</small><strong>Google Play</strong></span>
+        </a>
+        <small>Available for Android phones</small>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- ===================== Footer ===================== -->
+<footer class="footer">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="logo" href="#top" aria-label="Metriqo home">
+          <span class="logo-tile" aria-hidden="true">m</span>
+          <span class="logo-word">metr<span class="i">ı</span>qo</span>
+        </a>
+        <p>Simple, professional invoicing for small businesses. Make invoices, track payments and share your card from your phone.</p>
+      </div>
+      <div class="foot-col">
+        <h4>Product</h4>
+        <ul>
+          <li><a href="#features">Features</a></li>
+          <li><a href="#how">How it works</a></li>
+          <li><a href="#pricing">Pricing</a></li>
+        </ul>
+      </div>
+      <div class="foot-col">
+        <h4>Help</h4>
+        <ul>
+          <li><a href="#faq">FAQ</a></li>
+          <li><a href="#" data-privacy>Privacy &amp; Legal</a></li><!-- PRIVACY_URL: replace "#" with your privacy page -->
+        </ul>
+      </div>
+      <div class="foot-col wide">
+        <h4>Contact</h4>
+        <ul>
+          <li><a href="mailto:support@yourdomain.com">support@yourdomain.com</a></li><!-- REPLACE support email -->
+          <li><a href="#download" data-play>Get it on Google Play</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© <span id="year">2026</span> Metriqo. All rights reserved.</span>
+      <span>Google Play and the Google Play logo are trademarks of Google LLC.</span>
+    </div>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ============================================================
+   PASTE YOUR GOOGLE PLAY LINK HERE, e.g.
+   https://play.google.com/store/apps/details?id=com.your.package
+   While it is empty, the buttons show a "Coming soon" message.
+   ============================================================ */
+const PLAY_STORE_URL = '';
+
+document.documentElement.classList.add('js');
+
+/* Google Play buttons */
+const toast = document.getElementById('toast');
+let toastTimer;
+function showToast(msg){
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 3200);
+}
+document.querySelectorAll('[data-play]').forEach(a => {
+  if (PLAY_STORE_URL) {
+    a.href = PLAY_STORE_URL;
+    a.target = '_blank';
+    a.rel = 'noopener';
+  } else {
+    a.addEventListener('click', e => {
+      e.preventDefault();
+      closeMenu();
+      showToast('Metriqo is coming to Google Play soon.');
+    });
+  }
+});
+
+/* Mobile menu */
+const menuBtn = document.querySelector('.menu-btn');
+const panel = document.getElementById('mobile-menu');
+function closeMenu(){
+  panel.classList.remove('open');
+  menuBtn.setAttribute('aria-expanded','false');
+  menuBtn.setAttribute('aria-label','Open menu');
+}
+menuBtn.addEventListener('click', () => {
+  const open = menuBtn.getAttribute('aria-expanded') !== 'true';
+  panel.classList.toggle('open', open);
+  menuBtn.setAttribute('aria-expanded', String(open));
+  menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+});
+panel.querySelectorAll('a:not([data-play])').forEach(a => a.addEventListener('click', closeMenu));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
+window.addEventListener('resize', () => { if (window.innerWidth >= 900) closeMenu(); });
+
+/* Header border on scroll */
+const header = document.querySelector('.header');
+const onScroll = () => header.classList.toggle('scrolled', window.scrollY > 8);
+window.addEventListener('scroll', onScroll, { passive: true });
+onScroll();
+
+/* Reveal on scroll: anything at or above the bottom of the screen is shown.
+   Uses plain position checks so it also works after jumping to a #section link. */
+let pending = Array.from(document.querySelectorAll('.reveal'));
+let ticking = false;
+function checkReveal(){
+  ticking = false;
+  const limit = window.innerHeight * 0.94;
+  pending = pending.filter(el => {
+    if (el.getBoundingClientRect().top < limit) { el.classList.add('in'); return false; }
+    return true;
+  });
+  if (!pending.length) {
+    window.removeEventListener('scroll', queueReveal);
+    window.removeEventListener('resize', queueReveal);
+  }
+}
+function queueReveal(){ if (!ticking) { ticking = true; requestAnimationFrame(checkReveal); } }
+window.addEventListener('scroll', queueReveal, { passive: true });
+window.addEventListener('resize', queueReveal);
+window.addEventListener('hashchange', queueReveal);
+window.addEventListener('load', checkReveal);
+checkReveal();
+
+/* A4 / US Letter preview */
+const paper = document.getElementById('paper');
+const paperSize = document.getElementById('paper-size');
+document.querySelectorAll('[data-paper]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-paper]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+    const letter = btn.dataset.paper === 'letter';
+    paper.classList.toggle('letter', letter);
+    paperSize.textContent = letter ? 'Letter' : 'A4';
+  });
+});
+
+/* Monthly / yearly pricing */
+document.querySelectorAll('[data-bill]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const yearly = btn.dataset.bill === 'yearly';
+    document.querySelectorAll('[data-bill]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+    document.querySelectorAll('.plan [data-m]').forEach(el => {
+      el.textContent = yearly ? el.dataset.y : el.dataset.m;
+    });
+  });
+});
+
+/* Decorative QR pattern for the example card (not a real, scannable code) */
+(function drawQR(){
+  const svg = document.getElementById('qr');
+  if (!svg) return;
+  const N = 25;
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const inFinder = (x, y) => (x < 8 && y < 8) || (x > N - 9 && y < 8) || (x < 8 && y > N - 9);
+  let d = '';
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    if (!inFinder(x, y) && rnd() > 0.52) d += `M${x} ${y}h1v1h-1z`;
+  }
+  const finder = (x, y) =>
+    `M${x} ${y}h7v7h-7zM${x+1} ${y+1}v5h5v-5zM${x+2} ${y+2}h3v3h-3z`;
+  svg.innerHTML =
+    `<path fill="#0E1B3D" d="${d}"/>` +
+    `<path fill="#0E1B3D" fill-rule="evenodd" d="${finder(0,0)}${finder(N-7,0)}${finder(0,N-7)}"/>`;
+})();
+
+document.getElementById('year').textContent = new Date().getFullYear();
+</script>
+</body>
+</html>
