@@ -477,6 +477,8 @@ export function InvoiceDetailScreen({ navigation, route }: Props) {
                   priceMode={line.priceMode}
                   unitPrice={line.unitPrice}
                   lineTotal={line.lineTotal}
+                  discountPercent={line.discountPercent}
+                  taxPercent={line.taxPercent}
                   testID={`invoice-detail-line-${line.id}`}
                 />
               ))}

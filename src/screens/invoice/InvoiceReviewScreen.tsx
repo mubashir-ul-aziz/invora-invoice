@@ -274,6 +274,8 @@ export function InvoiceReviewScreen({ navigation }: Props) {
                 priceMode={line.priceMode}
                 unitPrice={line.unitPrice}
                 lineTotal={calc.lineTotal}
+                discountPercent={line.discountPercent}
+                taxPercent={line.taxPercent}
                 testID={`review-line-${index}`}
               />
             );

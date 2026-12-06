@@ -25,6 +25,9 @@ interface Props {
   measurementLabel?: string | null;
   /** Already computed by `domain/invoice/calculations.ts` — this row never does the math itself. */
   lineTotal: number;
+  /** Shown in the subtitle (M-06) so "1 × $100.00 … $94.50" visibly multiplies out. Null/0 = none. */
+  discountPercent?: number | null;
+  taxPercent?: number | null;
   onPress?: () => void;
   /**
    * Edit-pencil icon button, opening the same Edit Invoice Line screen as
@@ -54,6 +57,8 @@ export function InvoiceLineRow({
   unitPrice,
   measurementLabel,
   lineTotal,
+  discountPercent,
+  taxPercent,
   onPress,
   onEdit,
   onDelete,
@@ -66,7 +71,7 @@ export function InvoiceLineRow({
   const currencyCode = useCurrencyCode();
   const formatPrice = (amount: number) => formatUnitPrice(amount, currencyCode);
   const quantityLabel = measurementLabel ?? (quantity != null ? `${formatNumber(quantity)}${unit ? ` ${unit}` : ''}` : null);
-  const subtitle =
+  const baseSubtitle =
     priceMode === 'total'
       ? quantityLabel
         ? `${quantityLabel} · Total item price`
@@ -74,6 +79,8 @@ export function InvoiceLineRow({
       : quantityLabel
         ? `${quantityLabel} × ${formatPrice(unitPrice)}`
         : `${formatPrice(unitPrice)} each`;
+  const adjustments = describeLineAdjustments(discountPercent, taxPercent);
+  const subtitle = adjustments ? `${baseSubtitle} · ${adjustments}` : baseSubtitle;
 
   return (
     <Pressable
@@ -125,6 +132,20 @@ export function InvoiceLineRow({
       </View>
     </Pressable>
   );
+}
+
+/**
+ * "−10% · +5% tax" — the per-line discount and tax that sit between `quantity × unit price` and the line total
+ * (M-06). Null when the line has neither.
+ */
+export function describeLineAdjustments(
+  discountPercent: number | null | undefined,
+  taxPercent: number | null | undefined,
+): string | null {
+  const parts: string[] = [];
+  if (discountPercent) parts.push(`−${formatMeasure(discountPercent)}%`);
+  if (taxPercent) parts.push(`+${formatMeasure(taxPercent)}% tax`);
+  return parts.length > 0 ? parts.join(' · ') : null;
 }
 
 /** Full precision (QA BUG-03) — the line is priced from this exact quantity, so it must be shown as such. */

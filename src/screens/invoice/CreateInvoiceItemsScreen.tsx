@@ -281,6 +281,8 @@ export function CreateInvoiceItemsScreen({ navigation }: Props) {
                   priceMode={line.priceMode}
                   unitPrice={line.unitPrice}
                   lineTotal={calc.lineTotal}
+                  discountPercent={line.discountPercent}
+                  taxPercent={line.taxPercent}
                   onPress={() => navigation.navigate('EditInvoiceLine', { lineIndex: index })}
                   onEdit={() => navigation.navigate('EditInvoiceLine', { lineIndex: index })}
                   onDelete={() => handleRemoveLine(index)}
