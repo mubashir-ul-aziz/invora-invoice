@@ -25,10 +25,11 @@ interface Props {
   maximumDate?: Date | null;
   /**
    * Earliest selectable day, inclusive. Defaults to `null` (no lower bound)
-   * — pass today (e.g. an invoice due date, which shouldn't be backdated)
-   * to restrict the calendar to upcoming dates only.
+   * — e.g. an invoice due date passes its invoice date (M-17).
    */
   minimumDate?: Date | null;
+  /** Shows a "Clear" control while a date is set, which sets the value back to `''` (e.g. an optional due date — M-17). */
+  clearable?: boolean;
 }
 
 /** Exported so callers can turn a stored ISO date into a `minimumDate`/`maximumDate` prop. */
@@ -56,6 +57,7 @@ export function DateField({
   testID,
   maximumDate = new Date(),
   minimumDate = null,
+  clearable = false,
 }: Props) {
   const { colors } = useTheme();
   const styles = useStyles();
@@ -87,6 +89,21 @@ export function DateField({
         </Text>
         <Feather name="calendar" size={18} color={colors.textMuted} />
       </Pressable>
+      {clearable && !!value && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Clear ${accessibleFieldName(label).replace(/, required$/, '')}`}
+          testID={testID ? `${testID}-clear` : undefined}
+          onPress={() => {
+            onChange('');
+            onBlur?.();
+          }}
+          hitSlop={8}
+          style={styles.clearButton}
+        >
+          <Text style={styles.clearText}>Clear</Text>
+        </Pressable>
+      )}
       {!!error && (
         <Text style={styles.error} testID={testID ? `${testID}-error` : undefined} accessibilityLiveRegion="polite">
           {error}
@@ -157,6 +174,8 @@ const useStyles = makeStyles((colors) => ({
   value: { fontSize: 15, color: colors.text },
   placeholder: { color: colors.placeholderText },
   error: { fontSize: 12, color: colors.danger },
+  clearButton: { alignSelf: 'flex-start', paddingVertical: 2 },
+  clearText: { fontSize: 13, fontWeight: '600', color: colors.primary },
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.4)',

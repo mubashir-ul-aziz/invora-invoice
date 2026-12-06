@@ -1,8 +1,8 @@
 import React from 'react';
-import { Controller, type Control } from 'react-hook-form';
+import { Controller, useWatch, type Control } from 'react-hook-form';
 
 import { FormField } from '@/components/businessCard/FormField';
-import { DateField } from '@/components/shared/DateField';
+import { DateField, parseIsoDateLocal } from '@/components/shared/DateField';
 import type { InvoiceDetailsFormOutput, InvoiceDetailsFormValues } from '@/domain/invoice/validation';
 
 type InvoiceDetailsFormControl = Control<InvoiceDetailsFormValues, unknown, InvoiceDetailsFormOutput>;
@@ -23,6 +23,10 @@ interface Props {
 export function InvoiceDetailsFormFields({ control, errors, section = 'all' }: Props) {
   const showDates = section === 'all' || section === 'dates';
   const showNotes = section === 'all' || section === 'notes';
+  // The due date can't be before the invoice date (M-17) — not "today", so a back-dated invoice can still get its
+  // real due date. The schema enforces the same rule.
+  const issueDate = useWatch({ control, name: 'issueDate' });
+  const dueDateMinimum = typeof issueDate === 'string' ? parseIsoDateLocal(issueDate) : null;
   return (
     <>
       {showDates && (
@@ -53,7 +57,8 @@ export function InvoiceDetailsFormFields({ control, errors, section = 'all' }: P
                 onBlur={onBlur}
                 error={errors.dueDate?.message}
                 maximumDate={null}
-                minimumDate={new Date()}
+                minimumDate={dueDateMinimum}
+                clearable
                 testID="field-dueDate"
               />
             )}
