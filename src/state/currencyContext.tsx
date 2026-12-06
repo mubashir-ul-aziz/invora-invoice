@@ -2,6 +2,12 @@ import React, { createContext, useCallback, useContext, useEffect } from 'react'
 
 import { formatCurrency, getCurrencySymbol } from '@/domain/business/currency';
 import { useBusinessProfileStore } from '@/state/businessProfileStore';
+import { linkBusinessStores } from '@/state/businessStoreSync';
+import { useInvoiceSettingsStore } from '@/state/invoiceSettingsStore';
+
+// M-04: currency can be saved from Business profile *or* Invoice Settings; keep both stores in step so the currency
+// shown everywhere (read from the profile store below) changes the moment either form is saved.
+linkBusinessStores(useBusinessProfileStore, useInvoiceSettingsStore);
 
 /**
  * The currency code money amounts are shown in, read everywhere a money
