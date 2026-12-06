@@ -7,10 +7,11 @@ function isCased(ch: string): boolean {
 }
 
 /**
- * Capitalizes the first letter of every whitespace-separated word and leaves
- * every other character exactly as typed, so acronyms and brand casing
- * ("ABC Traders", "McDonald") are never lowered.
+ * Capitalizes the first letter of every whitespace-separated word that is
+ * entirely lower case. A word with any capital letter in it ("iPad", "ABC",
+ * "McDonald", "eBay") is left exactly as typed (L-03), and no letter is ever lowered.
  *
+ * - `"iPad case"` → `"iPad Case"`
  * - `"metriqo trading"` → `"Metriqo Trading"`
  * - `"shop 12, main road, karachi"` → `"Shop 12, Main Road, Karachi"`
  * - `"(karachi)"` → `"(Karachi)"` — leading punctuation is skipped
@@ -21,12 +22,27 @@ function isCased(ch: string): boolean {
  */
 export function capitalizeWords<T extends string | null | undefined>(value: T): T {
   if (!value) return value;
+  // Split keeping the whitespace runs, so spacing and newlines survive exactly as typed.
+  return (value as string)
+    .split(/(\s+)/)
+    .map((part) => (/^\s*$/.test(part) || hasUpperCase(part) ? part : capitalizeWord(part)))
+    .join('') as T;
+}
+
+/** True when the word already has a capital letter somewhere, e.g. "iPad", "McDonald", "ABC". */
+function hasUpperCase(word: string): boolean {
+  for (const ch of word) {
+    if (isCased(ch) && ch !== ch.toLowerCase()) return true;
+  }
+  return false;
+}
+
+/** Capitalizes the first cased letter of an all-lower-case word, after any leading punctuation. */
+function capitalizeWord(word: string): string {
   let result = '';
   let atWordStart = true;
-  for (const ch of value as string) {
-    if (/\s/.test(ch)) {
-      atWordStart = true;
-    } else if (atWordStart && isCased(ch)) {
+  for (const ch of word) {
+    if (atWordStart && isCased(ch)) {
       const upper = ch.toUpperCase();
       // Skip expansions like "ß" → "SS" so a character never turns into two.
       result += upper.length === ch.length ? upper : ch;
@@ -38,5 +54,5 @@ export function capitalizeWords<T extends string | null | undefined>(value: T): 
     }
     result += ch;
   }
-  return result as T;
+  return result;
 }

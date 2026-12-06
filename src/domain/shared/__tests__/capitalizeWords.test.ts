@@ -11,8 +11,15 @@ describe('capitalizeWords', () => {
 
   it('preserves the rest of each word so acronyms and brand casing survive', () => {
     expect(capitalizeWords('ABC traders')).toBe('ABC Traders');
-    expect(capitalizeWords('McDonald iPhone case')).toBe('McDonald IPhone Case');
+    expect(capitalizeWords('McDonald iPhone case')).toBe('McDonald iPhone Case');
     expect(capitalizeWords('LED bulb 12W')).toBe('LED Bulb 12W');
+  });
+
+  it('only capitalizes words that are entirely lower case, so iPad stays iPad (L-03)', () => {
+    expect(capitalizeWords('iPad stand')).toBe('iPad Stand');
+    expect(capitalizeWords('eBay order for mcdonald')).toBe('eBay Order For Mcdonald');
+    expect(capitalizeWords('(iPad) cover')).toBe('(iPad) Cover');
+    expect(capitalizeWords('ÉLAN étoile')).toBe('ÉLAN Étoile');
   });
 
   it('skips leading punctuation and leaves digit-led words alone', () => {
