@@ -14,6 +14,7 @@ import { useBusinessProfileStore } from '@/state/businessProfileStore';
 import { useInvoiceSettingsStore } from '@/state/invoiceSettingsStore';
 import { toast } from '@/state/toastStore';
 import { makeStyles, useTheme } from '@/theme/theme';
+import { SHOW_CLOUD_BACKUP_AND_STORAGE_UPGRADES } from '@/config/releaseFlags';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Settings'>;
 
@@ -178,14 +179,17 @@ export function SettingsScreen({ navigation }: Props) {
           onPress={() => navigation.navigate('Backup')}
           testID="settings-row-backup"
         />
-        <SettingsRow
-          icon="upload-cloud"
-          label="Cloud backup"
-          description="Optional paid cloud backup, storage usage, and upgrade"
-          onPress={() => navigation.navigate('CloudBackup')}
-          testID="settings-row-cloud-backup"
-          tag="Coming soon"
-        />
+        {/* Not released yet (M-20) — hidden behind a release flag. */}
+        {SHOW_CLOUD_BACKUP_AND_STORAGE_UPGRADES && (
+          <SettingsRow
+            icon="upload-cloud"
+            label="Cloud backup"
+            description="Optional paid cloud backup, storage usage, and upgrade"
+            onPress={() => navigation.navigate('CloudBackup')}
+            testID="settings-row-cloud-backup"
+            tag="Coming soon"
+          />
+        )}
       </Section>
 
       <Section title="Security">

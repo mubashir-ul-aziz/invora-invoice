@@ -18,6 +18,7 @@ import { formatBackupTimestamp } from '@/domain/backup/formatting';
 import { restoreOutcomeMessage, verifyOutcomeMessage } from '@/screens/subscription/outcomeMessages';
 import { toast } from '@/state/toastStore';
 import { makeStyles, useTheme } from '@/theme/theme';
+import { SHOW_CLOUD_BACKUP_AND_STORAGE_UPGRADES } from '@/config/releaseFlags';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Account'>;
 
@@ -159,7 +160,8 @@ export function AccountScreen({ navigation }: Props) {
       </View>
 
       {/* Real promo — navigates to the actual UpgradeStorage screen, using the real Plus plan (no invented price) */}
-      {currentPlan.id !== plusPlan.id && (
+      {/* Not released yet (M-20) — hidden behind a release flag. */}
+      {SHOW_CLOUD_BACKUP_AND_STORAGE_UPGRADES && currentPlan.id !== plusPlan.id && (
         <View style={styles.promoCard}>
           <View style={styles.promoBadge}>
             <Feather name="zap" size={12} color={colors.primaryText} />

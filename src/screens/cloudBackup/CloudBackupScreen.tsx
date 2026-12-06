@@ -11,6 +11,7 @@ import type { RootStackParamList } from '@/navigation/types';
 import { useCloudBackupStore } from '@/state/cloudBackupStore';
 import { toast } from '@/state/toastStore';
 import { makeStyles, useTheme } from '@/theme/theme';
+import { SHOW_CLOUD_BACKUP_AND_STORAGE_UPGRADES } from '@/config/releaseFlags';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CloudBackup'>;
 
@@ -135,14 +136,16 @@ export function CloudBackupScreen({ navigation }: Props) {
               : 'Enable cloud backup to see your storage usage.'}
           </Text>
         )}
-        <ActionButton
-          label="Upgrade storage"
-          onPress={() => navigation.navigate('UpgradeStorage')}
-          testID="cloud-backup-upgrade"
-        />
+        {SHOW_CLOUD_BACKUP_AND_STORAGE_UPGRADES && (
+          <ActionButton
+            label="Upgrade storage"
+            onPress={() => navigation.navigate('UpgradeStorage')}
+            testID="cloud-backup-upgrade"
+          />
+        )}
       </View>
 
-      {nearLimit && (
+      {SHOW_CLOUD_BACKUP_AND_STORAGE_UPGRADES && nearLimit && (
         <View style={styles.warningCard} testID="cloud-backup-storage-warning">
           <Feather name="alert-triangle" size={18} color={colors.warning} />
           <View style={styles.flexShrink}>

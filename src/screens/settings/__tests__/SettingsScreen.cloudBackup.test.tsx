@@ -3,6 +3,9 @@ import React from 'react';
 
 import { SettingsScreen } from '../SettingsScreen';
 
+// The feature is hidden behind a release flag (M-20); these tests cover it as it works when switched on.
+jest.mock('@/config/releaseFlags', () => ({ SHOW_CLOUD_BACKUP_AND_STORAGE_UPGRADES: true }));
+
 const navigation = { navigate: jest.fn(), goBack: jest.fn() };
 
 function renderScreen() {
