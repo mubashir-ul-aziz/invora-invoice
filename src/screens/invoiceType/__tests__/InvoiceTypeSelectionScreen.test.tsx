@@ -73,6 +73,22 @@ describe('InvoiceTypeSelectionScreen', () => {
     });
   });
 
+  it('selecting a fixed type keeps the saved Custom field set (M-05)', async () => {
+    const repo = new InMemoryBusinessRepository();
+    await repo.saveInvoiceTypeSelection({ invoiceTypeId: 'custom', customFieldKeys: ['itemName', 'sku', 'unitPrice'] });
+    mockStore = createInvoiceTypeStore(repo);
+    const view = await renderScreen();
+
+    await waitFor(() => expect(view.getByTestId('invoice-type-card-weight')).toBeTruthy());
+    fireEvent.press(view.getByTestId('invoice-type-card-weight'));
+
+    await waitFor(() => expect(navigation.goBack).toHaveBeenCalled());
+    await expect(repo.getInvoiceTypeSelection()).resolves.toMatchObject({
+      invoiceTypeId: 'weight',
+      customFieldKeys: ['itemName', 'sku', 'unitPrice'],
+    });
+  });
+
   it('selecting "Custom" navigates to the Custom Invoice Type screen without saving yet', async () => {
     mockStore = createInvoiceTypeStore(new InMemoryBusinessRepository());
     const view = await renderScreen();

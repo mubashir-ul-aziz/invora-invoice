@@ -118,8 +118,10 @@ export function CustomInvoiceTypeScreen({ navigation }: Props) {
 
   const onSubmit = handleSubmit(async (fieldKeys) => {
     try {
+      // This screen is opened by choosing "Custom" as the pricing method, so saving it selects Custom for new
+      // invoices — and the toast now says so (M-05) instead of switching the default silently.
       await save({ invoiceTypeId: 'custom', customFieldKeys: fieldKeys });
-      toast.success('Custom invoice fields saved');
+      toast.success({ title: 'Custom invoice fields saved', message: 'New invoices now use the Custom pricing method.' });
       navigation.goBack();
     } catch {
       toast.error({ title: "Couldn't save", message: 'Your custom invoice fields could not be saved. Please try again.' });

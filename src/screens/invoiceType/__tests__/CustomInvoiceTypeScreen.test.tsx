@@ -3,6 +3,7 @@ import React from 'react';
 
 import { createInvoiceTypeStore } from '@/state/invoiceTypeStore';
 import { InMemoryBusinessRepository } from '@/data/business/InMemoryBusinessRepository';
+import { toast } from '@/state/toastStore';
 
 let mockStore: ReturnType<typeof createInvoiceTypeStore>;
 
@@ -65,6 +66,7 @@ describe('CustomInvoiceTypeScreen', () => {
   });
 
   it('saves the chosen field selection as the "custom" invoice type and navigates back', async () => {
+    const toastSpy = jest.spyOn(toast, 'show');
     const repo = new InMemoryBusinessRepository();
     mockStore = createInvoiceTypeStore(repo);
     const view = await renderScreen();
@@ -82,5 +84,11 @@ describe('CustomInvoiceTypeScreen', () => {
     await expect(repo.getInvoiceTypeSelection()).resolves.toMatchObject({
       invoiceTypeId: 'custom',
     });
+    // M-05: saving also makes Custom the pricing method for new invoices, and the toast says so.
+    expect(toastSpy).toHaveBeenCalledWith('success', {
+      title: 'Custom invoice fields saved',
+      message: 'New invoices now use the Custom pricing method.',
+    });
+    toastSpy.mockRestore();
   });
 });

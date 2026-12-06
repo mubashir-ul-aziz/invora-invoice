@@ -26,7 +26,10 @@ export const DEFAULT_CUSTOM_FIELD_KEYS: FieldKey[] = ['itemName', 'quantity', 'u
  */
 export interface InvoiceTypeSelection {
   invoiceTypeId: InvoiceTypeId;
-  /** Field keys chosen for the "custom" method, in display order. Ignored (and persisted empty) for fixed methods. */
+  /**
+   * Field keys chosen for the "custom" method, in display order. Only used by the Custom method, but kept while a
+   * fixed method is selected (M-05), so switching to Weight and back doesn't lose the Custom field set.
+   */
   customFieldKeys: FieldKey[];
   updatedAt: string;
 }

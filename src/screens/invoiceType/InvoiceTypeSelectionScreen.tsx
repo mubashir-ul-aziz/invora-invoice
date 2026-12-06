@@ -63,7 +63,8 @@ export function InvoiceTypeSelectionScreen({ navigation }: Props) {
 
   const selectFixedType = async (id: (typeof INVOICE_TYPE_REGISTRY)[number]['id']) => {
     try {
-      await save({ invoiceTypeId: id, customFieldKeys: [] });
+      // Keep the saved Custom field set (M-05) — choosing another method must not wipe it.
+      await save({ invoiceTypeId: id, customFieldKeys: selection?.customFieldKeys ?? [] });
       const label = INVOICE_TYPE_REGISTRY.find((definition) => definition.id === id)?.label;
       toast.success(label ? `Pricing method set to ${label}` : 'Pricing method saved');
       navigation.goBack();

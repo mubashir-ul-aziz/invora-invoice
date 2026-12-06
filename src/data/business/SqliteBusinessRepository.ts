@@ -304,10 +304,8 @@ export class SqliteBusinessRepository implements BusinessRepository {
       name,
       businessCode,
       invoiceType: input.invoiceTypeId,
-      customInvoiceFields:
-        input.invoiceTypeId === 'custom'
-          ? JSON.stringify(normalizeCustomFieldKeys(input.customFieldKeys))
-          : null,
+      // Kept whatever method is selected (M-05): picking a fixed method must not wipe the Custom field set.
+      customInvoiceFields: input.customFieldKeys.length > 0 ? JSON.stringify(normalizeCustomFieldKeys(input.customFieldKeys)) : null,
       shareSlug,
       createdAt,
       updatedAt: now,

@@ -175,8 +175,8 @@ export class InMemoryBusinessRepository implements BusinessRepository {
       defaultPaymentTermsDays: this.row?.defaultPaymentTermsDays ?? null,
       defaultInvoiceTemplate: this.row?.defaultInvoiceTemplate ?? 'classic',
       invoiceType: input.invoiceTypeId,
-      customFieldKeys:
-        input.invoiceTypeId === 'custom' ? normalizeCustomFieldKeys(input.customFieldKeys) : [],
+      // Kept whatever method is selected (M-05): picking a fixed method must not wipe the Custom field set.
+      customFieldKeys: input.customFieldKeys.length > 0 ? normalizeCustomFieldKeys(input.customFieldKeys) : [],
       customUnits: this.row?.customUnits ?? { ...EMPTY_CUSTOM_UNITS },
       updatedAt: now,
     };

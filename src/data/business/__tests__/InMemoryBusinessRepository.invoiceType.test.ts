@@ -29,7 +29,7 @@ describe('InMemoryBusinessRepository — invoice type selection (Phase 3)', () =
     expect(saved.customFieldKeys).toEqual(['itemName', 'sku', 'unitPrice', 'tax']);
   });
 
-  it('clears the stored custom field list when switching away from "custom"', async () => {
+  it('keeps the custom field list when switching away from "custom" (M-05)', async () => {
     const repo = new InMemoryBusinessRepository();
     await repo.saveInvoiceTypeSelection({
       invoiceTypeId: 'custom',
@@ -39,7 +39,8 @@ describe('InMemoryBusinessRepository — invoice type selection (Phase 3)', () =
       invoiceTypeId: 'general',
       customFieldKeys: ['sku'],
     });
-    expect(saved.customFieldKeys).toEqual([]);
+    expect(saved.invoiceTypeId).toBe('general');
+    expect(saved.customFieldKeys).toEqual(['itemName', 'sku', 'unitPrice']);
   });
 
   it('does not clobber the business profile or invoice settings when saving an invoice type selection', async () => {
