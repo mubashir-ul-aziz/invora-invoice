@@ -15,7 +15,7 @@ import { KeyboardAvoidingScreen } from '@/components/shared/KeyboardAvoidingScre
 import { InvoiceLimitModal } from '@/components/subscription/InvoiceLimitModal';
 import { previewNextInvoiceNumber } from '@/domain/business/types';
 import { calculateInvoiceTotals, calculateLineTotal, toLineCalcInput } from '@/domain/invoice/calculations';
-import { InvoiceCancelledError } from '@/domain/invoice/errors';
+import { InvoiceCancelledError, InvoiceTotalBelowPaidError } from '@/domain/invoice/errors';
 import { NumericLimitError } from '@/domain/shared/numericLimits';
 import { logInvoiceSaveFailure } from '@/domain/invoice/saveDiagnostics';
 import { formValuesToInvoiceDetails, invoiceToDetailsFormDefaults } from '@/domain/invoice/formMapping';
@@ -128,6 +128,14 @@ export function InvoiceReviewScreen({ navigation }: Props) {
       }
       if (error instanceof InvoiceCancelledError) {
         toast.error({ title: 'Invoice is cancelled', message: error.message });
+        return;
+      }
+      if (error instanceof InvoiceTotalBelowPaidError) {
+        // M-15: nothing was saved; the draft is kept so the user can adjust the items.
+        toast.error({
+          title: 'Total is below payments',
+          message: `This invoice already has ${formatMoney(error.amountPaid)} in payments, so its total can't be less than that. Adjust the items, or edit or delete a payment first.`,
+        });
         return;
       }
       if (error instanceof NumericLimitError) {

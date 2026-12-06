@@ -10,7 +10,7 @@ import {
 import type { InvoiceRepository } from '@/data/invoice/InvoiceRepository';
 import type { PaymentTotalsRepository } from '@/data/paymentTotals/PaymentTotalsRepository';
 import type { InvoiceCreationGate } from '@/data/subscription/EntitlementService';
-import { calculateLineTotal, sumInvoiceTotals, toLineCalcInput, type InvoiceTotals } from '@/domain/invoice/calculations';
+import { calculateInvoiceTotals, calculateLineTotal, sumInvoiceTotals, toLineCalcInput, type InvoiceTotals } from '@/domain/invoice/calculations';
 import { computeInvoiceStatus } from '@/domain/invoice/status';
 import {
   EMPTY_INVOICE_FILTER,
@@ -24,7 +24,7 @@ import { toBusinessSnapshot } from '@/domain/invoice/partySnapshot';
 import type { InvoiceTypeId } from '@/domain/invoiceType/invoiceTypeRegistry';
 import { resolveCustomFieldKeys } from '@/domain/invoiceType/types';
 import { INVOICE_TOTAL_LIMIT_MESSAGE, isMoneyWithinLimit, NumericLimitError } from '@/domain/shared/numericLimits';
-import { InvoiceCancelledError, InvoiceHasPaymentsError } from '@/domain/invoice/errors';
+import { InvoiceCancelledError, InvoiceHasPaymentsError, InvoiceTotalBelowPaidError } from '@/domain/invoice/errors';
 import { logInvoiceSaveFailure, type InvoiceSaveStage } from '@/domain/invoice/saveDiagnostics';
 import { InvoiceLimitError } from '@/domain/subscription/invoiceAccess';
 
@@ -38,6 +38,7 @@ function isExpectedSaveOutcome(error: unknown): boolean {
     error instanceof InvoiceLimitError ||
     error instanceof NumericLimitError ||
     error instanceof InvoiceCancelledError ||
+    error instanceof InvoiceTotalBelowPaidError ||
     isReadOnlyModeError(error)
   );
 }
@@ -273,6 +274,11 @@ export function createInvoiceStore(
         const existing = await invoiceRepository.getById(id);
         if (existing) {
           assertInvoiceWithinLimits(input.items, existing.invoiceTypeId);
+          // The total can't drop below what's already been paid (M-15): that would leave a negative balance.
+          const amountPaid = await paymentTotalsRepository.getTotalPaid(id);
+          if (amountPaid > 0 && calculateInvoiceTotals(input.items.map((line) => toLineCalcInput(line)), existing.invoiceTypeId).grandTotal < amountPaid) {
+            throw new InvoiceTotalBelowPaidError(amountPaid);
+          }
         }
         const updated = await invoiceRepository.update(id, input);
         await get().load();

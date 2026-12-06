@@ -4,6 +4,7 @@ import type { BackfillDatabase } from '@/data/db/invoiceSnapshotBackfill';
 import { backfillInvoiceSnapshots } from '@/data/db/invoiceSnapshotBackfill';
 import { InMemoryInvoiceRepository } from '@/data/invoice/InMemoryInvoiceRepository';
 import { InMemoryPaymentRepository } from '@/data/payment/InMemoryPaymentRepository';
+import { ZeroPaymentTotalsRepository } from '@/data/paymentTotals/ZeroPaymentTotalsRepository';
 import { FakePdfService } from '@/data/pdf/FakePdfService';
 import type { Customer } from '@/domain/customer/types';
 import type { Invoice } from '@/domain/invoice/types';
@@ -63,7 +64,7 @@ async function setUp(resolveLogo: (uri: string | null) => Promise<string | null>
   const customers = new InMemoryCustomerRepository([customer]);
   const business = new InMemoryBusinessRepository();
   await business.saveProfile(profile);
-  const invoiceStore = createInvoiceStore(invoices, business, new InMemoryPaymentRepository() as never);
+  const invoiceStore = createInvoiceStore(invoices, business, new ZeroPaymentTotalsRepository());
   const pdfService = new FakePdfService();
   const pdfStore = createPdfStore({
     invoiceRepository: invoices,

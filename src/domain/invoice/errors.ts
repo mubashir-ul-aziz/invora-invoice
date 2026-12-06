@@ -23,3 +23,14 @@ export class InvoiceHasPaymentsError extends Error {
     this.name = 'InvoiceHasPaymentsError';
   }
 }
+
+/**
+ * Thrown when an edit would bring an invoice's grand total below what has already been paid on it (M-15) — that
+ * would leave a negative balance and a wrong status. Nothing is saved.
+ */
+export class InvoiceTotalBelowPaidError extends Error {
+  constructor(readonly amountPaid: number) {
+    super("The new total is less than what's already been paid on this invoice.");
+    this.name = 'InvoiceTotalBelowPaidError';
+  }
+}
