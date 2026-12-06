@@ -64,6 +64,7 @@ export function InvoicePdfPreviewScreen({ navigation, route }: Props) {
     sharePdf,
     shareViaEmail,
     isEmailAvailable,
+    pdfUnavailableMessage,
   } = usePdfStore();
   const [emailAvailable, setEmailAvailable] = useState(false);
   const [busyAction, setBusyAction] = useState<string | null>(null);
@@ -138,6 +139,13 @@ export function InvoicePdfPreviewScreen({ navigation, route }: Props) {
   return (
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} testID="pdf-preview-screen">
+        {/* Web (H-03): no PDF file can be made, so say so up front instead of offering actions that freeze the tab. */}
+        {!!pdfUnavailableMessage && (
+          <View style={styles.unavailableBanner} testID="pdf-unavailable-banner" accessibilityRole="alert">
+            <Feather name="smartphone" size={16} color={colors.primary} />
+            <Text style={styles.unavailableText}>{pdfUnavailableMessage}</Text>
+          </View>
+        )}
         {/* Header context strip */}
         <View style={styles.headerStrip}>
           <View style={styles.headerTopRow}>
@@ -304,7 +312,8 @@ export function InvoicePdfPreviewScreen({ navigation, route }: Props) {
           </View>
         </View>
 
-        {/* Quick Dispatch grid */}
+        {/* Quick Dispatch grid — only where a PDF file can actually be made */}
+        {!pdfUnavailableMessage && (
         <View style={styles.dispatchSection}>
           <Text style={styles.sectionTitle}>Quick Dispatch &amp; Share</Text>
           <View style={styles.dispatchGrid}>
@@ -330,9 +339,11 @@ export function InvoicePdfPreviewScreen({ navigation, route }: Props) {
             )}
           </View>
         </View>
+        )}
       </ScrollView>
 
       {/* Sticky bottom action bar */}
+      {!pdfUnavailableMessage && (
       <View style={styles.footer}>
         <View style={styles.footerShareWrap}>
           <ActionButton
@@ -354,6 +365,7 @@ export function InvoicePdfPreviewScreen({ navigation, route }: Props) {
           />
         </View>
       </View>
+      )}
     </View>
   );
 }
@@ -532,6 +544,17 @@ const useStyles = makeStyles((colors) => ({
   textBlock: { gap: 4, marginTop: 6 },
 
   dispatchSection: { gap: 10 },
+  unavailableBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.primary,
+  },
+  unavailableText: { flex: 1, color: colors.text, fontSize: 13 },
   dispatchGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   dispatchTile: {
     flexBasis: '47%',

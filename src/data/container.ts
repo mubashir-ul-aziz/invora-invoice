@@ -36,6 +36,7 @@ import type { PaymentTotalsRepository } from './paymentTotals/PaymentTotalsRepos
 import type { OnboardingRepository } from './onboarding/OnboardingRepository';
 import { SqliteOnboardingRepository } from './onboarding/SqliteOnboardingRepository';
 import { ExpoPdfService } from './pdf/ExpoPdfService';
+import { WebPdfService } from './pdf/WebPdfService';
 import { SqliteThemeRepository } from './theme/SqliteThemeRepository';
 import type { ThemeRepository } from './theme/ThemeRepository';
 import { ReviewService } from './review/ReviewService';
@@ -254,7 +255,8 @@ export function getShareLinkService(): ShareLinkService {
 /** See the doc comment on `PdfService` (Phase 9 — PDF and Sharing). */
 export function getPdfService(): PdfService {
   if (!pdfService) {
-    pdfService = new ExpoPdfService();
+    // Web: expo-print's printToFileAsync is window.print() for the app page and freezes the tab (H-03).
+    pdfService = Platform.OS === 'web' ? new WebPdfService() : new ExpoPdfService();
   }
   return pdfService;
 }

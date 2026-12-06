@@ -34,6 +34,11 @@ interface PdfState {
   invoice: Invoice | null;
   data: InvoicePdfData | null;
   pdfUri: string | null;
+  /**
+   * Set when this platform can't create PDF files (web, H-03): the invoice preview (`data`) is still shown, with this
+   * message in place of the share/print actions, and no file is ever generated.
+   */
+  pdfUnavailableMessage: string | null;
   /** Loads everything an invoice's PDF needs and generates the initial file. `template` defaults to the business's own default invoice template. */
   loadForInvoice: (invoiceId: string, template?: InvoiceTemplate) => Promise<void>;
   /** Switches templates for the currently loaded invoice and regenerates the PDF file — the Preview screen's template picker. */
@@ -146,6 +151,7 @@ export function createPdfStore(overrides: Partial<PdfStoreDeps> = {}) {
     invoice: null,
     data: null,
     pdfUri: null,
+    pdfUnavailableMessage: deps.pdfService.unavailableReason ?? null,
 
     loadForInvoice: async (invoiceId, template) => {
       lastRequest = { invoiceId, template };
@@ -159,6 +165,10 @@ export function createPdfStore(overrides: Partial<PdfStoreDeps> = {}) {
         const settings = await deps.businessRepository.getInvoiceSettings();
         const resolvedTemplate = template ?? settings?.defaultInvoiceTemplate ?? 'classic';
         const data = await buildData(deps, invoice, resolvedTemplate);
+        if (deps.pdfService.unavailableReason) {
+          set({ invoice, data, pdfUri: null, status: 'ready' });
+          return;
+        }
         const pdfUri = assertPdfUri(await deps.pdfService.generatePdf(renderInvoiceHtml(data), { fileName: invoicePdfFileName(invoice.invoiceNumber) }));
         set({ invoice, data, pdfUri, status: 'ready' });
       } catch (err) {
@@ -175,6 +185,10 @@ export function createPdfStore(overrides: Partial<PdfStoreDeps> = {}) {
       set({ status: 'loading', error: null });
       try {
         const data = await buildData(deps, invoice, template);
+        if (deps.pdfService.unavailableReason) {
+          set({ data, pdfUri: null, status: 'ready' });
+          return;
+        }
         const pdfUri = assertPdfUri(await deps.pdfService.generatePdf(renderInvoiceHtml(data), { fileName: invoicePdfFileName(invoice.invoiceNumber) }));
         set({ data, pdfUri, status: 'ready' });
       } catch (err) {

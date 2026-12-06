@@ -3,6 +3,7 @@ import { InMemoryCustomerRepository } from '@/data/customer/InMemoryCustomerRepo
 import { InMemoryInvoiceRepository } from '@/data/invoice/InMemoryInvoiceRepository';
 import { InMemoryPaymentRepository } from '@/data/payment/InMemoryPaymentRepository';
 import { FakePdfService } from '@/data/pdf/FakePdfService';
+import { PDF_UNAVAILABLE_ON_WEB_MESSAGE, WebPdfService } from '@/data/pdf/WebPdfService';
 import type { Customer } from '@/domain/customer/types';
 import type { Invoice } from '@/domain/invoice/types';
 import type { Payment } from '@/domain/payment/types';
@@ -92,6 +93,32 @@ async function buildStore(options: { payments?: Payment[] } = {}) {
 }
 
 describe('pdfStore', () => {
+  it('on web (H-03) shows the invoice preview without ever generating a PDF file', async () => {
+    const pdfService = new WebPdfService();
+    const generate = jest.spyOn(pdfService, 'generatePdf');
+    const store = createPdfStore({
+      invoiceRepository: new InMemoryInvoiceRepository([invoice]),
+      customerRepository: new InMemoryCustomerRepository([customer]),
+      businessRepository: await seedBusinessRepository(),
+      paymentRepository: new InMemoryPaymentRepository(),
+      pdfService,
+      resolveLogo: async () => null,
+    });
+    await store.getState().loadForInvoice('inv_1');
+    await store.getState().setTemplate('modern');
+    const state = store.getState();
+    expect(state.status).toBe('ready');
+    expect(state.data?.invoiceNumber).toBe('INV-1');
+    expect(state.pdfUri).toBeNull();
+    expect(state.pdfUnavailableMessage).toBe(PDF_UNAVAILABLE_ON_WEB_MESSAGE);
+    expect(generate).not.toHaveBeenCalled();
+  });
+
+  it('has no "unavailable" message where PDFs work', async () => {
+    const { store } = await buildStore();
+    expect(store.getState().pdfUnavailableMessage).toBeNull();
+  });
+
   it('loads an invoice and generates a PDF using the business default template', async () => {
     const { store, pdfService } = await buildStore();
     await store.getState().loadForInvoice('inv_1');

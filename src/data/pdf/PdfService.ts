@@ -11,6 +11,12 @@
  */
 export interface PdfService {
   /**
+   * Set when this platform can't produce PDF files at all (the web build — see `WebPdfService`, H-03). The PDF
+   * store then shows the in-app preview with this message instead of generating, sharing or printing a file.
+   * Omitted on platforms where PDFs work.
+   */
+  readonly unavailableReason?: string;
+  /**
    * Renders an HTML string to a local PDF file and returns its `file://` URI. Purely local — no network call, per
    * "PDF generation must work offline". `fileName` (e.g. "INV-483920-12.pdf") is the name the file is shared under;
    * without it, or if naming fails, the print engine's own (random) name is kept.
