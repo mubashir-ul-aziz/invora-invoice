@@ -29,7 +29,7 @@ describe('invoice line validation messages (QA BUG-02)', () => {
     ['negative quantity', { quantity: '-5' }, 'quantity', "Quantity can't be negative."],
     ['malformed decimal 1..5', { quantity: '1..5' }, 'quantity', 'Enter a valid quantity.'],
     ['non-numeric quantity', { quantity: 'abc' }, 'quantity', 'Enter a valid quantity.'],
-    ['comma thousands 1,000', { quantity: '1,000' }, 'quantity', 'Enter a valid quantity.'],
+    ['comma thousands 1,000 (M-09 message)', { quantity: '1,000' }, 'quantity', "Don't use thousands separators — enter 1000, not 1,000."],
     ['discount over 100%', { discountPercent: '101' }, 'discountPercent', 'Enter a percentage between 0 and 100.'],
     ['non-numeric discount', { discountPercent: 'abc' }, 'discountPercent', 'Enter a percentage between 0 and 100.'],
     ['negative discount', { discountPercent: '-5' }, 'discountPercent', 'Enter a percentage between 0 and 100.'],
@@ -39,9 +39,9 @@ describe('invoice line validation messages (QA BUG-02)', () => {
     ['empty unit price', { unitPrice: '' }, 'unitPrice', 'Enter a valid unit price.'],
     ['empty required quantity', { quantity: '' }, 'quantity', 'Quantity is required.'],
     ['zero quantity', { quantity: '0' }, 'quantity', 'Enter a quantity greater than 0.'],
-    ['7 decimal places', { quantity: '1.1234567' }, 'quantity', 'Quantity can have at most 6 decimal places.'],
+    ['3 decimal places (M-09)', { quantity: '1.234' }, 'quantity', 'Use at most 2 decimal places'],
     ['quantity over the limit', { quantity: '100000000' }, 'quantity', "Quantity can't be more than 99,999,999."],
-    ['unit price with 5 decimals', { unitPrice: '1.12345' }, 'unitPrice', 'Unit price can have at most 4 decimal places.'],
+    ['unit price with 3 decimals (M-09)', { unitPrice: '1.123' }, 'unitPrice', 'Use at most 2 decimal places'],
   ])('%s: rejected with exactly one correct message', (_name, values, path, message) => {
     expect(issues(values)).toEqual([{ path, message }]);
   });

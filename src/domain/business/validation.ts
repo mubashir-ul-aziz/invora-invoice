@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { currencyCodeField } from '@/domain/business/currencies';
 import { isValidPhone, isValidUrl, normalizeUrl } from '@/domain/businessCard/validation';
+import { normalizeDecimalText, percentTextMessage } from '@/domain/shared/numericLimits';
 
 /**
  * Phone/URL normalization and validation are shared with the Digital
@@ -77,11 +78,14 @@ export const invoiceSettingsFormSchema = z.object({
     .trim()
     .optional()
     .nullable()
-    .transform((value) => (value ? value : null))
-    .refine(
-      (value) => value === null || (/^\d+(\.\d+)?$/.test(value) && Number(value) <= 100),
-      { message: 'Enter a tax rate between 0 and 100.' },
-    )
+    // "7,5" → "7.5"; at most 2 decimal places (M-09).
+    .transform((value) => (value ? normalizeDecimalText(value) : null))
+    .superRefine((value, ctx) => {
+      const message = value === null ? null : percentTextMessage(value, 'Enter a tax rate between 0 and 100.');
+      if (message) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message });
+      }
+    })
     .transform((value) => (value === null ? null : Number(value))),
   defaultPaymentTermsDays: z.number().int().min(0).nullable(),
   defaultInvoiceTemplate: z.enum(['classic', 'modern', 'compact']),

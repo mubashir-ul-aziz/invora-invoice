@@ -8,9 +8,12 @@ import {
   formatLimit,
   isMoneyWithinLimit,
   isValidDecimalText,
+  malformedDecimalMessage,
   MAX_CALCULATED_QUANTITY,
   MEASURE_LIMIT,
   MONEY_LIMIT,
+  normalizeDecimalText,
+  percentTextMessage,
   PRICE_LIMIT,
   TOTAL_MEASURE_LIMIT,
   type DecimalLimit,
@@ -46,6 +49,8 @@ const NEGATIVE_DECIMAL = /^-\s*\d+(\.\d+)?$/;
 const optionalDecimalField = (label: string, limit: DecimalLimit) => {
   const capitalized = label.charAt(0).toUpperCase() + label.slice(1);
   return optionalTrimmed()
+    // "12,50" → "12.50" (M-09); a thousands separator ("1,000") is left as typed and rejected below.
+    .transform((value) => (value === null ? null : normalizeDecimalText(value)))
     .superRefine((value, ctx) => {
       if (value === null) {
         return;
@@ -53,7 +58,9 @@ const optionalDecimalField = (label: string, limit: DecimalLimit) => {
       if (!WELL_FORMED_DECIMAL.test(value)) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: NEGATIVE_DECIMAL.test(value) ? `${capitalized} can't be negative.` : `Enter a valid ${label}.`,
+          message: NEGATIVE_DECIMAL.test(value)
+            ? `${capitalized} can't be negative.`
+            : (malformedDecimalMessage(value, `Enter a valid ${label}.`) ?? `Enter a valid ${label}.`),
         });
         return;
       }
@@ -92,8 +99,12 @@ function allNumericFieldsParsed(values: Record<(typeof NUMERIC_LINE_FIELDS)[numb
 }
 
 const optionalPercentField = optionalTrimmed()
-  .refine((value) => value === null || (/^\d+(\.\d+)?$/.test(value) && Number(value) <= 100), {
-    message: 'Enter a percentage between 0 and 100.',
+  .transform((value) => (value === null ? null : normalizeDecimalText(value)))
+  .superRefine((value, ctx) => {
+    const message = value === null ? null : percentTextMessage(value, 'Enter a percentage between 0 and 100.');
+    if (message) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message });
+    }
   })
   .transform((value) => (value === null ? null : Number(value)));
 

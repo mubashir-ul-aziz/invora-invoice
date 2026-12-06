@@ -46,11 +46,12 @@ describe('invoice line limits (BUG-06)', () => {
     );
   });
 
-  it('accepts the largest single-line amount and keeps sub-cent unit prices exactly', () => {
+  it('accepts the largest single-line amount; a third decimal is rejected (M-09)', () => {
     const max = general.safeParse(lineValues({ unitPrice: '9999999999.99' }));
     expect(max.success).toBe(true);
-    const subCent = general.safeParse(lineValues({ quantity: '2', unitPrice: '12.345' }));
-    expect(subCent.success && subCent.data.unitPrice).toBe(12.345);
+    expect(messageFor(general.safeParse(lineValues({ quantity: '2', unitPrice: '12.345' })), 'unitPrice')).toBe('Use at most 2 decimal places');
+    const subCent = general.safeParse(lineValues({ quantity: '2', unitPrice: '12,34' }));
+    expect(subCent.success && subCent.data.unitPrice).toBe(12.34);
   });
 
   it('validates the calculated line total, not just each input', () => {
@@ -74,8 +75,8 @@ describe('invoice line limits (BUG-06)', () => {
     expect(messageFor(general.safeParse(lineValues({ quantity: '100000000' })), 'quantity')).toBe(
       "Quantity can't be more than 99,999,999.",
     );
-    expect(messageFor(general.safeParse(lineValues({ quantity: '1.1234567' })), 'quantity')).toBe(
-      'Quantity can have at most 6 decimal places.',
+    expect(messageFor(general.safeParse(lineValues({ quantity: '1.234' })), 'quantity')).toBe(
+      'Use at most 2 decimal places',
     );
   });
 
@@ -84,12 +85,12 @@ describe('invoice line limits (BUG-06)', () => {
     expect(messageFor(area.safeParse(lineValues({ length: '100000000', width: '1' })), 'length')).toBe(
       "Length can't be more than 99,999,999.",
     );
-    expect(messageFor(area.safeParse(lineValues({ length: '1000000', width: '1000000', unitPrice: '0.0001' })), 'length')).toBe(
+    expect(messageFor(area.safeParse(lineValues({ length: '1000000', width: '1000000', unitPrice: '0.01' })), 'length')).toBe(
       "The calculated area can't be more than 999,999,999,999.",
     );
     const volume = invoiceLineFormSchemaForPricingMethod('volume');
     expect(
-      messageFor(volume.safeParse(lineValues({ length: '10000', width: '10000', height: '10000', unitPrice: '0.0001' })), 'length'),
+      messageFor(volume.safeParse(lineValues({ length: '10000', width: '10000', height: '10000', unitPrice: '0.01' })), 'length'),
     ).toBe("The calculated volume can't be more than 999,999,999,999.");
     expect(volume.safeParse(lineValues({ length: '2.5', width: '1.2', height: '0.75', unitPrice: '40' })).success).toBe(true);
   });
@@ -126,9 +127,9 @@ describe('catalog item limits (BUG-06)', () => {
       "Price can't be more than 9,999,999,999.99.",
     );
     expect(messageFor(itemFormSchema.safeParse(item({ defaultPrice: '1.23456' })), 'defaultPrice')).toBe(
-      'Price can have at most 4 decimal places.',
+      'Use at most 2 decimal places',
     );
-    expect(itemFormSchema.safeParse(item({ defaultPrice: '12.345' })).success).toBe(true);
+    expect(itemFormSchema.safeParse(item({ defaultPrice: '12,34' })).success).toBe(true);
   });
 
   it('limits measurements', () => {
@@ -147,7 +148,7 @@ describe('payment limits (BUG-06)', () => {
       "Amount can't be more than 9,999,999,999.99.",
     );
     expect(messageFor(paymentFormSchema.safeParse(payment('100.001')), 'amount')).toBe(
-      'Amount can have at most 2 decimal places.',
+      'Use at most 2 decimal places',
     );
   });
 });

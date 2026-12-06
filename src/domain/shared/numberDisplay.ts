@@ -1,4 +1,4 @@
-import { MEASURE_LIMIT } from './numericLimits';
+import { MEASURE_DISPLAY_DECIMALS } from './numericLimits';
 
 /**
  * Display-only formatting for invoice quantities and measurements (QA BUG-03).
@@ -8,8 +8,8 @@ import { MEASURE_LIMIT } from './numericLimits';
  * correct invoice look wrong: "10.5 ft × 8.25 ft = 86.63 ft² × $3.99 = $345.63",
  * when 86.63 × 3.99 = $345.65 (the priced 86.625 ft² gives $345.63).
  *
- * Shows up to `MEASURE_LIMIT.decimals` (6) places, the most any measurement can
- * be entered with, without trailing zeros ("2.5", not "2.50"), and with
+ * Shows up to `MEASURE_DISPLAY_DECIMALS` (6) places, the most any saved measurement
+ * can have, without trailing zeros ("2.5", not "2.50"), and with
  * thousands separators like money ("60,000"). It never changes a stored or
  * priced value. A calculated area/volume can have more than 6 decimals; it is
  * shown rounded to 6, which can only matter for unit prices above
@@ -19,7 +19,7 @@ export function formatMeasure(value: number): string {
   if (!Number.isFinite(value)) {
     return String(value);
   }
-  return formatTrimmed(value, MEASURE_LIMIT.decimals, 0);
+  return formatTrimmed(value, MEASURE_DISPLAY_DECIMALS, 0);
 }
 
 /**

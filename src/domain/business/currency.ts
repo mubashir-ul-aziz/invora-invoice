@@ -1,5 +1,5 @@
 import { formatTrimmed } from '@/domain/shared/numberDisplay';
-import { PRICE_LIMIT } from '@/domain/shared/numericLimits';
+import { PRICE_DISPLAY_DECIMALS } from '@/domain/shared/numericLimits';
 
 /**
  * Maps a business's stored 3-letter currency code (`BusinessProfile.currency`
@@ -52,13 +52,13 @@ export function formatCurrency(amount: number, currency: string | null | undefin
 }
 
 /**
- * A **unit price** for display — like `formatCurrency`, but keeping the up-to-4 decimals a unit price may be entered
- * with (`PRICE_LIMIT.decimals`): `1.1234` → `"$1.1234"`, `33.333` → `"€33.333"`, `3.99` → `"$3.99"`, `5` → `"$5.00"`.
+ * A **unit price** for display — like `formatCurrency`, but keeping the up-to-4 decimals a unit price may have been saved
+ * with (`PRICE_DISPLAY_DECIMALS`; new input allows 2 since M-09): `1.1234` → `"$1.1234"`, `33.333` → `"€33.333"`, `3.99` → `"$3.99"`, `5` → `"$5.00"`.
  * A line is priced from the full unit price, so showing it rounded to cents made "3 × $1.12 = $3.37" look wrong
  * (QA BUG-03). Totals and every other money amount stay at 2 decimals (`formatCurrency`).
  */
 export function formatUnitPrice(amount: number, currency: string | null | undefined): string {
-  return `${amount < 0 ? '-' : ''}${getCurrencySymbol(currency)}${formatTrimmed(Math.abs(amount), PRICE_LIMIT.decimals, 2)}`;
+  return `${amount < 0 ? '-' : ''}${getCurrencySymbol(currency)}${formatTrimmed(Math.abs(amount), PRICE_DISPLAY_DECIMALS, 2)}`;
 }
 
 /** `3000` → `"3,000.00"` — the unsigned, symbol-less half of `formatCurrency`, for layouts that render the symbol separately. */

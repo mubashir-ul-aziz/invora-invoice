@@ -1,6 +1,12 @@
 import { z } from 'zod';
 
-import { decimalLimitMessage, MONEY_LIMIT } from '@/domain/shared/numericLimits';
+import {
+  decimalLimitMessage,
+  MONEY_LIMIT,
+  normalizeDecimalText,
+  THOUSANDS_SEPARATOR_MESSAGE,
+  usesThousandsSeparator,
+} from '@/domain/shared/numericLimits';
 
 /**
  * Zod schema for the Record/Edit Payment form. `amount` must be a positive
@@ -32,6 +38,9 @@ export const paymentFormSchema = z.object({
   amount: z
     .string()
     .trim()
+    // "12,50" → "12.50" (M-09); a thousands separator ("1,000") gets its own message.
+    .transform(normalizeDecimalText)
+    .refine((value) => !usesThousandsSeparator(value), { message: THOUSANDS_SEPARATOR_MESSAGE, abort: true })
     .refine((value) => /^\d+(\.\d+)?$/.test(value) && Number(value) > 0, {
       message: 'Enter an amount greater than 0.',
     })
@@ -70,8 +79,8 @@ export function amountTextExceedsBalance(text: string, maxAmount: number | null 
   if (maxAmount == null) {
     return false;
   }
-  const trimmed = text.trim();
-  return /^\d+(\.\d+)?$/.test(trimmed) && Number(trimmed) > maxAmount;
+  const normalized = normalizeDecimalText(text);
+  return /^\d+(\.\d+)?$/.test(normalized) && Number(normalized) > maxAmount;
 }
 
 /**

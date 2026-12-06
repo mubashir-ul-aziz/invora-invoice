@@ -57,7 +57,9 @@ describe('required quantity (BUG-05)', () => {
   it('keeps the existing messages for zero and malformed quantities', () => {
     const schema = invoiceLineFormSchemaForPricingMethod('general');
     expect(quantityMessage(schema.safeParse(lineValues({ quantity: '0' })))).toBe('Enter a quantity greater than 0.');
-    expect(quantityMessage(schema.safeParse(lineValues({ quantity: '1,5' })))).toBe('Enter a valid quantity.');
+    // '1,5' is read as 1.5 since M-09; malformed text still gets the existing message.
+    expect(quantityMessage(schema.safeParse(lineValues({ quantity: '1,5' })))).toBeUndefined();
+    expect(quantityMessage(schema.safeParse(lineValues({ quantity: '1..5' })))).toBe('Enter a valid quantity.');
   });
 
   it('preserves valid decimal quantities through validation and mapping', () => {

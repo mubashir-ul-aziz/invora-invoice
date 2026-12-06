@@ -1,6 +1,7 @@
 import React from 'react';
 import { Text, TextInput, View, type TextInputProps } from 'react-native';
 
+import { acceptDecimalKeystroke } from '@/domain/shared/numericLimits';
 import { MIN_TOUCH_TARGET } from '@/theme/colors';
 import { makeStyles, useTheme } from '@/theme/theme';
 
@@ -51,6 +52,12 @@ export function FormField({ label, error, testID, style, accessibilityLabel, acc
     : undefined;
   const spokenName = accessibilityLabel ?? (label ? accessibleFieldName(label) : undefined);
   const disabled = inputProps.editable === false;
+  // Decimal inputs ignore a typed third decimal digit (M-09); the schemas enforce the same 2-place rule.
+  const { onChangeText } = inputProps;
+  const handleChangeText =
+    inputProps.keyboardType === 'decimal-pad' && onChangeText
+      ? (next: string) => onChangeText(acceptDecimalKeystroke(inputProps.value ?? '', next))
+      : onChangeText;
   return (
     <View style={styles.container}>
       {!!label && (
@@ -60,6 +67,7 @@ export function FormField({ label, error, testID, style, accessibilityLabel, acc
       )}
       <TextInput
         {...inputProps}
+        onChangeText={handleChangeText}
         testID={testID}
         accessibilityLabel={spokenName}
         accessibilityHint={error ?? accessibilityHint}

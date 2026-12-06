@@ -66,7 +66,7 @@ describe('Creating a catalog item from the invoice Items step (BUG-11)', () => {
     await fireEvent.press(view.getByTestId('action-create-item'));
     await waitFor(() => expect(view.getByTestId('field-name')).toBeTruthy());
     await fireEvent.changeText(view.getByTestId('field-name'), 'New Gadget');
-    await fireEvent.changeText(view.getByTestId('field-defaultPrice'), '12.345');
+    await fireEvent.changeText(view.getByTestId('field-defaultPrice'), '12.34');
 
     // Two rapid taps on Save.
     const save = view.getByTestId('save-item');
@@ -76,7 +76,7 @@ describe('Creating a catalog item from the invoice Items step (BUG-11)', () => {
     const after = useInvoiceDraftStore.getState();
     expect(after.items.map((line) => line.itemName)).toEqual(['Existing Line', 'New Gadget']);
     expect(after.items[0].quantity).toBe(2);
-    expect(after.items[1].unitPrice).toBe(12.345);
+    expect(after.items[1].unitPrice).toBe(12.34);
     expect(after.customer?.name).toBe('Acme Co');
     expect(after.invoiceTypeId).toBe('general');
     expect((await items.list()).map((item) => item.name).sort()).toEqual(['Catalog Widget', 'New Gadget']);

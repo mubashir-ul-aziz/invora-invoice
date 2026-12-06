@@ -1,6 +1,14 @@
 import { z } from 'zod';
 
-import { decimalLimitMessage, MEASURE_LIMIT, PRICE_LIMIT, type DecimalLimit } from '@/domain/shared/numericLimits';
+import {
+  decimalLimitMessage,
+  malformedDecimalMessage,
+  MEASURE_LIMIT,
+  normalizeDecimalText,
+  percentTextMessage,
+  PRICE_LIMIT,
+  type DecimalLimit,
+} from '@/domain/shared/numericLimits';
 
 const optionalTrimmed = () =>
   z
@@ -20,25 +28,37 @@ const withinLimit = (limit: DecimalLimit, label: string) => (value: string | nul
   }
 };
 
+const wellFormed = (label: string) => (value: string | null, ctx: z.RefinementCtx) => {
+  const message = value === null ? null : malformedDecimalMessage(value, `Enter a valid ${label}.`);
+  if (message) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message, fatal: true });
+  }
+};
+
 const requiredDecimalField = (label: string, limit: DecimalLimit) =>
   z
     .string()
     .trim()
-    .refine((value) => /^\d+(\.\d+)?$/.test(value), { message: `Enter a valid ${label}.` })
+    // "12,50" → "12.50" (M-09); a thousands separator ("1,000") gets its own message.
+    .transform(normalizeDecimalText)
+    .superRefine(wellFormed(label))
     .superRefine(withinLimit(limit, label))
     .transform((value) => Number(value));
 
 const optionalDecimalField = (label: string, limit: DecimalLimit) =>
   optionalTrimmed()
-    .refine((value) => value === null || /^\d+(\.\d+)?$/.test(value), {
-      message: `Enter a valid ${label}.`,
-    })
+    .transform((value) => (value === null ? null : normalizeDecimalText(value)))
+    .superRefine(wellFormed(label))
     .superRefine(withinLimit(limit, label))
     .transform((value) => (value === null ? null : Number(value)));
 
 const optionalPercentField = optionalTrimmed()
-  .refine((value) => value === null || (/^\d+(\.\d+)?$/.test(value) && Number(value) <= 100), {
-    message: 'Enter a tax rate between 0 and 100.',
+  .transform((value) => (value === null ? null : normalizeDecimalText(value)))
+  .superRefine((value, ctx) => {
+    const message = value === null ? null : percentTextMessage(value, 'Enter a tax rate between 0 and 100.');
+    if (message) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message });
+    }
   })
   .transform((value) => (value === null ? null : Number(value)));
 

@@ -10,8 +10,9 @@ import {
 describe('numeric limits (BUG-06)', () => {
   it('documents the limits', () => {
     expect(MONEY_LIMIT).toEqual({ max: 9_999_999_999.99, decimals: 2 });
-    expect(PRICE_LIMIT).toEqual({ max: 9_999_999_999.99, decimals: 4 });
-    expect(MEASURE_LIMIT).toEqual({ max: 99_999_999, decimals: 6 });
+    // M-09: every typed number allows at most 2 decimal places.
+    expect(PRICE_LIMIT).toEqual({ max: 9_999_999_999.99, decimals: 2 });
+    expect(MEASURE_LIMIT).toEqual({ max: 99_999_999, decimals: 2 });
   });
 
   it('formats limits for messages without exponent notation', () => {
@@ -21,9 +22,9 @@ describe('numeric limits (BUG-06)', () => {
 
   it('accepts values at the boundary, exactly as typed', () => {
     expect(decimalLimitMessage('9999999999.99', MONEY_LIMIT, 'Amount')).toBeNull();
-    expect(decimalLimitMessage('12.345', PRICE_LIMIT, 'Unit price')).toBeNull();
+    expect(decimalLimitMessage('12.34', PRICE_LIMIT, 'Unit price')).toBeNull();
     expect(decimalLimitMessage('99999999', MEASURE_LIMIT, 'Quantity')).toBeNull();
-    expect(decimalLimitMessage('0.000001', MEASURE_LIMIT, 'Quantity')).toBeNull();
+    expect(decimalLimitMessage('0.01', MEASURE_LIMIT, 'Quantity')).toBeNull();
   });
 
   it('rejects values above the maximum, including QA\'s 1e16 and 1e21 inputs', () => {
@@ -38,9 +39,9 @@ describe('numeric limits (BUG-06)', () => {
   });
 
   it('rejects extra decimal places instead of rounding them away', () => {
-    expect(decimalLimitMessage('100.001', MONEY_LIMIT, 'Amount')).toBe('Amount can have at most 2 decimal places.');
-    expect(decimalLimitMessage('12.34567', PRICE_LIMIT, 'Unit price')).toBe('Unit price can have at most 4 decimal places.');
-    expect(decimalLimitMessage('1.1234567', MEASURE_LIMIT, 'Quantity')).toBe('Quantity can have at most 6 decimal places.');
+    expect(decimalLimitMessage('100.001', MONEY_LIMIT, 'Amount')).toBe('Use at most 2 decimal places');
+    expect(decimalLimitMessage('12.345', PRICE_LIMIT, 'Unit price')).toBe('Use at most 2 decimal places');
+    expect(decimalLimitMessage('1.234', MEASURE_LIMIT, 'Quantity')).toBe('Use at most 2 decimal places');
   });
 
   it('leaves malformed text to each field\'s existing "Enter a valid…" rule', () => {

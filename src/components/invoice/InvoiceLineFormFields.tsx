@@ -13,6 +13,7 @@ import {
   decimalLimitMessage,
   isMoneyWithinLimit,
   isValidDecimalText,
+  parseDecimalText,
   MAX_CALCULATED_QUANTITY,
   MEASURE_LIMIT,
   PRICE_LIMIT,
@@ -291,11 +292,8 @@ function LineTotalPreview({ control, fieldConfig }: { control: InvoiceLineFormCo
   const values = useWatch({ control });
   const formatMoney = useFormatMoney();
   const currencyCode = useCurrencyCode();
-  const toNum = (v: unknown): number | null => {
-    if (typeof v !== 'string' || v.trim() === '') return null;
-    const n = Number(v);
-    return Number.isFinite(n) ? n : null;
-  };
+  // Reads '12,50' as 12.50, like the schema does (M-09).
+  const toNum = (v: unknown): number | null => parseDecimalText(v);
 
   const isTotalMode = values.priceMode === 'total';
   // A shown-but-cleared Quantity previews as 0, not the calculator's "no
@@ -358,8 +356,8 @@ function LineTotalPreview({ control, fieldConfig }: { control: InvoiceLineFormCo
   // Malformed or negative input (`-5`, `1..5`, `abc`, `1,000`, a 101% discount) isn't "too large" — it's invalid,
   // and its field error says why (QA BUG-02). Checked before the limits so the preview never blames the amount.
   const malformed = (value: unknown) =>
-    typeof value === 'string' && value.trim() !== '' && !/^\d+(\.\d+)?$/.test(value.trim());
-  const invalidPercent = (value: unknown) => malformed(value) || (typeof value === 'string' && Number(value) > 100);
+    typeof value === 'string' && value.trim() !== '' && parseDecimalText(value) === null;
+  const invalidPercent = (value: unknown) => malformed(value) || (parseDecimalText(value) ?? 0) > 100;
   const invalidInput =
     activeMeasureTexts.some(malformed) ||
     (measurementMode === 'total' && usesSeparateTotalMeasurement(fieldConfig.invoiceTypeId) && malformed(values.totalMeasurement)) ||
@@ -486,15 +484,15 @@ function calculatedTotalForPrefill(
   }
   const { calculationKind } = getInvoiceTypeDefinition(pricingMethodId);
   const required = calculationKind === 'volume' ? [text.length, text.width, text.height] : [text.length, text.width];
-  if (!required.every((value) => isValidDecimalText(value, MEASURE_LIMIT) && Number(value) > 0)) {
+  if (!required.every((value) => isValidDecimalText(value, MEASURE_LIMIT) && (parseDecimalText(value) ?? 0) > 0)) {
     return null;
   }
   const total = derivePricingQuantity(pricingMethodId, {
     quantity: null,
     weight: null,
-    length: Number(text.length),
-    width: Number(text.width),
-    height: text.height ? Number(text.height) : null,
+    length: parseDecimalText(text.length) ?? 0,
+    width: parseDecimalText(text.width) ?? 0,
+    height: parseDecimalText(text.height),
   });
   const rounded = roundMeasure(total);
   return rounded > 0 && rounded <= TOTAL_MEASURE_LIMIT.max ? rounded : null;
@@ -580,8 +578,7 @@ function QuantityField({
       render={({ field: { value, onChange, onBlur } }) => {
         const text = typeof value === 'string' ? value : String(value ?? '');
         const step = (delta: number) => {
-          const current = Number(text);
-          const base = Number.isFinite(current) ? current : 0;
+          const base = parseDecimalText(text) ?? 0;
           const next = Math.max(0, base + delta);
           onChange(String(next));
         };
