@@ -98,6 +98,11 @@ describe('InvoicePdfPreviewScreen', () => {
     expect(view.getByText('Widget')).toBeTruthy();
     expect(view.getByText('Thanks for your business')).toBeTruthy();
     expect(view.getByText('Net 15')).toBeTruthy();
+
+    // L-08: the header shows the customer's full email and lets it wrap — no one-line "…" cut-off.
+    const email = view.getByTestId('pdf-preview-customer-email');
+    expect(email.props.children).toBe('acme@test.com');
+    expect(email.props.numberOfLines).toBeUndefined();
   });
 
   it('regenerates the PDF when a different template is picked', async () => {

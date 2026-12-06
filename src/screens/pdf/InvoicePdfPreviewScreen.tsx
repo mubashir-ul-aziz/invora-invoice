@@ -166,7 +166,8 @@ export function InvoicePdfPreviewScreen({ navigation, route }: Props) {
                   {data.customer.name}
                 </Text>
                 {!!data.customer.email && (
-                  <Text style={styles.recipientDetail} numberOfLines={1}>
+                  // The full email, wrapping onto a second line if it must, never cut off with "…" (L-08).
+                  <Text style={styles.recipientDetail} testID="pdf-preview-customer-email">
                     {data.customer.email}
                   </Text>
                 )}
