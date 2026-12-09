@@ -8,7 +8,7 @@
     ],
     "version": "1.0.8",
     "orientation": "portrait",
-    "icon": "./assets/metirqo-app-logo-light.png",
+    "icon": "./assets/metriqo-icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
@@ -20,8 +20,8 @@
     "android": {
       "package": "com.metriqo.invoice",
       "adaptiveIcon": {
-        "backgroundColor": "#ECF2FF",
-        "foregroundImage": "./assets/metriqo-app-logo-android.png"
+        "backgroundColor": "#2563EB",
+        "foregroundImage": "./assets/metriqo-adaptive-foreground.png"
       },
       "predictiveBackGestureEnabled": false,
       "permissions": [
@@ -30,7 +30,7 @@
       ]
     },
     "web": {
-      "favicon": "./assets/metirqo-app-logo-light.png"
+      "favicon": "./assets/metriqo-favicon.png"
     },
     "plugins": [
       "expo-sqlite",
