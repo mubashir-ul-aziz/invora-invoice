@@ -4,8 +4,9 @@ import { Pressable, Text, View } from 'react-native';
 
 import { getInvoiceTypeDefinition } from '@/domain/invoiceType/invoiceTypeRegistry';
 import type { InvoiceTypeId } from '@/domain/invoiceType/invoiceTypeRegistry';
+import { formatUnitPrice } from '@/domain/business/currency';
 import type { Item } from '@/domain/item/types';
-import { useFormatMoney } from '@/state/currencyContext';
+import { useCurrencyCode, useFormatMoney } from '@/state/currencyContext';
 import { MIN_TOUCH_TARGET, spacing } from '@/theme/colors';
 import { makeStyles, makeThemed, useTheme } from '@/theme/theme';
 
@@ -43,6 +44,11 @@ export function ItemListRow({ item, onPress, onEdit, onDelete, testID }: Props) 
   const methodDef = getInvoiceTypeDefinition(item.invoiceTypeId);
   const methodStyle = useMethodStyles()[item.invoiceTypeId];
   const formatMoney = useFormatMoney();
+  const currencyCode = useCurrencyCode();
+  // M-07: a unit price keeps the up-to-4 decimals it was saved with (1.1234 → "$1.1234", not "$1.12"), as the line
+  // editor shows it. A "Total price" item's price is a money total, so it stays at 2 decimals.
+  const priceText =
+    item.priceMode === 'total' ? formatMoney(item.defaultPrice) : formatUnitPrice(item.defaultPrice, currencyCode);
 
   const detailParts = [item.sku ? `SKU ${item.sku}` : null, methodDef.label].filter(Boolean);
 
@@ -82,7 +88,7 @@ export function ItemListRow({ item, onPress, onEdit, onDelete, testID }: Props) 
       </View>
 
       <View style={styles.valueBlock}>
-        <Text style={styles.price}>{formatMoney(item.defaultPrice)}</Text>
+        <Text style={styles.price}>{priceText}</Text>
       </View>
 
       <View style={styles.actions}>

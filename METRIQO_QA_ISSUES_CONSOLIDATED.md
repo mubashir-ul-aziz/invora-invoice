@@ -2,6 +2,8 @@
 
 **Date:** 2026-11-29 · **Code baseline:** branch `dev` @ `f6f82ba`, plus the uncommitted `app.json` 1.0.8 bump · **Purpose:** one de-duplicated fix list, ordered by severity.
 
+**Updated 2026-12-11:** this file now also holds the **Phase 2 QA retest** (2026-12-06, `dev` @ `ac9ebf3`), the 4 new bugs it found (R-01 … R-04), and the M-07 fix made after it. Every issue now has a **Status** line: ✅ FIXED or ❌ OPEN.
+
 ## How to use this list
 
 - Every issue appears **once**. When several reports describe the same defect, they're merged, and the **Sources** line gives all the original IDs.
@@ -12,7 +14,8 @@
   - **LOW:** cosmetic, wording or minor UX.
 - **(web)** means the issue exists in the web build only.
 - Paths are relative to the repo root. Line numbers are from the reports and were spot-checked against the current code.
-- Issues already fixed are **not** listed as issues. They're in Appendix A, so nobody re-opens them.
+- Issues fixed before this list was written are **not** listed as issues. They're in Appendix A, so nobody re-opens them.
+- Issues fixed **after** this list was written stay in place, with a ✅ **FIXED** status line, so their history is kept.
 
 ### Material inspected
 
@@ -35,11 +38,151 @@
 
 Every calculation test passed in every run: all 9 pricing methods, rounding, discount and tax, limits, payments, edit, duplicate, and Dashboard per-currency totals. The money engine itself is sound. C-01 is about **how totals are aggregated and labelled on other screens**.
 
+### Current status (2026-12-11)
+
+| Severity | Original | ✅ Fixed | ❌ Still open | New in Phase 2 (open) | **Open now** |
+|---|---|---|---|---|---|
+| CRITICAL | 1 | 1 (C-01) | 0 | 0 | **0** |
+| HIGH | 6 | 3 (H-01, H-03, H-05) | 3 (H-02, H-04, H-06) | 0 | **3** |
+| MEDIUM | 24 | 21 | 3 (M-11, M-19, M-21) | 1 (R-01) | **4** |
+| LOW | 38 | 2 (L-03, L-08) | 36 | 3 (R-02, R-03, R-04) | **39** |
+| **Total** | **69** | **27** | **42** | **4** | **46** |
+
+- **Fixed in Phase 2 (26):** C-01, H-01, H-03, H-05, M-01, M-02, M-03, M-04, M-05, M-06, M-08, M-09, M-10, M-12, M-13, M-14, M-15, M-16, M-17, M-18, M-20, M-22, M-23, M-24, L-03, L-08.
+- **Fixed after Phase 2 (1):** M-07 (2026-12-11).
+- **Still open from the original list (42):** H-02, H-04, H-06, M-11, M-19, M-21, L-01, L-02, L-04, L-05, L-06, L-07, L-09 … L-38.
+- **New bugs from Phase 2 (4, all open):** R-01, R-02, R-03, R-04. Details in [New issues found in Phase 2](#new-issues-found-in-phase-2).
+
+---
+
+## Phase 2 QA retest (2026-12-06)
+
+### Setup
+
+| | |
+|---|---|
+| Date | 2026-12-06 (browser clock Asia/Karachi, so in-app "today" was 2026-12-07) |
+| Commit tested | `ac9ebf3` on `dev` (the fixes a64dcf0 … ac9ebf3) |
+| App | Expo web dev server, port 8083 |
+| Automation | Playwright 1.56.1, Chromium, viewport 430×932, 2 workers, timezone Asia/Karachi |
+| Final full run | 55 of 56 tests passed. P-HIST hit an ignored Save tap (M-21) and passed when re-run alone. |
+| Evidence | `QA_RETEST/` (`REPORT.md`, `NEW_ISSUES.md`, `results.json`, screenshots, PDFs, console logs). The folder is git-ignored, so it is local only. |
+
+### Headline results
+
+- **Part A, fix verification:** **26 / 26 fixes PASS** on web. H-03, M-23 and M-24 also have a native-only part that needs a phone.
+- **Part B, calculations:** every case matched an independent calculator in all six places (line editor, Items, Review, Detail, PDF preview and PDF file, list row). **0 calculation failures.**
+- **Part C, regression:** **no regressions** of earlier fixes, and none of the Appendix A items came back.
+- **New bugs:** **4**, none caused by the fixes: 1 MEDIUM (R-01), 3 LOW (R-02, R-03, R-04).
+- **Unit tests:** 2303 / 2304 passed. The one failure is the date-dependent test R-03. **Typecheck:** 0 errors.
+- **Part D (Claude in Chrome visual pass):** not run, because the extension wasn't connected to the session.
+
+| Part | Checks | PASS | FAIL | INFO / not judged |
+|---|---|---|---|---|
+| A: fix verification | 99 | 95 | 0 | 4 |
+| B: calculations and input rules | 291 | 290 | 0 | 1 |
+| C: regression + Appendix A | 59 | 48 | 4 | 7 |
+| **All** | **449** | **433** | **4** | **12** |
+
+The 4 FAIL rows are the evidence rows of the new bugs: R-01 (2 rows), R-02 (1) and R-04 (1).
+
+### Part A: the 26 fixes
+
+| ID | What was checked | Result |
+|---|---|---|
+| C-01 | No screen adds different currencies together (USD → EUR → GBP → JPY → USD); every total shows a note about other-currency invoices | ✅ PASS |
+| H-01 | Business profile keeps owner and social links after a reload and a save | ✅ PASS |
+| H-03 | PDF actions on web don't freeze the tab; a clear "available in the mobile app" banner | ✅ PASS (web; native needs a device) |
+| H-05 | Privacy & Legal button; "Link not available yet" when the URL is empty | ✅ PASS |
+| M-01 | A failed save gives the invoice number back | ✅ PASS |
+| M-02 | Saving settings never moves the next number; deleted numbers aren't reissued | ✅ PASS |
+| M-03 | Customer Detail updates right after an edit | ✅ PASS |
+| M-04 | Currency change applies at once | ✅ PASS |
+| M-05 | Invoice-type selection and Custom fields don't overwrite each other | ✅ PASS |
+| M-06 | Line rows show discount and tax, and the numbers multiply out | ✅ PASS |
+| M-08 | Numeric inputs open empty, with placeholders | ✅ PASS |
+| M-09 | Decimal rules: 2 dp, "12,50" accepted, "1,000" rejected | ✅ PASS (126 line-editor probes plus other forms) |
+| M-10 | An invoice with payments can't be deleted | ✅ PASS (logic; the message is invisible on web, H-02) |
+| M-12 | A $0.00 invoice is "Free" everywhere | ✅ PASS (new LOW R-02: no Free filter chip) |
+| M-13 | Overdue amounts use the remaining balance | ✅ PASS |
+| M-14 | Payment date limited to invoice date … today | ✅ PASS |
+| M-15 | Editing can't push the total below the payments | ✅ PASS |
+| M-16 | Duplicate gets a fresh number and a due date from the terms | ✅ PASS |
+| M-17 | Due date can't be before the issue date, and can be cleared | ✅ PASS |
+| M-18 | Real calendar date input on web | ✅ PASS |
+| M-20 | No "coming soon" or fake purchase UI | ✅ PASS |
+| M-22 | Item "Exempt" stored explicitly; default tax pre-filled | ✅ PASS |
+| M-23 | A4 or US Letter PDFs with readable body text | ✅ PASS (web emulation; native needs a device) |
+| M-24 | Business-card QR is a vCard; Share sends text | ✅ PASS (web; native share needs a device) |
+| L-03 | PDF title-casing keeps "iPad", "McDonald", "USB", "eBay" | ✅ PASS |
+| L-08 | PDF preview header shows the full customer email | ✅ PASS |
+
+### Part B: calculations
+
+All 9 pricing methods (general, quantity, weight, length, area, volume, time, service, custom) were run with a normal case, a 0.01 case, a near-limit case and a rounding case. Each total was checked in the line editor, Items, Review, Invoice Detail, the PDF preview and PDF file, and the Invoices list row. Inputs with more than 2 decimals were checked as rejections (the M-09 rule). **290 / 291 PASS, 0 FAIL.**
+
+### Part C: regression
+
+| Area | Result |
+|---|---|
+| First run, onboarding, business creation | ✅ PASS |
+| Invoice settings and numbering | ✅ PASS (R-04: the preview lags while typing) |
+| Customers: create, validate, edit, delete | ✅ PASS (R-01: stale balances in the list) |
+| Items catalog | ✅ PASS |
+| Invoices: create, edit, duplicate, delete, cancel | ✅ PASS |
+| Payments and payment history | ✅ PASS |
+| Dashboard per-currency totals | ✅ PASS |
+| Currency switching | ✅ PASS (L-10 and L-31 still open) |
+| PDF preview and templates | ✅ PASS |
+| Business card and QR | ✅ PASS |
+| Theme, help, account, subscription screens | ✅ PASS |
+| Free-plan limit (8 invoices) and amount limit | ✅ PASS |
+| Backup on web | INFO (M-19 still open) |
+| App lock on web | INFO (biometrics not supported on web) |
+| Appendix A re-check | ✅ PASS, nothing came back |
+
+### Known open issues seen again in Phase 2
+
+| ID | What was seen |
+|---|---|
+| H-02 | `Alert.alert` is still a no-op on web: cancel, delete and the M-10 message are invisible. |
+| L-06 | The nested `<button>` error now also comes from `CustomerListRow` and `ItemListRow`, not only `InvoiceLineRow`. |
+| L-10 | The Dashboard status breakdown counts EUR/GBP/JPY invoices in the USD view. |
+| L-31 | JPY shows "¥1,000.00". |
+| M-19 | Backup export on web: "App storage is not available on this device." |
+| M-21 | 3 ignored Save taps in about 170 test runs (New Customer, Business profile, Record Payment), each passing on re-run. Under 3 workers, `[InvoiceSave] failed at reserve-number: Error: Sync operation timeout` was logged once. |
+
+### Still needs a real device (not marked as passed)
+
+Google Sign-In and account deletion; purchases (RevenueCat); Google Drive and local backup; biometric app lock; native PDF (print, share, page sizes); native business-card share; logo upload; native confirmation dialogs; native date picker; offline and slow-device saves (M-21); rate app and support email.
+
+### M-07 fix verification (2026-12-11, after Phase 2)
+
+| | |
+|---|---|
+| Change | [ItemListRow.tsx](src/components/item/ItemListRow.tsx) shows a unit price with `formatUnitPrice` (up to 4 decimals, like the line editor). A "Total price" item keeps 2 decimals, because it is a money total. |
+| New test | [ItemListRow.price.test.tsx](src/components/item/__tests__/ItemListRow.price.test.tsx), 9 cases |
+| Results | ✅ New test: **9 / 9 PASS**. Run against the old code, 5 of the 9 fail, so the test catches the bug. Touch-target test for the same row: PASS. **Typecheck:** 0 errors in the app code (the only errors are in the git-ignored `QA_RETEST/` Playwright files). **Full Jest suite:** 2315 / 2316 PASS (365 / 366 suites). The one failure is the known date-dependent test R-03, which is unrelated to M-07. |
+
+| Item price saved | Before the fix | After the fix | Result |
+|---|---|---|---|
+| 1.1234 (unit) | $1.12 | $1.1234 | ✅ PASS |
+| 33.333 (unit) | $33.33 | $33.333 | ✅ PASS |
+| 1234.5678 (unit) | $1,234.57 | $1,234.5678 | ✅ PASS |
+| 3.99 (unit) | $3.99 | $3.99 | ✅ PASS |
+| 5 (unit) | $5.00 | $5.00 | ✅ PASS |
+| 0 (unit) | $0.00 | $0.00 | ✅ PASS |
+| 1.1234 (no price mode saved) | $1.12 | $1.1234 | ✅ PASS |
+| 2.505 (unit, EUR) | €2.50 | €2.505 | ✅ PASS |
+| 49.5 ("Total price") | $49.50 | $49.50 | ✅ PASS |
+
 ---
 
 ## CRITICAL
 
 ### C-01 · CRITICAL · Customer, invoice-list and payment screens add different currencies together
+
+- **Status:** ✅ **FIXED**, verified in the Phase 2 retest (2026-12-06, commit `ac9ebf3`). Kept below for history.
 
 - **Where:**
   - Customers list "Total outstanding" and the per-customer balances.
@@ -82,6 +225,8 @@ Every calculation test passed in every run: all 9 pricing methods, rounding, dis
 
 ### H-01 · HIGH · Saving the Business profile after an app restart wipes the owner name and social links
 
+- **Status:** ✅ **FIXED**, verified in the Phase 2 retest (2026-12-06, commit `ac9ebf3`). Kept below for history.
+
 - **Platforms:** all. The logic isn't web-specific; it was reproduced on web in two separate runs.
 - **Repro:**
   1. Settings → Business profile.
@@ -97,6 +242,8 @@ Every calculation test passed in every run: all 9 pricing methods, rounding, dis
 - **Sources:** QA-01 (tests A2-03, A2-04); CH A2-07.
 
 ### H-02 · HIGH (web) · Every confirmation dialog is a dead button on web
+
+- **Status:** ❌ **OPEN** (not fixed).
 
 - **What:** react-native-web's `Alert.alert` does nothing. Every action behind a confirmation does nothing on web, and shows no message.
 - **Dead actions:**
@@ -123,6 +270,8 @@ Every calculation test passed in every run: all 9 pricing methods, rounding, dis
 
 ### H-03 · HIGH (web) · PDF actions on web freeze the tab, and there's no PDF output on web
 
+- **Status:** ✅ **FIXED**, verified in the Phase 2 retest (2026-12-06, commit `ac9ebf3`). The web part is verified; the native PDF path still needs a device (H-04). Kept below for history.
+
 - **What:**
   - Invoice Detail → "Share PDF" or ⋮ → "Download PDF" calls `expo-print`'s web `printToFileAsync`, which is just `window.print()`. Chrome opens a print dialog *for the app page*, the renderer blocks, the preview never appears, and recovering needs a reload.
   - Share and WhatsApp fail with `navigator.share: Invalid URL`. File naming fails with `expo-file-system.makeDirectoryAsync is not available on web`.
@@ -132,6 +281,8 @@ Every calculation test passed in every run: all 9 pricing methods, rounding, dis
 - **Sources:** CH-02; BUG-05; PDF-01/02/03 (blocked); C24-BUG05.
 
 ### H-04 · HIGH (release gate) · Native-only features have never been verified on a real device
+
+- **Status:** ❌ **OPEN** (not fixed).
 
 - **Not verified anywhere:** none of the QA runs could execute these (web only, no Android SDK):
   - native `expo-print` PDF: layout, A4/Letter, multi-page, repeated header, all 3 templates;
@@ -152,6 +303,8 @@ Every calculation test passed in every run: all 9 pricing methods, rounding, dis
 
 ### H-05 · HIGH (release blocker) · No privacy policy or terms; Play account-deletion page and Data safety form not done
 
+- **Status:** ✅ **FIXED**, verified in the Phase 2 retest (2026-12-06, commit `ac9ebf3`). The in-app Privacy & Legal button is verified. The privacy policy page was added afterwards (`privacy-policy.html`, commit `8553019`); `EXPO_PUBLIC_LEGAL_URL`, the Play account-deletion page and the Data safety form are still release items. Kept below for history.
+
 - **What:**
   - No privacy policy or terms link exists anywhere in `src/screens` or `src/components`.
   - Google Play requires a privacy policy URL, a public account-deletion web page (the app uses Google Sign-In and offers deletion by email request) and a completed Data safety form.
@@ -160,6 +313,8 @@ Every calculation test passed in every run: all 9 pricing methods, rounding, dis
 - **Sources:** Google Sign-In report §7, §9; Account Isolation report §5; Release Test Flow 14.1–14.3.
 
 ### H-06 · HIGH · Google Drive backup isn't configured for release builds
+
+- **Status:** ❌ **OPEN** (not fixed).
 
 - **What:**
   - `EXPO_PUBLIC_GOOGLE_DRIVE_CLIENT_ID` is missing from `.env` and `.env.example`. Without it, Drive sign-in throws "not configured" ([ExpoGoogleDriveBackupService.ts:276](src/data/backup/googleDrive/ExpoGoogleDriveBackupService.ts#L276)).
@@ -174,6 +329,8 @@ Every calculation test passed in every run: all 9 pricing methods, rounding, dis
 
 ### M-01 · MEDIUM · A failed invoice save permanently uses up the invoice number
 
+- **Status:** ✅ **FIXED**, verified in the Phase 2 retest (2026-12-06, commit `ac9ebf3`). Kept below for history.
+
 - **Repro:** force the DB insert to fail once → "Couldn't save" → retry.
 - **Expected:** saved as `INV-01`, with no gap.
 - **Actual:** saved as `INV-02`; `INV-01` never exists.
@@ -183,6 +340,8 @@ Every calculation test passed in every run: all 9 pricing methods, rounding, dis
 - **Sources:** QA-03 (C24-BUG13); Fix Report BUG-13 ("a failed save can still skip a number").
 
 ### M-02 · MEDIUM · Saving Invoice Settings or the Business profile writes back a stale "next invoice number"
+
+- **Status:** ✅ **FIXED**, verified in the Phase 2 retest (2026-12-06, commit `ac9ebf3`). Kept below for history.
 
 - **What:**
   - `saveInvoiceSettings` and `saveProfile` write `input.nextInvoiceNumber`, which comes from a form value seeded from a store that's loaded once and isn't refreshed after invoices are created. Saving those forms can move the counter **backwards**.
@@ -198,6 +357,8 @@ Every calculation test passed in every run: all 9 pricing methods, rounding, dis
 
 ### M-03 · MEDIUM · Customer Detail shows stale data after an edit
 
+- **Status:** ✅ **FIXED**, verified in the Phase 2 retest (2026-12-06, commit `ac9ebf3`). Kept below for history.
+
 - **Repro:** Customer Detail → Edit → change phone, clear email → Save.
 - **Actual:** the toast says saved, but Detail still shows the old phone and email. The list is correct, and reopening Detail fixes it. Reproduced 2/2.
 - **Cause:** [CustomerDetailScreen.tsx:72-100](src/screens/customer/CustomerDetailScreen.tsx#L72-L100) loads in `useEffect([customerId])` only.
@@ -206,6 +367,8 @@ Every calculation test passed in every run: all 9 pricing methods, rounding, dis
 - **Sources:** CH-03.
 
 ### M-04 · MEDIUM · Wrong currency symbol after changing the business currency
+
+- **Status:** ✅ **FIXED**, verified in the Phase 2 retest (2026-12-06, commit `ac9ebf3`). Kept below for history.
 
 - **Repro:** Settings → Currency → EUR → New Invoice → add a line.
 - **Actual:**
@@ -218,6 +381,8 @@ Every calculation test passed in every run: all 9 pricing methods, rounding, dis
 
 ### M-05 · MEDIUM · Invoice type selection and Custom fields overwrite each other
 
+- **Status:** ✅ **FIXED**, verified in the Phase 2 retest (2026-12-06, commit `ac9ebf3`). Kept below for history.
+
 - **Actual:**
   - Saving the Custom field set also silently makes Custom the default type. The toast only says "Custom invoice fields saved".
   - Picking any other type saves `customFieldKeys: []`, so the Custom field set is wiped.
@@ -228,12 +393,16 @@ Every calculation test passed in every run: all 9 pricing methods, rounding, dis
 
 ### M-06 · MEDIUM · Invoice line rows don't show discount or tax, so their numbers don't multiply out
 
+- **Status:** ✅ **FIXED**, verified in the Phase 2 retest (2026-12-06, commit `ac9ebf3`). Kept below for history.
+
 - **Actual:** "1 × $100.00 … **$94.50**" and "1 × $10.05 … **$9.18**" appear on the line list, Review and Detail. The line-editor preview does show the discount and tax.
 - **Fix:** add "−10% · +5% tax" (or net + tax) to the row subtitle. Check that the PDF rows already show per-line discount and tax (they do, per the Invoice QA report §6).
 - **Evidence:** `QA_CHROME_FULL_EVIDENCE/screenshots/DISPLAY_C05_row_1x100_equals_94.50.jpg`
 - **Sources:** CH-06.
 
 ### M-07 · MEDIUM · The Items list rounds unit prices (1.1234 → "$1.12")
+
+- **Status:** ✅ **FIXED** on 2026-12-11, after Phase 2. See "M-07 fix verification" in the Phase 2 section. Kept below for history.
 
 - **Cause:** [ItemListRow.tsx:85](src/components/item/ItemListRow.tsx#L85) uses `formatMoney(item.defaultPrice)`.
 - **Fix:** use `formatUnitPrice`, as the line editor does.
@@ -242,6 +411,8 @@ Every calculation test passed in every run: all 9 pricing methods, rounding, dis
 
 ### M-08 · MEDIUM · Price fields start at "0", so an invoice can be issued for 0.00 by accident
 
+- **Status:** ✅ **FIXED**, verified in the Phase 2 retest (2026-12-06, commit `ac9ebf3`). Kept below for history.
+
 - **What:** new invoice lines and new items prefill unit price `0`, so the "required" rule never fires.
 - **Code:** [invoice/types.ts:157](src/domain/invoice/types.ts#L157), [invoice/formMapping.ts:33](src/domain/invoice/formMapping.ts#L33), `item/types.ts:69`, `item/formMapping.ts:13`.
 - **Fix:** start price fields blank and require a value. Optionally confirm a deliberate 0.
@@ -249,12 +420,16 @@ Every calculation test passed in every run: all 9 pricing methods, rounding, dis
 
 ### M-09 · MEDIUM · A decimal comma ("12,50") is rejected in every number field
 
+- **Status:** ✅ **FIXED**, verified in the Phase 2 retest (2026-12-06, commit `ac9ebf3`). Kept below for history.
+
 - **What:** every number field uses `/^\d+(\.\d+)?$/` and nothing converts `,` to `.`. Users whose keyboards use a decimal comma can't enter fractions without switching keyboards.
 - **Code:** [numericLimits.ts:43](src/domain/shared/numericLimits.ts#L43), [invoice/validation.ts:38](src/domain/invoice/validation.ts#L38), [payment/validation.ts:74](src/domain/payment/validation.ts#L74).
 - **Fix:** normalise a single `,` to `.` before validating. Keep rejecting a thousands separator like "1,000" with a clear hint (L-19).
 - **Sources:** Form Validation Audit H-2; Device Test Plan open item 3 / step 19.3 (marked as a blocker there).
 
 ### M-10 · MEDIUM · Deleting an invoice silently deletes its recorded payments
+
+- **Status:** ✅ **FIXED**, verified in the Phase 2 retest (2026-12-06, commit `ac9ebf3`). Kept below for history.
 
 - **What:**
   - `payment.invoice_id` is `onDelete: 'cascade'`.
@@ -266,17 +441,23 @@ Every calculation test passed in every run: all 9 pricing methods, rounding, dis
 
 ### M-11 · MEDIUM · App Lock can be turned on without a test unlock, so a user can lock themselves out
 
+- **Status:** ❌ **OPEN** (not fixed).
+
 - **What:** the toggle saves immediately ([SecurityScreen.tsx:107](src/screens/settings/SecurityScreen.tsx#L107)). Unlocking needs `authenticate()` to succeed ([appLockStore.ts:51-56](src/state/appLockStore.ts#L51-L56)), and there's no fallback.
 - **Fix:** require one successful authentication, and check that biometrics or a device passcode is enrolled, before saving "on". Not verified on a device (H-04).
 - **Sources:** Form Validation Audit H-4.
 
 ### M-12 · MEDIUM · A 0.00 invoice is never "Paid" and becomes "Overdue" forever
 
+- **Status:** ✅ **FIXED**, verified in the Phase 2 retest (2026-12-06, commit `ac9ebf3`). Kept below for history.
+
 - **What:** [status.ts:35](src/domain/invoice/status.ts#L35) needs `grandTotal > 0` to count as paid, and a payment must be greater than 0. A free or 100%-discount invoice (a valid case, C15) can never be settled.
 - **Fix:** treat `grandTotal <= 0` as paid/settled.
 - **Sources:** Device Test Plan open item 6.
 
 ### M-13 · MEDIUM · Customer "Overdue" and "Outstanding" use whole-invoice amounts, so they disagree with the Dashboard
+
+- **Status:** ✅ **FIXED**, verified in the Phase 2 retest (2026-12-06, commit `ac9ebf3`). Kept below for history.
 
 - **What:**
   - The customer overdue figure adds **full invoice totals**, while the Dashboard adds only the unpaid part ($650 vs $500 in CP-13.2).
@@ -287,17 +468,23 @@ Every calculation test passed in every run: all 9 pricing methods, rounding, dis
 
 ### M-14 · MEDIUM · Future payment dates are accepted
 
+- **Status:** ✅ **FIXED**, verified in the Phase 2 retest (2026-12-06, commit `ac9ebf3`). Kept below for history.
+
 - **Code:** [PaymentFormFields.tsx:112](src/components/payment/PaymentFormFields.tsx#L112) sets `maximumDate={null}`, and `payment/validation.ts` checks only the earliest date.
 - **Fix:** cap the date at today in both the picker and the schema.
 - **Sources:** Form Validation Audit H-3.
 
 ### M-15 · MEDIUM · Editing a paid or part-paid invoice can push its total below what's already been paid
 
+- **Status:** ✅ **FIXED**, verified in the Phase 2 retest (2026-12-06, commit `ac9ebf3`). Kept below for history.
+
 - **What:** [invoiceStore.ts:254-262](src/state/invoiceStore.ts#L254-L262) only checks numeric limits on update. The result is a negative remaining balance or a wrong status, with no warning.
 - **Fix:** warn or block when the new grand total is less than `amountPaid`.
 - **Sources:** Form Validation Audit H-5.
 
 ### M-16 · MEDIUM · Duplicating an invoice drops the due date but keeps the "Net N" terms
+
+- **Status:** ✅ **FIXED**, verified in the Phase 2 retest (2026-12-06, commit `ac9ebf3`). Kept below for history.
 
 - **Repro:** INV-05 (Net 15, due Dec 14) → Duplicate.
 - **Actual:** the due date is empty ("Select a date") while Terms say "Net 15". Changing the issue date doesn't move the due date either.
@@ -308,6 +495,8 @@ Every calculation test passed in every run: all 9 pricing methods, rounding, dis
 
 ### M-17 · MEDIUM · The due-date picker can't go before today and can't be cleared
 
+- **Status:** ✅ **FIXED**, verified in the Phase 2 retest (2026-12-06, commit `ac9ebf3`). Kept below for history.
+
 - **What:**
   - `minimumDate={new Date()}` means back-dated invoices can't get a correct due date, and re-picking on an older invoice is blocked.
   - `DateField` has no "clear" control.
@@ -316,6 +505,8 @@ Every calculation test passed in every run: all 9 pricing methods, rounding, dis
 - **Sources:** Form Validation Audit M-4.
 
 ### M-18 · MEDIUM (web) · No due-date calendar on web
+
+- **Status:** ✅ **FIXED**, verified in the Phase 2 retest (2026-12-06, commit `ac9ebf3`). Kept below for history.
 
 - **What:** the Due date field opens a sheet with only "Done". The console shows `DateTimePicker is not supported on: web`.
 - **Workaround:** Payment terms (Net N) sets the due date correctly.
@@ -326,6 +517,8 @@ Every calculation test passed in every run: all 9 pricing methods, rounding, dis
 
 ### M-19 · MEDIUM (web) · Local backup export fails on web
 
+- **Status:** ❌ **OPEN** (not fixed).
+
 - **Actual:** "Export failed — App storage is not available on this device." So web has no backup or restore through the UI. Restore was verified at repository level only.
 - **Code:** [ExpoLocalBackupFileStore.ts:16](src/data/backup/files/ExpoLocalBackupFileStore.ts#L16).
 - **Fix:** add a web file store (download a Blob, restore from a file input), or hide Backup on web with an explanation.
@@ -333,6 +526,8 @@ Every calculation test passed in every run: all 9 pricing methods, rounding, dis
 - **Sources:** QA-05 (A10-01); Fix Report (web backup).
 
 ### M-20 · MEDIUM · Placeholder and "coming soon" purchase UI is visible to users
+
+- **Status:** ✅ **FIXED**, verified in the Phase 2 retest (2026-12-06, commit `ac9ebf3`). Kept below for history.
 
 - **Where:**
   - Settings "Cloud backup · COMING SOON" row.
@@ -346,6 +541,8 @@ Every calculation test passed in every run: all 9 pricing methods, rounding, dis
 
 ### M-21 · MEDIUM (unconfirmed) · Intermittent first-save failure and ignored Save taps
 
+- **Status:** ❌ **OPEN** (not fixed).
+
 - **What:**
   - **BUG-01:** one "Couldn't save" on the very first invoice save of a fresh install (2026-11-22). Not reproduced since, including in the C24 regression.
   - **O-1:** under parallel load, a Save tap was occasionally ignored with no message (Edit Business, Review, New Customer). It happened 2 times in the final run, 0/9 in isolation, and once in Chrome on a tab tap.
@@ -356,6 +553,8 @@ Every calculation test passed in every run: all 9 pricing methods, rounding, dis
 
 ### M-22 · MEDIUM (latent) · Item tax: "Exempt" isn't stored as exempt, and the item form ignores the default tax
 
+- **Status:** ✅ **FIXED**, verified in the Phase 2 retest (2026-12-06, commit `ac9ebf3`). Kept below for history.
+
 - **What:**
   - "Exempt" stores `null` ([ItemFormFields.tsx:44](src/components/item/ItemFormFields.tsx#L44)), and the line snapshot does `item.taxRate ?? defaultTaxRate` ([snapshot.ts:68](src/domain/invoice/snapshot.ts#L68)). An exempt catalog item would be **charged the default tax**.
   - The item form defaults to "Exempt" and doesn't pre-fill the Settings default tax.
@@ -365,11 +564,15 @@ Every calculation test passed in every run: all 9 pricing methods, rounding, dis
 
 ### M-23 · MEDIUM · PDFs are US Letter only, with 7.5–8 px body text
 
+- **Status:** ✅ **FIXED**, verified in the Phase 2 retest (2026-12-06, commit `ac9ebf3`). Native `expo-print` page sizes still need a device. Kept below for history.
+
 - **Code:** no page width or height in `printToFileAsync` ([ExpoPdfService.ts:44-49](src/data/pdf/ExpoPdfService.ts#L44-L49)); font sizes at [renderInvoiceHtml.ts:51,57,79-80](src/domain/pdf/renderInvoiceHtml.ts#L51).
 - **Fix:** add an A4/Letter setting (A4 by default outside the US) and raise body text to at least 9–10 pt. The Release Test Flow sign-off requires this to be fixed or accepted in writing.
 - **Sources:** Feature Audit D7.
 
 ### M-24 · MEDIUM · The business-card QR code and "Share card" send a `metriqo://` link that opens nothing
+
+- **Status:** ✅ **FIXED**, verified in the Phase 2 retest (2026-12-06, commit `ac9ebf3`). Native share (iOS text + .vcf, Android .vcf) still needs a device. Kept below for history.
 
 - **What:** `LocalShareLinkService` builds `Linking.createURL('card/…')`, and `App.tsx` has no linking config. Scanning it on a phone without the app, or even with it, does nothing useful. (CH-13 covers the misleading wording; this item is the broken link itself.)
 - **Code:** `LocalShareLinkService.ts`, [QRCodeScreen.tsx:64](src/screens/businessCard/QRCodeScreen.tsx#L64), [ShareCardScreen.tsx:44](src/screens/businessCard/ShareCardScreen.tsx#L44).
@@ -382,9 +585,13 @@ Every calculation test passed in every run: all 9 pricing methods, rounding, dis
 
 ### L-01 · LOW · "Amounts are too large to preview" shown for a precision error
 
+- **Status:** ❌ **OPEN** (not fixed).
+
 Unit price `1.12345` or weight `1.1234567` gives the correct field error ("at most 4/6 decimal places"), but the preview says "Amounts are too large to preview". Show "Fix the highlighted fields to see the total", as the other invalid inputs do. **Code:** [InvoiceLineFormFields.tsx:409](src/components/invoice/InvoiceLineFormFields.tsx#L409). **Evidence:** `qa/evidence/screenshots/FAIL_C18_e_01_rejected.png`, `FAIL_C18_f_01_rejected.png`, Chrome `FAIL_QA06_5dp_too_large_preview.jpg`. **Sources:** QA-06 (C18-e/f); remnant of BUG-02.
 
 ### L-02 · LOW · The Instagram "Handle" field only accepts URLs, and stores handles as a bogus link
+
+- **Status:** ❌ **OPEN** (not fixed).
 
 - The label says "Instagram Handle" and the placeholder `@username`, but `@qa_handle` is rejected with "Enter a valid Instagram URL."
 - `qa.handle` is stored as `https://qa.handle`, a dead link on the card.
@@ -395,9 +602,13 @@ Unit price `1.12345` or weight `1.1234567` gives the correct field error ("at mo
 
 ### L-03 · LOW · PDF title-casing changes mixed-case words ("iPad" → "IPad")
 
+- **Status:** ✅ **FIXED**, verified in the Phase 2 retest (2026-12-06, commit `ac9ebf3`). Kept below for history.
+
 Only capitalise words that are entirely lower-case. **Code:** [capitalizeWords.ts](src/domain/shared/capitalizeWords.ts), used in [buildInvoicePdfData.ts:48-74](src/domain/pdf/buildInvoicePdfData.ts#L48-L74). **Evidence:** `qa/evidence/pdf/A8_04_capitalisation.pdf`. **Sources:** QA-08.
 
 ### L-04 · LOW (web) · Logo missing from the PDF and lost after a restart on web
+
+- **Status:** ❌ **OPEN** (not fixed).
 
 - [fileToDataUri.ts:30](src/lib/fileToDataUri.ts#L30) reads the logo with expo-file-system (not available on web) and silently returns null, so the PDF HTML has no `<img>`.
 - Web stores the logo as a temporary blob URI, so after a reload the tile is blank (`net::ERR_FILE_NOT_FOUND`) but "Remove logo" is still shown.
@@ -407,29 +618,43 @@ Only capitalise words that are entirely lower-case. **Code:** [capitalizeWords.t
 
 ### L-05 · LOW (web, accessibility) · Selected and checked states aren't exposed to screen readers
 
+- **Status:** ❌ **OPEN** (not fixed).
+
 react-native-web 0.21 ignores `accessibilityState`, so 30 controls (bottom tabs, theme/template/payment-method radios, custom-field checkboxes) have no `aria-selected` or `aria-checked`. Pass `aria-selected` / `aria-checked` (or `role` + `aria-*`). **Code:** e.g. [MainTabBar.tsx:84](src/navigation/MainTabBar.tsx#L84), [FieldToggleRow.tsx:47](src/components/invoiceType/FieldToggleRow.tsx#L47). **Sources:** QA-10 (A12-03).
 
 ### L-06 · LOW (web) · Nested `<button>` hydration error in invoice line rows
+
+- **Status:** ❌ **OPEN** (not fixed).
 
 The edit and delete buttons sit inside a pressable row. It's the only real console error in the whole run (120 occurrences). **Code:** [InvoiceLineRow.tsx:79-126](src/components/invoice/InvoiceLineRow.tsx#L79-L126). **Fix:** make the row a non-button container, or move the actions outside the pressable. **Sources:** QA-11; BUG-12 (still open); F-08.
 
 ### L-07 · LOW · The "Notes & Payment Terms" toggle on Review is only 20 px tall
 
+- **Status:** ❌ **OPEN** (not fixed).
+
 Minimum 24 px, recommended 44 px. **Code:** [InvoiceReviewScreen.tsx ~292](src/screens/invoice/InvoiceReviewScreen.tsx#L292). **Evidence:** `qa/evidence/screenshots/FAIL_A12_04_01_final.png`. **Sources:** QA-12.
 
 ### L-08 · LOW · Customer email truncated in the PDF preview header
+
+- **Status:** ✅ **FIXED**, verified in the Phase 2 retest (2026-12-06, commit `ac9ebf3`). Kept below for history.
 
 `numberOfLines={1}` at [InvoicePdfPreviewScreen.tsx:161](src/screens/pdf/InvoicePdfPreviewScreen.tsx#L161). The PDF itself prints it in full. **Sources:** QA-13 (A8-01, all templates).
 
 ### L-09 · LOW · The item form has no "All Units" option
 
+- **Status:** ❌ **OPEN** (not fixed).
+
 The invoice line editor offers "All Units" (`showAllUnits` only at [InvoiceLineFormFields.tsx:708](src/components/invoice/InvoiceLineFormFields.tsx#L708)), but the Items form lists only its own family. **Decide** whether that's intended. **Sources:** QA-14.
 
 ### L-10 · LOW · Dashboard status counts include other-currency invoices
 
+- **Status:** ❌ **OPEN** (not fixed).
+
 The USD view shows "$2,199.58 · 5 pending", but only 4 USD invoices are pending; the EUR invoice is counted. **Code:** [dashboard/calculations.ts:124-133](src/domain/dashboard/calculations.ts#L124-L133) counts every currency while the amounts are filtered by `inTotals`. **Fix:** gate the counts by `inTotals`. **Evidence:** `QA_CHROME_FULL_EVIDENCE/screenshots/FAIL_A9_03_dashboard_usd_5_pending_mixed_count.jpg`. **Sources:** CH-09.
 
 ### L-11 · LOW · The Edit Customer form doesn't match Create, and some fields are wrongly marked required
+
+- **Status:** ❌ **OPEN** (not fixed).
 
 - "Billing Email Address *" is marked required on Edit ([EditCustomerScreen.tsx:304](src/screens/customer/EditCustomerScreen.tsx#L304)) but saves empty.
 - The Custom "Logistics & Dimensions" fields show `*` but aren't required ([InvoiceLineFormFields.tsx:272](src/components/invoice/InvoiceLineFormFields.tsx#L272)). Screen readers announce both as "required".
@@ -440,9 +665,13 @@ The USD view shows "$2,199.58 · 5 pending", but only 4 USD invoices are pending
 
 ### L-12 · LOW · Customer notes are never shown on Customer Detail
 
+- **Status:** ❌ **OPEN** (not fixed).
+
 Saved notes appear only in the Edit form. **Evidence:** `QA_CHROME_FULL_EVIDENCE/screenshots/UX_A4_05_notes_not_shown_on_detail.jpg`. **Sources:** CH-12.
 
 ### L-13 · LOW · Misleading, contradictory or jargon wording
+
+- **Status:** ❌ **OPEN** (not fixed).
 
 - **Promises the app doesn't keep:**
   - Customer email hint: "Automated invoices, receipts & reminders will be sent here" ([CreateCustomerScreen.tsx:215](src/screens/customer/CreateCustomerScreen.tsx#L215), [EditCustomerScreen.tsx:316](src/screens/customer/EditCustomerScreen.tsx#L316)).
@@ -468,9 +697,13 @@ Saved notes appear only in the Edit form. **Evidence:** `QA_CHROME_FULL_EVIDENCE
 
 ### L-14 · LOW · The Custom-type live preview hard-codes 120.00 next to "Tax: 20%"
 
+- **Status:** ❌ **OPEN** (not fixed).
+
 With Qty 2 × 60.00 and 20% tax, the total should be 144.00 (or the label should say tax-exclusive). **Code:** [CustomInvoiceTypeScreen.tsx:177](src/screens/invoiceType/CustomInvoiceTypeScreen.tsx#L177). **Sources:** CH-14.
 
 ### L-15 · LOW · The Items catalog is hidden and can't be used from invoices
+
+- **Status:** ❌ **OPEN** (not fixed).
 
 - Items is reachable only via Settings → Digital business card → Business → Items, and `SHOW_CATALOG_ADD_BUTTON = false` ([invoiceItemsVisibility.ts](src/screens/invoice/invoiceItemsVisibility.ts)), so the catalog isn't used by invoicing at all.
 - Catalog items also *require* weight/length/width/height ([item/validation.ts:86-106](src/domain/item/validation.ts#L86-L106)).
@@ -478,6 +711,8 @@ With Qty 2 × 60.00 and 20% tax, the total should be 144.00 (or the label should
 - **Sources:** CH-15; O-4 (A6-03a N/A); Form Validation Audit H-7; Feature Audit ("Items and Payments buried").
 
 ### L-16 · LOW · Visual polish
+
+- **Status:** ❌ **OPEN** (not fixed).
 
 - Avatar initials are inconsistent: "QL" on invoice detail vs "QA"/"QB" on lists.
 - The "Create invoice" FAB covers a row's "Paid" badge.
@@ -491,9 +726,13 @@ With Qty 2 × 60.00 and 20% tax, the total should be 144.00 (or the label should
 
 ### L-17 · LOW · Customers with nothing billed are shown as "Settled"
 
+- **Status:** ❌ **OPEN** (not fixed).
+
 The badge, the "Settled (4)" filter and "Settled ratio 100.0%" all count customers who have never been invoiced. Show "No invoices" instead and exclude them from the ratio. **Sources:** CH-17.
 
 ### L-18 · LOW · Settings navigation
+
+- **Status:** ❌ **OPEN** (not fixed).
 
 - Tax, Payment terms, Currency and Invoice numbering all open the combined Invoice Settings screen at the top, not at the relevant section.
 - The rows don't show the current value.
@@ -502,6 +741,8 @@ The badge, the "Settled (4)" filter and "Settled ratio 100.0%" all count custome
 
 ### L-19 · LOW · Generic price validation messages; the item form doesn't scroll to the error
 
+- **Status:** ❌ **OPEN** (not fixed).
+
 - Item form: `-5`, `1..5`, `abc` and `1,000` all say "Enter a valid price." The line editor says "can't be negative" for `-5`.
 - No form hints that commas aren't allowed.
 - The Item form doesn't scroll to the first error, so Save appears to do nothing.
@@ -509,19 +750,27 @@ The badge, the "Settled (4)" filter and "Settled ratio 100.0%" all count custome
 
 ### L-20 · LOW · The Invoices "Total Outstanding" card ignores status filters
 
+- **Status:** ❌ **OPEN** (not fixed).
+
 It stays the same under the Partial and Paid filters, but follows the search. Make it consistent. Its currency mixing is part of C-01. **Sources:** CH-20.
 
 ### L-21 · LOW · The Log Pay picker lists fully paid invoices
 
+- **Status:** ❌ **OPEN** (not fixed).
+
 Selecting one shows a clear "fully paid" screen, but Back from there skips the picker and goes to the Dashboard. The "Pay in Full" chip also looks selected at $0.00. **Sources:** CH-21.
 
 ### L-22 · LOW · The Plans screen says "Not verified" while online, and shows a raw developer line
+
+- **Status:** ❌ **OPEN** (not fixed).
 
 - "Current plan: Not verified — Connect to the internet…" shows while online, next to "CURRENT PLAN" on the Free card.
 - A raw "[Development] RevenueCat is not supported on platform 'web'." line is visible.
 - **Sources:** CH-22; Auth/RevenueCat audit ("plan shows Free while checking").
 
 ### L-23 · LOW · Support and account-deletion email is a personal Gmail; it must be set for release
+
+- **Status:** ❌ **OPEN** (not fixed).
 
 - Help & Support and Delete Account show a personal Gmail address.
 - If `METRIQO_SUPPORT_EMAIL` isn't set in EAS, Delete Account can't send a request at all.
@@ -530,13 +779,19 @@ Selecting one shows a clear "fully paid" screen, but Back from there skips the p
 
 ### L-24 · LOW · Theme "Could not save" error is swallowed
 
+- **Status:** ❌ **OPEN** (not fixed).
+
 Seen once ("Your theme choice could not be saved."). The cause is discarded in [ThemePreferencePicker.tsx:25](src/components/settings/ThemePreferencePicker.tsx#L25). Log the error. **Sources:** O-2.
 
 ### L-25 · LOW · The Items list doesn't show the unit for measured items
 
+- **Status:** ❌ **OPEN** (not fixed).
+
 For example, "Weight · $2.25" with no "per lb", or an Area item shown as "$10.00" with no m². The unit is saved correctly. **Sources:** O-3; CH A5.
 
 ### L-26 · LOW · Functions are passed as navigation params (non-serializable state)
+
+- **Status:** ❌ **OPEN** (not fixed).
 
 - Console warning, 127 times: `params.onSelectCustomer`, `onSelectInvoice`, `onSaved`, `onCreated`.
 - Harmless today (no state persistence or deep links), but it breaks state restore, deep links and web refresh in picker flows.
@@ -547,13 +802,19 @@ For example, "Weight · $2.25" with no "per lb", or an Area item shown as "$10.0
 
 ### L-27 · LOW · Backup restore accepts values the forms would reject
 
+- **Status:** ❌ **OPEN** (not fixed).
+
 Negative or zero amounts and prices, and percentages with no upper limit. **Code:** [backup/validation.ts:89,157-159,172](src/domain/backup/validation.ts#L89). **Fix:** reuse the form limits in the restore schema. **Sources:** Form Validation Audit M-5.
 
 ### L-28 · LOW · The "at least one line" rule is enforced only on screen
 
+- **Status:** ❌ **OPEN** (not fixed).
+
 `invoiceStore.create` and `update` accept `items: []` ([invoiceStore.ts:63-70](src/state/invoiceStore.ts#L63-L70)). Assert it in the store too. **Sources:** Form Validation Audit M-10.
 
 ### L-29 · LOW · Loose input rules
+
+- **Status:** ❌ **OPEN** (not fixed).
 
 - No maximum length on address, tax ID, notes and similar fields (`optionalTrimmed` in [business/validation.ts:11](src/domain/business/validation.ts#L11), [customer/validation.ts:5](src/domain/customer/validation.ts#L5)).
 - Phone numbers accept and store letters ([businessCard/validation.ts:6-16](src/domain/businessCard/validation.ts#L6-L16)).
@@ -562,29 +823,43 @@ Negative or zero amounts and prices, and percentages with no upper limit. **Code
 
 ### L-30 · LOW · The custom-unit popup has no error handling or length limit
 
+- **Status:** ❌ **OPEN** (not fixed).
+
 `addUnit` has no try/catch and no length limit, and allows a unit from another family ([UnitOptionPicker.tsx:103](src/components/shared/UnitOptionPicker.tsx#L103)). **Sources:** Form Validation Audit M-9 (the duplicate case was fixed by BUG-08).
 
 ### L-31 · LOW · Zero-decimal currencies (JPY etc.) show ".00"
+
+- **Status:** ❌ **OPEN** (not fixed).
 
 **Code:** [currency.ts:50-51](src/domain/business/currency.ts#L50-L51). **Fix:** use the ISO 4217 minor units, e.g. `Intl.NumberFormat` `maximumFractionDigits`. **Sources:** Device Test Plan open item 4.
 
 ### L-32 · LOW · UK-only tax presets and a silent USD default currency
 
+- **Status:** ❌ **OPEN** (not fixed).
+
 Item tax presets are fixed to Standard 20%, Reduced 5%, Zero and Exempt ([ItemFormFields.tsx:40-45](src/components/item/ItemFormFields.tsx#L40-L45)). The currency silently defaults to USD ([combinedForm.ts:38](src/domain/business/combinedForm.ts#L38)). **Sources:** Form Validation Audit M-7.
 
 ### L-33 · LOW (accessibility) · Dark-mode primary buttons have about 3.2:1 contrast
+
+- **Status:** ❌ **OPEN** (not fixed).
 
 White on `#5B8DF6` ([theme/colors.ts:69-71](src/theme/colors.ts#L69-L71)) is below the WCAG AA 4.5:1 level for normal text. The automated 3:1 check passed, which is why it wasn't flagged. **Sources:** Fix Report PDF, "OPEN decisions".
 
 ### L-34 · LOW · `.env.example` is missing variables
 
+- **Status:** ❌ **OPEN** (not fixed).
+
 `EXPO_PUBLIC_UNLIMITED_MONTHLY_PRODUCT_ID` (read at [plans.ts:129](src/domain/subscription/plans.ts#L129)) and `EXPO_PUBLIC_GOOGLE_DRIVE_CLIENT_ID` (H-06) are missing. Release Test Flow step 0.3 uses this file as its EAS checklist. **Sources:** root-audit re-check.
 
 ### L-35 · LOW (by design) · If the owner loses their Google account, that phone's data stays read-only permanently
 
+- **Status:** ❌ **OPEN** (not fixed).
+
 The only way out is "Clear storage", which wipes everything. Document a support path, or allow "unlock with backup export". **Sources:** Account Isolation report §1 "Limits".
 
 ### L-36 · LOW · Business-rule and design risks to decide on
+
+- **Status:** ❌ **OPEN** (not fixed).
 
 - Free-plan limits are enforced and counted per device, not per account. A reinstall or a second device resets them.
 - Backups are plain JSON (disclose this in the privacy policy, H-05).
@@ -593,6 +868,8 @@ The only way out is "Clear storage", which wipes everything. Document a support 
 - **Sources:** Supabase Auth Architecture Q7; Implementation Status; Auto Backup Implementation §6.
 
 ### L-37 · LOW · Release and repo hygiene
+
+- **Status:** ❌ **OPEN** (not fixed).
 
 - Three keystores sit in the project root (`@mubashiraziz39__metriqo-invoice.jks`, `_OLD_1`, `_OLD_2`). They're git-ignored and untracked; move them out of the working folder and back them up securely.
 - The `app.json` 1.0.8 bump is uncommitted (HEAD has 1.0.6). Commit it before the EAS build. `METRIQO_FINAL_RELEASE_TEST_FLOW.md` still says v1.0.5.
@@ -603,11 +880,70 @@ The only way out is "Clear storage", which wipes everything. Document a support 
 
 ### L-38 · LOW · QA tooling gaps and minor UX notes
 
+- **Status:** ❌ **OPEN** (not fixed).
+
 - **Vacuous test:** Playwright A12-06 "No stuck navigation" passed with "Checked 0 rows". The selector found nothing, so Settings navigation wasn't actually tested. Fix the test.
 - Record Payment for a customer with no invoices says "No invoices yet" with no "Create invoice" button.
 - The line preview says "No tax" while the Tax field is 5 and the price is 0.
 - The Customers sort toggle cycles "A-Z" → "Balance", and the order looks reversed when every balance is $0 (recheck).
 - **Sources:** `qa/evidence/REPORT.md` (A12-06 row); Chrome NOTES.
+
+---
+
+## New issues found in Phase 2
+
+Found in the Phase 2 retest (2026-12-06). None was caused by the 26 fixes; each was checked against the code before them. All 4 were re-checked on 2026-12-11 and are still in the code.
+
+| ID | Severity | Title | Status |
+|---|---|---|---|
+| R-01 | MEDIUM | Customers list shows stale balances ("$0.00 Settled") after new invoices | ❌ OPEN |
+| R-02 | LOW | Invoices list has no "Free" filter chip | ❌ OPEN |
+| R-03 | LOW | Jest suite is red because of a date-dependent test | ❌ OPEN |
+| R-04 | LOW | "Next invoice" preview ignores the prefix being typed | ❌ OPEN |
+
+### R-01 · MEDIUM · Customers list shows stale balances ("$0.00 Settled") after new invoices, until the page is reloaded
+
+- **Status:** ❌ **OPEN** (not fixed).
+- **Where:** Customers tab: each customer's balance, the Due/Settled badge, "Total outstanding", "Settled ratio" and the All/Due/Settled filter counts.
+- **Repro:**
+  1. Fresh install. Create a business, then customers **Alpha Co** and **Beta Co**.
+  2. Open the Customers tab once, so the list mounts.
+  3. Create a $100.00 invoice for Alpha Co. Open the Customers tab.
+  4. Create a $104.99 invoice for Beta Co. Open the Customers tab again.
+  5. Reload the page.
+- **Expected:** right after each invoice, Alpha Co shows $100.00 Due and Beta Co $104.99 Due; total outstanding $204.99.
+- **Actual:** after step 3 the list shows "TOTAL OUTSTANDING $0.00 · Alpha Co $0.00 Settled". After step 4 it shows $100.00 and "Beta Co $0.00 Settled", while Beta Co's own detail screen shows $104.99. Only the reload in step 5 fixes it. The list is one invoice behind and labels customers who owe money as **Settled**.
+- **Cause:** [CustomerListScreen.tsx:79](src/screens/customer/CustomerListScreen.tsx#L79): balances load in a `useEffect` keyed only on the customer IDs and the currency. Creating an invoice changes neither, and the tab stays mounted, so the balances are never reloaded.
+- **Fix:** reload balances when the screen gets focus (`useFocusEffect`), or invalidate `customerBalancesStore` after invoice and payment changes.
+- **Evidence:** `QA_RETEST/screenshots/playwright/R-CUSTBAL_1-after-first-invoice_FAIL.png`, `R-CUSTBAL_2-after-second-invoice_FAIL.png`, `R-CUSTBAL_4-after-reload_PASS.png`, `M-13-02_customers_FAIL.png`.
+
+### R-02 · LOW · Invoices list has no "Free" filter chip, so the status chips don't add up to "All"
+
+- **Status:** ❌ **OPEN** (not fixed).
+- **Repro:** create one $100.00 unpaid invoice and one $0.00 (Free) invoice, then open the Invoices tab.
+- **Expected:** a "Free" chip, like the other statuses.
+- **Actual:** "All (2) · Unpaid (1) · Overdue (0) · Partial (0) · Paid (0) · Cancelled (0)". The Free invoice is in All, but no chip shows it.
+- **Cause:** [InvoiceListScreen.tsx:32-39](src/screens/invoice/InvoiceListScreen.tsx#L32-L39): `STATUS_FILTERS` has no `free` entry. The M-12 fix added the status but not the filter.
+- **Fix:** add `{ value: 'free', label: INVOICE_STATUS_LABELS.free }` and check the filter handles it.
+- **Evidence:** `QA_RETEST/screenshots/playwright/M-12-04_list_PASS.png`; rows M-12-04 and P-STAT-06 in `QA_RETEST/results.json`.
+
+### R-03 · LOW · Jest suite is red because of a date-dependent test (BackupService auto-backup pruning)
+
+- **Status:** ❌ **OPEN** (not fixed).
+- **Where:** [BackupService.autoBackup.test.ts:125](src/data/backup/__tests__/BackupService.autoBackup.test.ts#L125), test "prunes the device history beyond the cap…".
+- **Actual:** `Expected: 201, Received: 200`, every run since 2026-12-06. The test builds rows dated 2026-12-01, so once the real date passes them, one fewer row is pruned. The app code isn't at fault.
+- **Fix:** use `jest.useFakeTimers().setSystemTime(...)`, or build the dates relative to `Date.now()`.
+- **Evidence:** `QA_RETEST/unit-and-typecheck/jest.txt`, `jest_rerun_backup_autoBackup.txt`.
+
+### R-04 · LOW · Invoice Settings "Next invoice" preview ignores the prefix being typed
+
+- **Status:** ❌ **OPEN** (not fixed).
+- **Repro:** open Invoice numbering (saved prefix "INV-"), type "INV/" without saving. The preview still reads "INV-01". Save, reopen, type "ACME 2026": the preview reads "INV/01".
+- **Expected:** the preview follows the typed value.
+- **Actual:** the preview is always one save behind. After saving, it is correct.
+- **Cause:** [InvoiceSettingsScreen.tsx:149](src/screens/business/InvoiceSettingsScreen.tsx#L149) uses the **saved** `settings.invoicePrefix`, not the form value.
+- **Fix:** derive the preview from `useWatch({ name: 'invoicePrefix' })`.
+- **Evidence:** rows P3-CP3 and P3-CP3-LIVE in `QA_RETEST/results.json`; `QA_RETEST/screenshots/playwright/P3-CP3_previews_PASS.png`.
 
 ---
 
