@@ -26,12 +26,18 @@ export interface MainTabSpec {
   label: string;
   icon: keyof typeof Feather.glyphMap;
   testID: string;
+  /**
+   * Tapping this tab from another tab always lands on its root screen,
+   * dropping any detail screens left open on its stack (the list itself
+   * keeps its filters, search and scroll).
+   */
+  opensAtRoot?: boolean;
 }
 
 export const MAIN_TABS: readonly MainTabSpec[] = [
   { key: 'dashboard', route: 'DashboardTab', rootScreen: 'Dashboard', label: 'Dashboard', icon: 'grid', testID: 'tab-dashboard' },
-  { key: 'invoices', route: 'InvoicesTab', rootScreen: 'InvoiceList', label: 'Invoices', icon: 'file-text', testID: 'tab-invoices' },
-  { key: 'customers', route: 'CustomersTab', rootScreen: 'CustomerList', label: 'Customers', icon: 'users', testID: 'tab-customers' },
+  { key: 'invoices', route: 'InvoicesTab', rootScreen: 'InvoiceList', label: 'Invoices', icon: 'file-text', testID: 'tab-invoices', opensAtRoot: true },
+  { key: 'customers', route: 'CustomersTab', rootScreen: 'CustomerList', label: 'Customers', icon: 'users', testID: 'tab-customers', opensAtRoot: true },
   { key: 'settings', route: 'SettingsTab', rootScreen: 'Settings', label: 'Settings', icon: 'settings', testID: 'tab-settings' },
 ];
 

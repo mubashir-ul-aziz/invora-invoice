@@ -107,6 +107,29 @@ describe('MainTabBar', () => {
     expect(screen.getByText('InvoiceList count 1')).toBeTruthy();
   });
 
+  it.each([
+    ['tab-invoices', 'InvoiceList'],
+    ['tab-customers', 'CustomerList'],
+  ])('%s reopens its list, not a detail page left open on that tab', async (tabID, listScreen) => {
+    await renderShell();
+
+    fireEvent.press(screen.getByTestId(tabID));
+    await waitFor(() => expect(screen.getByText(`${listScreen} count 0`)).toBeTruthy());
+    await fireEvent.press(screen.getAllByTestId('increment').at(-1)!);
+    await waitFor(() => expect(screen.getByText(`${listScreen} count 1`)).toBeTruthy());
+    fireEvent.press(screen.getAllByTestId('open-invoice').at(-1)!);
+    await waitFor(() => expect(screen.getByText('InvoiceDetail count 0')).toBeTruthy());
+
+    fireEvent.press(screen.getByTestId('tab-settings'));
+    await waitFor(() => expect(isSelected('tab-settings')).toBe(true));
+    fireEvent.press(screen.getByTestId(tabID));
+
+    await waitFor(() => expect(screen.queryByText('InvoiceDetail count 0')).toBeNull());
+    expect(isSelected(tabID)).toBe(true);
+    // The list itself keeps its state.
+    expect(screen.getByText(`${listScreen} count 1`)).toBeTruthy();
+  });
+
   it('hides during create/edit forms and leaves a safe-area spacer', async () => {
     await renderShell();
 

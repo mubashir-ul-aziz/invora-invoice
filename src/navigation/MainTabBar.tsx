@@ -72,7 +72,16 @@ export function MainTabBar({ state, navigation, insets }: BottomTabBarProps) {
         const onPress = () => {
           // Lets the tab's stack pop back to its root when its already-active tab is tapped again.
           const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-          if (!active && !event.defaultPrevented) {
+          if (active || event.defaultPrevented) {
+            return;
+          }
+          if (tab.opensAtRoot) {
+            // Return to the list instead of whatever detail screen was last left open on this tab.
+            navigation.dispatch({
+              ...CommonActions.navigate(route.name, { screen: tab.rootScreen, pop: true }),
+              target: state.key,
+            });
+          } else {
             navigation.dispatch({ ...CommonActions.navigate(route.name, route.params), target: state.key });
           }
         };
