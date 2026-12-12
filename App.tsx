@@ -9,6 +9,7 @@ import { OnboardingGate } from '@/components/onboarding/OnboardingGate';
 import { SubscriptionRunner } from '@/components/subscription/SubscriptionRunner';
 import { AppLockGate } from '@/components/security/AppLockGate';
 import { ToastHost } from '@/components/shared/ToastHost';
+import { useImmediateAppUpdate } from '@/components/update/useImmediateAppUpdate';
 import { getDatabase } from '@/data/db/client';
 import { RootNavigator } from '@/navigation/RootNavigator';
 import { useAccountStore } from '@/state/accountStore';
@@ -21,6 +22,8 @@ export default function App() {
   const { scheme, colors } = useTheme();
   const [dbState, setDbState] = useState<'loading' | 'ready' | 'error'>('loading');
   const opacity = useRef(new Animated.Value(0)).current;
+  // Runs before the database opens, so even a build that can't start can still be updated from Play.
+  useImmediateAppUpdate();
   const navigationTheme = useMemo<NavigationTheme>(() => {
     const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
     return {
