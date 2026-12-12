@@ -33,8 +33,7 @@ type LoadStatus = 'loading' | 'ready' | 'error' | 'not-found';
 
 /**
  * Edit Customer, restyled to match the Stitch "Edit Customer" design: a
- * profile sub-header with a real "last updated" timestamp, a financial
- * overview capsule, Basic Information / Billing Address / Invoice Notes
+ * financial overview capsule, Basic Information / Billing Address / Invoice Notes
  * cards. Delete Customer (a real delete, behind a confirmation modal) is in
  * the header's ☰ menu via `useContextualMenu`.
  *
@@ -51,7 +50,6 @@ type LoadStatus = 'loading' | 'ready' | 'error' | 'not-found';
  * Real, backend-connected elements:
  * - Name / Phone / Billing Email / Street Address / Notes load from and save
  *   to the existing customer record via `customerStore.update`.
- * - "Last updated" is `customer.updatedAt`, formatted relative to now.
  * - Lifetime Revenue / Billing Volume are `CustomerBalanceSummary.totalBilled`
  *   / `.invoiceCount` (`customerActivityStore`), the same real, invoice-
  *   derived numbers Customer Detail shows as "Total Invoiced".
@@ -226,33 +224,6 @@ export function EditCustomerScreen({ navigation, route }: Props) {
         />
       }
     >
-      {/* Header sub-bar */}
-      <View style={styles.subBar}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-          testID="action-back"
-          onPress={() => navigation.goBack()}
-          style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
-        >
-          <Feather name="arrow-left" size={22} color={colors.textMuted} />
-        </Pressable>
-        <View style={styles.subBarCenter}>
-          <Text style={styles.subBarTitle}>Edit Customer</Text>
-          <Text style={styles.subBarCaption}>{formatLastUpdated(customer.updatedAt)}</Text>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Save"
-          testID="action-save-top"
-          onPress={onSubmit}
-          disabled={isSubmitting || deleting}
-          style={({ pressed }) => [styles.savePill, pressed && styles.pressed]}
-        >
-          <Text style={styles.savePillText}>Save</Text>
-        </Pressable>
-      </View>
-
       {/* Customer Overview Hero Capsule */}
       <View style={styles.heroCard}>
         <View style={styles.heroStatsRow}>
@@ -463,34 +434,6 @@ export function EditCustomerScreen({ navigation, route }: Props) {
   );
 }
 
-function formatLastUpdated(updatedAt: string): string {
-  const updated = new Date(updatedAt).getTime();
-  if (Number.isNaN(updated)) {
-    return '';
-  }
-  const diffMinutes = Math.floor((Date.now() - updated) / 60000);
-  if (diffMinutes < 1) {
-    return 'Last updated just now';
-  }
-  if (diffMinutes < 60) {
-    return `Last updated ${diffMinutes} minute${diffMinutes === 1 ? '' : 's'} ago`;
-  }
-  const diffHours = Math.floor(diffMinutes / 60);
-  if (diffHours < 24) {
-    return `Last updated ${diffHours} hour${diffHours === 1 ? '' : 's'} ago`;
-  }
-  const diffDays = Math.floor(diffHours / 24);
-  if (diffDays < 30) {
-    return `Last updated ${diffDays} day${diffDays === 1 ? '' : 's'} ago`;
-  }
-  const diffMonths = Math.floor(diffDays / 30);
-  if (diffMonths < 12) {
-    return `Last updated ${diffMonths} month${diffMonths === 1 ? '' : 's'} ago`;
-  }
-  const diffYears = Math.floor(diffMonths / 12);
-  return `Last updated ${diffYears} year${diffYears === 1 ? '' : 's'} ago`;
-}
-
 const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16, gap: 14, paddingBottom: 40 },
@@ -499,14 +442,6 @@ const useStyles = makeStyles((colors) => ({
   errorText: { color: colors.danger, fontWeight: '600' },
   backLinkButton: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 12, backgroundColor: colors.surface },
   backLinkText: { fontSize: 14, fontWeight: '700', color: colors.text },
-
-  subBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  backButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  subBarCenter: { flex: 1, alignItems: 'center' },
-  subBarTitle: { fontSize: 17, fontWeight: '700', color: colors.text },
-  subBarCaption: { fontSize: 11, color: colors.textMuted, marginTop: 1 },
-  savePill: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 12, backgroundColor: colors.background },
-  savePillText: { fontSize: 14, fontWeight: '700', color: colors.primary },
 
   heroCard: {
     backgroundColor: colors.surface,
