@@ -56,7 +56,7 @@ function customerFromInvoiceSnapshot(invoice: Invoice): Customer {
 
 /**
  * Invoice Detail, restyled to match the Stitch "Invoice Detail" design: a
- * breadcrumb strip, a Hero Status card (status pill, a real link to the
+ * Hero Status card (eyebrow names the Pricing Method, status pill, a real link to the
  * customer's own profile, issued/aging dates), a Financial Balances card
  * (remaining-due callout, invoiced vs. paid, settlement progress — all
  * computed from the same real `paymentSummary`/`totals` the original screen
@@ -331,13 +331,6 @@ export function InvoiceDetailScreen({ navigation, route }: Props) {
   return (
     <InvoiceCurrencyProvider currency={currency}>
       <View style={styles.screen} testID="invoice-detail-screen">
-        {/* Breadcrumb strip: real Pricing Method label (Stitch's mock shows a
-            fake "Commercial B2B" business-category tag with no backing field —
-            Pricing Method is the real, already-displayed equivalent). */}
-        <View style={styles.breadcrumbRow}>
-          <Text style={styles.breadcrumbText}>{getInvoiceTypeDefinition(invoice.invoiceTypeId).label}</Text>
-        </View>
-
         <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
           {isCancelled && (
             <View style={styles.cancelledBanner} testID="invoice-detail-cancelled-banner">
@@ -364,7 +357,10 @@ export function InvoiceDetailScreen({ navigation, route }: Props) {
             {(invoiceStatus === 'overdue' || invoiceStatus === 'unpaid') && <View style={styles.heroTint} />}
             <View style={styles.heroTopRow}>
               <View>
-                <Text style={styles.heroEyebrow}>Issued Invoice</Text>
+                <Text style={styles.heroEyebrow} testID="invoice-detail-eyebrow">
+                  {'Issued Invoice '}
+                  <Text style={styles.heroEyebrowMethod}>{`(${getInvoiceTypeDefinition(invoice.invoiceTypeId).label})`}</Text>
+                </Text>
                 <Text style={styles.heroNumber}>{invoice.invoiceNumber}</Text>
               </View>
               <InvoiceStatusBadge status={invoiceStatus} testID="invoice-detail-status" />
@@ -675,17 +671,6 @@ const useStyles = makeStyles((colors) => ({
   errorText: { color: colors.danger, fontWeight: '600' },
   pressed: { opacity: 0.75 },
 
-  breadcrumbRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    backgroundColor: colors.background,
-  },
-  breadcrumbText: { fontSize: 12, color: colors.textMuted },
-  breadcrumbDot: { fontSize: 12, color: colors.textMuted },
-
   cancelledBanner: {
     flexDirection: 'row',
     gap: 10,
@@ -714,6 +699,7 @@ const useStyles = makeStyles((colors) => ({
   heroTint: { position: 'absolute', top: 0, left: 0, right: 0, height: 4, backgroundColor: colors.danger },
   heroTopRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
   heroEyebrow: { fontSize: 10, fontWeight: '700', color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.5 },
+  heroEyebrowMethod: { textTransform: 'none' },
   heroNumber: { fontSize: 20, fontWeight: '700', color: colors.text, marginTop: 2 },
 
   customerTile: {
