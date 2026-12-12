@@ -1,7 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useState } from 'react';
-import { Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, View } from 'react-native';
+import { Text } from '@/components/shared/ScaledText';
 
 import { DeleteAccountModal } from '@/components/account/DeleteAccountModal';
 import { LEGAL_LINK_FAILED_MESSAGE, LEGAL_LINK_UNAVAILABLE_MESSAGE, openLegalPage } from '@/components/account/legalLink';

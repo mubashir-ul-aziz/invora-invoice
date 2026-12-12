@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { ActivityIndicator, AppState, type AppStateStatus, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, type AppStateStatus, View } from 'react-native';
+import { Text } from '@/components/shared/ScaledText';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { useAppLockStore } from '@/state/appLockStore';

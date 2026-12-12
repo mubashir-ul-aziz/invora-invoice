@@ -1,5 +1,6 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/components/shared/ScaledText';
 
 import type { BusinessProfile } from '@/domain/business/types';
 import { makeStyles } from '@/theme/theme';

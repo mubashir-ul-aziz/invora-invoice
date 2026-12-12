@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { MAX_FONT_SCALE_TIGHT, Text } from '@/components/shared/ScaledText';
 
 import { makeStyles } from '@/theme/theme';
 
@@ -32,7 +33,7 @@ export function SegmentedToggle<T extends string>({ options, value, onChange, te
             onPress={() => onChange(option.value)}
             style={[styles.option, selected && styles.optionSelected]}
           >
-            <Text style={[styles.optionText, selected && styles.optionTextSelected]}>{option.label}</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_TIGHT} style={[styles.optionText, selected && styles.optionTextSelected]}>{option.label}</Text>
           </Pressable>
         );
       })}

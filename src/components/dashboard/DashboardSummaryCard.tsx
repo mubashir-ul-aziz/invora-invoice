@@ -1,6 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/components/shared/ScaledText';
 
 import { formatAmount } from '@/domain/business/currency';
 import type { DashboardSummary } from '@/domain/dashboard/types';

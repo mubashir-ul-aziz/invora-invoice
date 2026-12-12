@@ -3,7 +3,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Alert, Text, View } from 'react-native';
+import { Alert, View } from 'react-native';
+import { Text } from '@/components/shared/ScaledText';
 
 import { InvoiceLineFormFields } from '@/components/invoice/InvoiceLineFormFields';
 import { BottomActionBar } from '@/components/shared/BottomActionBar';

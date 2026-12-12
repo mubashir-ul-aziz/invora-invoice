@@ -2,7 +2,8 @@ import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Constants from 'expo-constants';
 import React, { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '@/components/shared/ScaledText';
 
 import { FormField } from '@/components/businessCard/FormField';
 import { BottomActionBar } from '@/components/shared/BottomActionBar';

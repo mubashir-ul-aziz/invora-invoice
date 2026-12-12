@@ -2,7 +2,8 @@ import { Feather } from '@expo/vector-icons';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { CommonActions } from '@react-navigation/native';
 import React, { useEffect, useState } from 'react';
-import { Keyboard, Platform, Pressable, Text, View } from 'react-native';
+import { Keyboard, Platform, Pressable, View } from 'react-native';
+import { MAX_FONT_SCALE_TIGHT, Text } from '@/components/shared/ScaledText';
 
 import { makeStyles, useTheme } from '@/theme/theme';
 
@@ -87,7 +88,7 @@ export function MainTabBar({ state, navigation, insets }: BottomTabBarProps) {
             style={styles.tab}
           >
             <Feather name={tab.icon} size={20} color={active ? colors.primary : colors.textMuted} />
-            <Text style={[styles.label, active && styles.labelActive]}>{tab.label}</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_TIGHT} style={[styles.label, active && styles.labelActive]}>{tab.label}</Text>
           </Pressable>
         );
       })}

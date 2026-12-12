@@ -2,7 +2,8 @@ import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Constants from 'expo-constants';
 import React, { useEffect, useState } from 'react';
-import { Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, View } from 'react-native';
+import { Text } from '@/components/shared/ScaledText';
 
 import { SettingsRow } from '@/components/business/SettingsRow';
 import { HelpSupportModal } from '@/components/help/HelpSupportModal';

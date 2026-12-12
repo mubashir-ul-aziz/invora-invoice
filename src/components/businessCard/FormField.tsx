@@ -1,5 +1,6 @@
 import React from 'react';
-import { Text, TextInput, View, type TextInputProps } from 'react-native';
+import { View, type TextInputProps } from 'react-native';
+import { Text, TextInput } from '@/components/shared/ScaledText';
 
 import { acceptDecimalKeystroke } from '@/domain/shared/numericLimits';
 import { MIN_TOUCH_TARGET } from '@/theme/colors';

@@ -1,7 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import React from 'react';
-import { Image, Pressable, Text, View } from 'react-native';
+import { Image, Pressable, View } from 'react-native';
+import { Text } from '@/components/shared/ScaledText';
 
 import { toast } from '@/state/toastStore';
 import { makeStyles, useTheme } from '@/theme/theme';

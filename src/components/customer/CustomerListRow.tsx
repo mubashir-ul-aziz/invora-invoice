@@ -1,6 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '@/components/shared/ScaledText';
 
 import { formatAmount } from '@/domain/business/currency';
 import type { CustomerBalanceStatus } from '@/domain/customer/activity';

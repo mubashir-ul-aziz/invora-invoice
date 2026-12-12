@@ -1,6 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Text } from '@/components/shared/ScaledText';
 
 import type { InvoiceTemplate } from '@/domain/business/types';
 import { makeStyles, useTheme } from '@/theme/theme';

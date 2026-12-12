@@ -1,7 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import React, { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/shared/ScaledText';
 
 import { NO_EMAIL_APP_MESSAGE, openSupportEmail } from '@/components/help/supportEmail';
 import { ACCOUNT_DELETION_SUBJECT, buildAccountDeletionEmail } from '@/domain/account/accountDeletion';

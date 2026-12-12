@@ -1,6 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
-import { FlatList, Modal, Pressable, Text, TextInput, View } from 'react-native';
+import { FlatList, Modal, Pressable, View } from 'react-native';
+import { Text, TextInput } from '@/components/shared/ScaledText';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 
 import { accessibleFieldName, hiddenFromScreenReader } from '@/components/businessCard/FormField';

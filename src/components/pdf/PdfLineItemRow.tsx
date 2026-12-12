@@ -1,5 +1,6 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/components/shared/ScaledText';
 
 import type { InvoiceItemSnapshot } from '@/domain/invoice/types';
 import type { PdfItemColumn } from '@/domain/pdf/itemColumns';

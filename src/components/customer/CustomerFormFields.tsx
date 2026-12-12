@@ -1,6 +1,6 @@
 import React from 'react';
 import { Controller, type Control } from 'react-hook-form';
-import { Text } from 'react-native';
+import { Text } from '@/components/shared/ScaledText';
 
 import { FormField } from '@/components/businessCard/FormField';
 import { makeStyles } from '@/theme/theme';

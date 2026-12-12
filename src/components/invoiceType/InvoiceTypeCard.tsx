@@ -1,6 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '@/components/shared/ScaledText';
 
 import { useMethodStyles } from '@/components/item/ItemListRow';
 import type { InvoiceTypeId } from '@/domain/invoiceType/invoiceTypeRegistry';

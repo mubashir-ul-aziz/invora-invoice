@@ -1,6 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, ScrollView, Text } from 'react-native';
+import { Pressable, ScrollView } from 'react-native';
+import { MAX_FONT_SCALE_TIGHT, Text } from '@/components/shared/ScaledText';
 
 import { MIN_TOUCH_TARGET } from '@/theme/colors';
 import { makeStyles, useTheme } from '@/theme/theme';
@@ -66,9 +67,9 @@ export function FilterChip({
       style={({ pressed }) => [styles.chip, active && styles.chipActive, pressed && !active && styles.chipPressed]}
     >
       {icon && <Feather name={icon} size={14} color={active ? colors.primaryText : colors.textMuted} />}
-      <Text style={[styles.chipText, active && styles.chipTextActive]}>{label}</Text>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE_TIGHT} style={[styles.chipText, active && styles.chipTextActive]}>{label}</Text>
       {count !== undefined && (
-        <Text style={[styles.chipCount, danger && styles.chipCountDanger, active && styles.chipCountActive]}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE_TIGHT} style={[styles.chipCount, danger && styles.chipCountDanger, active && styles.chipCountActive]}>
           ({count})
         </Text>
       )}

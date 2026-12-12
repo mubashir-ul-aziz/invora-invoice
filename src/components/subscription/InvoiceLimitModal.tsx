@@ -1,6 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/shared/ScaledText';
 
 import { UsageMeter } from '@/components/subscription/UsageMeter';
 import type { InvoiceUsage } from '@/domain/subscription/invoiceAccess';

@@ -1,7 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import React, { useState } from 'react';
-import { Modal, Platform, Pressable, Text, View } from 'react-native';
+import { Modal, Platform, Pressable, View } from 'react-native';
+import { Text } from '@/components/shared/ScaledText';
 
 import { accessibleFieldName, hiddenFromScreenReader } from '@/components/businessCard/FormField';
 import { makeStyles, useTheme } from '@/theme/theme';

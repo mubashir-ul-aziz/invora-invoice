@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { MAX_FONT_SCALE_TIGHT, Text } from '@/components/shared/ScaledText';
 
 import { INVOICE_STATUS_LABELS } from '@/domain/invoice/status';
 import type { InvoiceStatus } from '@/domain/invoice/types';
@@ -36,7 +37,7 @@ export function InvoiceStatusBadge({ status, testID, style }: Props) {
   const { STATUS_BACKGROUND, STATUS_TEXT } = useStatusColors();
   return (
     <View style={[styles.badge, { backgroundColor: STATUS_BACKGROUND[status] }, style]} testID={testID}>
-      <Text style={[styles.label, { color: STATUS_TEXT[status] }]}>{INVOICE_STATUS_LABELS[status]}</Text>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE_TIGHT} style={[styles.label, { color: STATUS_TEXT[status] }]}>{INVOICE_STATUS_LABELS[status]}</Text>
     </View>
   );
 }

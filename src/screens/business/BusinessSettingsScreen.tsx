@@ -1,6 +1,7 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
+import { Text } from '@/components/shared/ScaledText';
 
 import { SettingsRow } from '@/components/business/SettingsRow';
 import type { RootStackParamList } from '@/navigation/types';

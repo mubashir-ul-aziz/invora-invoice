@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { Animated, Image, Pressable, Text, View } from 'react-native';
+import { Animated, Image, Pressable, View } from 'react-native';
+import { Text } from '@/components/shared/ScaledText';
 import QRCode from 'react-native-qrcode-svg';
 
 import { buildBusinessCardVCard } from '@/domain/businessCard/qrPayload';

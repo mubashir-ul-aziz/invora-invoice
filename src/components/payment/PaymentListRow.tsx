@@ -1,6 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '@/components/shared/ScaledText';
 
 import type { Payment, PaymentMethod } from '@/domain/payment/types';
 import { PAYMENT_METHOD_LABELS } from '@/domain/payment/types';

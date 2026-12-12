@@ -1,6 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Alert, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Text } from '@/components/shared/ScaledText';
 
 import { PlanCard } from '@/components/subscription/PlanCard';
 import { confirmRestore } from '@/components/subscription/confirmRestore';
