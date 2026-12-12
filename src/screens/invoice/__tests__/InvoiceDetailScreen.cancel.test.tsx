@@ -1,5 +1,7 @@
-import { render, waitFor, fireEvent } from '@testing-library/react-native';
+import { render, waitFor } from '@testing-library/react-native';
 import React from 'react';
+
+import { contextualMenuItems, pressContextualAction, withContextualMenu } from '@/lib/testing/contextualMenu';
 import { Alert } from 'react-native';
 
 import { InMemoryBusinessRepository } from '@/data/business/InMemoryBusinessRepository';
@@ -46,7 +48,9 @@ jest.mock('@/state/paymentStore', () => {
 
 import { InvoiceDetailScreen } from '../InvoiceDetailScreen';
 
-const navigation = { navigate: jest.fn(), goBack: jest.fn() };
+const navigation = withContextualMenu({ navigate: jest.fn(), goBack: jest.fn() });
+
+beforeEach(() => navigation.setOptions.mockClear());
 
 function makeInput(overrides: Partial<InvoiceInput> = {}): InvoiceInput {
   return {
@@ -102,9 +106,7 @@ describe('InvoiceDetailScreen cancel invoice', () => {
     const { invoiceId, invoices, paymentRepo } = await setUp();
     const view = await renderScreen(invoiceId);
 
-    await waitFor(() => expect(view.getByTestId('invoice-detail-menu')).toBeTruthy());
-    await fireEvent.press(view.getByTestId('invoice-detail-menu'));
-    await fireEvent.press(view.getByTestId('action-cancel-invoice'));
+    await pressContextualAction(navigation, 'action-cancel-invoice');
 
     const [title, message, buttons] = alert.mock.calls[0];
     expect(title).toBe('Cancel invoice');
@@ -125,10 +127,13 @@ describe('InvoiceDetailScreen cancel invoice', () => {
     expect(stored?.invoiceNumber).toBe('INV-1');
     expect(await paymentRepo.listByInvoice(invoiceId)).toHaveLength(1);
 
-    await fireEvent.press(view.getByTestId('invoice-detail-menu'));
-    expect(view.queryByTestId('action-cancel-invoice')).toBeNull();
-    expect(view.queryByTestId('action-edit-invoice')).toBeNull();
-    expect(view.getByTestId('action-duplicate-invoice')).toBeTruthy();
+    // The header ☰ menu drops Edit and Cancel for a cancelled invoice but keeps Duplicate.
+    await waitFor(() => {
+      const menu = contextualMenuItems(navigation).map((item) => item.testID);
+      expect(menu).not.toContain('action-cancel-invoice');
+      expect(menu).not.toContain('action-edit-invoice');
+      expect(menu).toContain('action-duplicate-invoice');
+    });
   });
 
   it('choosing "Keep invoice" changes nothing', async () => {
@@ -138,9 +143,7 @@ describe('InvoiceDetailScreen cancel invoice', () => {
     const { invoiceId, invoices } = await setUp();
     const view = await renderScreen(invoiceId);
 
-    await waitFor(() => expect(view.getByTestId('invoice-detail-menu')).toBeTruthy());
-    await fireEvent.press(view.getByTestId('invoice-detail-menu'));
-    await fireEvent.press(view.getByTestId('action-cancel-invoice'));
+    await pressContextualAction(navigation, 'action-cancel-invoice');
 
     expect((await invoices.getById(invoiceId))?.cancelledAt ?? null).toBeNull();
     expect(view.queryByTestId('invoice-detail-cancelled-banner')).toBeNull();

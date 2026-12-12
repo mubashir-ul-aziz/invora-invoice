@@ -1,6 +1,8 @@
 import { Alert } from 'react-native';
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { render, waitFor } from '@testing-library/react-native';
 import React from 'react';
+
+import { pressContextualAction, withContextualMenu } from '@/lib/testing/contextualMenu';
 
 import { InMemoryBusinessRepository } from '@/data/business/InMemoryBusinessRepository';
 import { InMemoryInvoiceRepository } from '@/data/invoice/InMemoryInvoiceRepository';
@@ -33,7 +35,7 @@ jest.mock('@/state/paymentStore', () => {
 
 import { EditPaymentScreen } from '../EditPaymentScreen';
 
-const navigation = { navigate: jest.fn(), goBack: jest.fn(), popToTop: jest.fn() };
+const navigation = withContextualMenu({ navigate: jest.fn(), goBack: jest.fn(), popToTop: jest.fn() });
 
 function makeInput(overrides: Partial<InvoiceInput> = {}): InvoiceInput {
   return {
@@ -75,8 +77,8 @@ describe('EditPaymentScreen delete', () => {
       <EditPaymentScreen navigation={navigation as never} route={{ params: { paymentId: payment.id } } as never} />,
     );
 
-    await waitFor(() => expect(view.getByTestId('action-delete-payment')).toBeTruthy());
-    fireEvent.press(view.getByTestId('action-delete-payment'));
+    await waitFor(() => expect(view.getByTestId('edit-payment-screen')).toBeTruthy());
+    await pressContextualAction(navigation, 'action-delete-payment');
 
     await waitFor(async () => expect(await payments.getById(payment.id)).toBeNull());
     expect(navigation.popToTop).toHaveBeenCalled();

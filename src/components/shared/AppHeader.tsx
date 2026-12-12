@@ -6,6 +6,7 @@ import { Text } from '@/components/shared/ScaledText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ProfileMenuButton } from '@/components/account/ProfileMenuButton';
+import { ContextualMenu, contextualMenuFromOptions } from '@/components/shared/ContextualMenu';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 /**
@@ -13,13 +14,16 @@ import { makeStyles, useTheme } from '@/theme/theme';
  * `screenOptions.header` on `RootNavigator`) so title placement, the back
  * arrow, and any right-side action stay visually consistent everywhere —
  * screens opt into a right-side icon via `options.headerRight`, same as
- * react-navigation's built-in header.
+ * react-navigation's built-in header. Screens with secondary actions (Edit,
+ * Share, Delete, …) register them via `useContextualMenu`, which adds a ☰
+ * icon to the right of the profile icon.
  */
 export function AppHeader({ navigation, route, options, back }: NativeStackHeaderProps) {
   const { colors } = useTheme();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const title = options.title ?? route.name;
+  const contextualMenu = contextualMenuFromOptions(options);
 
   return (
     <View style={[styles.wrapper, { paddingTop: insets.top }]}>
@@ -47,6 +51,8 @@ export function AppHeader({ navigation, route, options, back }: NativeStackHeade
             : null}
           {/* Account icon + dropdown, top-right on every screen. */}
           <ProfileMenuButton />
+          {/* This screen's secondary actions (see `useContextualMenu`) — only on screens that registered some. */}
+          {!!contextualMenu?.length && <ContextualMenu items={contextualMenu} />}
         </View>
       </View>
     </View>

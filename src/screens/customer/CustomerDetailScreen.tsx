@@ -7,6 +7,7 @@ import { Text } from '@/components/shared/ScaledText';
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { CustomerActivityRow } from '@/components/customer/CustomerActivityRow';
 import { avatarStyleFor, initialsFor } from '@/components/customer/CustomerListRow';
+import { useContextualMenu } from '@/components/shared/ContextualMenu';
 import { useInvoiceLimitGuard } from '@/components/subscription/useInvoiceLimitGuard';
 import { InvoiceStatusBadge, useStatusColors } from '@/components/invoice/InvoiceStatusBadge';
 import { PAYMENT_TERMS_OPTIONS } from '@/domain/business/types';
@@ -115,6 +116,22 @@ export function CustomerDetailScreen({ navigation, route }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [customerId, currency, navigation]);
 
+  // Secondary actions live in the header's ☰ menu; Create Invoice / Record Payment stay on the screen.
+  useContextualMenu(
+    navigation,
+    status === 'ready' && customer
+      ? [
+          {
+            key: 'edit',
+            label: 'Edit Customer',
+            icon: 'edit-2',
+            onPress: () => navigation.navigate('EditCustomer', { customerId }),
+            testID: 'action-edit-customer',
+          },
+        ]
+      : [],
+  );
+
   if (status === 'loading') {
     return (
       <View style={styles.centered} testID="customer-detail-loading">
@@ -180,20 +197,6 @@ export function CustomerDetailScreen({ navigation, route }: Props) {
       contentContainerStyle={styles.content}
       testID="customer-detail-screen"
     >
-      {/* Interactive Top Action Sub-bar */}
-      <View style={styles.subBar}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Edit customer details"
-          testID="action-edit-customer"
-          onPress={() => navigation.navigate('EditCustomer', { customerId })}
-          style={({ pressed }) => [styles.editButton, pressed && styles.pressed]}
-        >
-          <Feather name="edit-2" size={15} color={colors.primary} />
-          <Text style={styles.editButtonText}>Edit</Text>
-        </Pressable>
-      </View>
-
       {/* Customer Profile Header Card */}
       <View style={styles.card} testID="customer-detail-info">
         <View style={styles.profileRow}>
@@ -537,18 +540,6 @@ const useStyles = makeStyles((colors) => ({
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 },
   errorText: { color: colors.danger, fontWeight: '600' },
   pressed: { opacity: 0.75 },
-
-  subBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8 },
-  editButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 12,
-    backgroundColor: colors.surface,
-  },
-  editButtonText: { fontSize: 13, fontWeight: '700', color: colors.primary },
 
   card: {
     backgroundColor: colors.surface,

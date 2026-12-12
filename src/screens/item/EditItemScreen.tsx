@@ -9,6 +9,7 @@ import { Text } from '@/components/shared/ScaledText';
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { ItemFormFields } from '@/components/item/ItemFormFields';
 import { BottomActionBar } from '@/components/shared/BottomActionBar';
+import { useContextualMenu } from '@/components/shared/ContextualMenu';
 import { KeyboardAvoidingScreen } from '@/components/shared/KeyboardAvoidingScreen';
 import type { Item } from '@/domain/item/types';
 import { formValuesToItemInput, itemToFormDefaults } from '@/domain/item/formMapping';
@@ -25,8 +26,8 @@ type LoadStatus = 'loading' | 'ready' | 'error' | 'not-found';
 /**
  * Edit Item screen, restyled to match the Stitch "Edit Item" design: a top
  * action row with the item's real id + a Save shortcut, the same
- * `ItemFormFields` cards Create Item uses, a Danger Zone with a real delete
- * action, and a sticky Save Changes button.
+ * `ItemFormFields` cards Create Item uses, and a sticky Save Changes button.
+ * Delete Item is in the header's ☰ menu via `useContextualMenu`.
  *
  * Real, backend-connected elements:
  * - Every field in `ItemFormFields` loads from and saves to the existing
@@ -34,7 +35,7 @@ type LoadStatus = 'loading' | 'ready' | 'error' | 'not-found';
  * - The id badge shows the item's real `id` (truncated/uppercased for
  *   display, not a fabricated "ITM-" sequence).
  * - Delete Item calls `itemStore.remove` for real, with the same
- *   confirmation-modal pattern as Edit Customer's Danger Zone.
+ *   confirmation-modal pattern as Edit Customer's delete.
  */
 export function EditItemScreen({ navigation, route }: Props) {
   const { colors } = useTheme();
@@ -106,6 +107,24 @@ export function EditItemScreen({ navigation, route }: Props) {
     }
   };
 
+  // Delete lives in the header's ☰ menu and still opens the confirmation modal below; Save stays where it is.
+  useContextualMenu(
+    navigation,
+    status === 'ready' && item
+      ? [
+          {
+            key: 'delete',
+            label: deleting ? 'Deleting…' : 'Delete Item',
+            icon: 'trash-2',
+            onPress: () => setDeleteModalVisible(true),
+            destructive: true,
+            disabled: deleting || isSubmitting,
+            testID: 'action-delete-item',
+          },
+        ]
+      : [],
+  );
+
   if (status === 'loading') {
     return (
       <View style={styles.centered} testID="edit-item-loading">
@@ -171,34 +190,7 @@ export function EditItemScreen({ navigation, route }: Props) {
 
       <ItemFormFields control={control} errors={errors} />
 
-      {/* Danger Zone */}
-      <View style={styles.dangerCard}>
-        <View style={styles.dangerHeaderRow}>
-          <View style={styles.dangerIcon}>
-            <Feather name="alert-triangle" size={18} color={colors.danger} />
-          </View>
-          <View style={styles.dangerTextCol}>
-            <Text style={styles.dangerTitle}>Danger Zone</Text>
-            <Text style={styles.dangerCaption}>
-              Removes this item from the catalog. Past invoices that already used it keep their own saved copy of its
-              details.
-            </Text>
-          </View>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Delete item"
-          testID="action-delete-item"
-          onPress={() => setDeleteModalVisible(true)}
-          disabled={deleting}
-          style={({ pressed }) => [styles.deleteButton, pressed && styles.pressed]}
-        >
-          <Feather name="trash-2" size={18} color={colors.danger} />
-          <Text style={styles.deleteButtonText}>{deleting ? 'Deleting…' : 'Delete Item'}</Text>
-        </Pressable>
-      </View>
-
-      {/* Deletion confirmation modal */}
+      {/* Deletion confirmation modal — opened from "Delete Item" in the header's ☰ menu. */}
       <Modal
         visible={deleteModalVisible}
         transparent
@@ -251,30 +243,6 @@ const useStyles = makeStyles((colors) => ({
   idBadgeText: { fontSize: 11, fontWeight: '700', color: colors.textMuted },
   savePill: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 12, backgroundColor: colors.surface },
   savePillText: { fontSize: 14, fontWeight: '700', color: colors.primary },
-
-  dangerCard: { backgroundColor: colors.dangerBg, borderRadius: 16, padding: 16, gap: 12 },
-  dangerHeaderRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  dangerIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: colors.dangerBorder,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dangerTextCol: { flex: 1, gap: 3 },
-  dangerTitle: { fontSize: 15, fontWeight: '700', color: colors.danger },
-  dangerCaption: { fontSize: 12, color: colors.textMuted, lineHeight: 17 },
-  deleteButton: {
-    height: 48,
-    borderRadius: 12,
-    backgroundColor: colors.dangerBorder,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  deleteButtonText: { fontSize: 14, fontWeight: '700', color: colors.danger },
 
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(11,28,48,0.4)', justifyContent: 'flex-end' },
   modalCard: {

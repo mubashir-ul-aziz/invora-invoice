@@ -8,6 +8,7 @@ import { Text } from '@/components/shared/ScaledText';
 
 import { FormField } from '@/components/businessCard/FormField';
 import { BottomActionBar } from '@/components/shared/BottomActionBar';
+import { useContextualMenu } from '@/components/shared/ContextualMenu';
 import { KeyboardAvoidingScreen } from '@/components/shared/KeyboardAvoidingScreen';
 import { CustomerHasBillingHistoryError, customerHasBillingHistoryMessage } from '@/domain/customer/errors';
 import { customerToFormDefaults, formValuesToCustomerInput } from '@/domain/customer/formMapping';
@@ -34,7 +35,8 @@ type LoadStatus = 'loading' | 'ready' | 'error' | 'not-found';
  * Edit Customer, restyled to match the Stitch "Edit Customer" design: a
  * profile sub-header with a real "last updated" timestamp, a financial
  * overview capsule, Basic Information / Billing Address / Invoice Notes
- * cards, and a Danger Zone with a real delete action.
+ * cards. Delete Customer (a real delete, behind a confirmation modal) is in
+ * the header's ☰ menu via `useContextualMenu`.
  *
  * `Customer` (`domain/customer/types.ts`) only has one freeform `address`
  * string — there is no structured street/city/postcode/country storage.
@@ -146,6 +148,24 @@ export function EditCustomerScreen({ navigation, route }: Props) {
       toast.error({ title: "Couldn't delete", message: 'This customer could not be deleted. Please try again.' });
     }
   };
+
+  // Delete lives in the header's ☰ menu and still opens the confirmation modal below; Save stays where it is.
+  useContextualMenu(
+    navigation,
+    status === 'ready' && customer
+      ? [
+          {
+            key: 'delete',
+            label: deleting ? 'Deleting…' : 'Delete Customer',
+            icon: 'trash-2',
+            onPress: () => setDeleteModalVisible(true),
+            destructive: true,
+            disabled: deleting || isSubmitting,
+            testID: 'action-delete-customer',
+          },
+        ]
+      : [],
+  );
 
   if (status === 'loading') {
     return (
@@ -403,34 +423,7 @@ export function EditCustomerScreen({ navigation, route }: Props) {
         />
       </View>
 
-      {/* 4. Danger Zone */}
-      <View style={styles.dangerCard}>
-        <View style={styles.dangerHeaderRow}>
-          <View style={styles.dangerIcon}>
-            <Feather name="alert-triangle" size={18} color={colors.danger} />
-          </View>
-          <View style={styles.dangerTextCol}>
-            <Text style={styles.dangerTitle}>Danger Zone</Text>
-            <Text style={styles.dangerCaption}>
-              Permanently removes this customer record. Customers with existing invoices or payments can&apos;t be
-              deleted until that billing history is removed first.
-            </Text>
-          </View>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Delete customer"
-          testID="action-delete-customer"
-          onPress={() => setDeleteModalVisible(true)}
-          disabled={deleting}
-          style={({ pressed }) => [styles.deleteButton, pressed && styles.pressed]}
-        >
-          <Feather name="trash-2" size={18} color={colors.danger} />
-          <Text style={styles.deleteButtonText}>{deleting ? 'Deleting…' : 'Delete Customer'}</Text>
-        </Pressable>
-      </View>
-
-      {/* Deletion Confirmation Modal */}
+      {/* Deletion Confirmation Modal — opened from "Delete Customer" in the header's ☰ menu. */}
       <Modal
         visible={deleteModalVisible}
         transparent
@@ -565,30 +558,6 @@ const useStyles = makeStyles((colors) => ({
 
   notesFooterRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   notesCount: { fontSize: 11, color: colors.textMuted, fontVariant: ['tabular-nums'] },
-
-  dangerCard: { backgroundColor: colors.dangerBg, borderRadius: 16, padding: 16, gap: 12 },
-  dangerHeaderRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  dangerIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: colors.dangerBorder,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dangerTextCol: { flex: 1, gap: 3 },
-  dangerTitle: { fontSize: 15, fontWeight: '700', color: colors.danger },
-  dangerCaption: { fontSize: 12, color: colors.textMuted, lineHeight: 17 },
-  deleteButton: {
-    height: 48,
-    borderRadius: 12,
-    backgroundColor: colors.dangerBorder,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  deleteButtonText: { fontSize: 14, fontWeight: '700', color: colors.danger },
 
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(11,28,48,0.4)', justifyContent: 'flex-end' },
   modalCard: {

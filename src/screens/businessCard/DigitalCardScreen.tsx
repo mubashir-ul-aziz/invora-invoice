@@ -6,6 +6,7 @@ import { Text } from '@/components/shared/ScaledText';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { CardPreview } from '@/components/businessCard/CardPreview';
+import { useContextualMenu } from '@/components/shared/ContextualMenu';
 import { formatBackupTimestamp } from '@/domain/backup/formatting';
 import { socialLinkValue } from '@/domain/businessCard/types';
 import { openFacebook, openGoogleMaps, openInstagram, openWhatsApp } from '@/lib/linking';
@@ -54,6 +55,33 @@ export function DigitalCardScreen({ navigation }: Props) {
     load();
     loadProfile();
   }, [load, loadProfile]);
+
+  // Secondary actions live in the header's ☰ menu; "Edit card" (the primary set-up/update action) stays on screen.
+  useContextualMenu(
+    navigation,
+    status === 'ready' || status === 'saving'
+      ? [
+          ...(card
+            ? [
+                {
+                  key: 'share',
+                  label: 'Share Business Card',
+                  icon: 'share-2' as const,
+                  onPress: () => navigation.navigate('ShareCard'),
+                  testID: 'action-share',
+                },
+              ]
+            : []),
+          {
+            key: 'business',
+            label: 'Business Profile',
+            icon: 'briefcase' as const,
+            onPress: () => navigation.navigate('Business'),
+            testID: 'action-business',
+          },
+        ]
+      : [],
+  );
 
   if (status === 'loading' || status === 'idle') {
     return (
@@ -111,19 +139,6 @@ export function DigitalCardScreen({ navigation }: Props) {
           variant="primary"
           onPress={() => navigation.navigate('EditBusinessCard')}
           testID="action-edit"
-        />
-        <ActionButton
-          label="Share"
-          icon="share-2"
-          onPress={() => navigation.navigate('ShareCard')}
-          disabled={!card}
-          testID="action-share"
-        />
-        <ActionButton
-          label="Business"
-          icon="briefcase"
-          onPress={() => navigation.navigate('Business')}
-          testID="action-business"
         />
       </View>
 

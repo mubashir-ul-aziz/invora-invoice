@@ -21,8 +21,9 @@ function initialOf(name: string | null | undefined, email: string | null | undef
  * The profile/account icon at the top right of every screen's header, and
  * its dropdown. Signed out: "Sign In with Google". Signed in: the Google
  * account's name and email, and "Sign Out". Reads `accountStore` directly, so
- * it updates the moment the account changes. Same visual language as
- * `OverflowMenu` (surface card, hairline borders, 15/500 labels).
+ * it updates the moment the account changes. A compact surface-card
+ * dropdown (hairline borders, 15/500 labels); a screen's own secondary
+ * actions use the ☰ `ContextualMenu` beside it instead.
  */
 export function ProfileMenuButton() {
   const { colors } = useTheme();

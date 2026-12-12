@@ -1,6 +1,8 @@
 import { Alert } from 'react-native';
-import { render, waitFor, fireEvent } from '@testing-library/react-native';
+import { render, waitFor } from '@testing-library/react-native';
 import React from 'react';
+
+import { pressContextualAction, withContextualMenu } from '@/lib/testing/contextualMenu';
 
 import { InMemoryBusinessRepository } from '@/data/business/InMemoryBusinessRepository';
 import { InMemoryCustomerRepository } from '@/data/customer/InMemoryCustomerRepository';
@@ -46,7 +48,9 @@ jest.mock('@/state/paymentStore', () => {
 
 import { InvoiceDetailScreen } from '../InvoiceDetailScreen';
 
-const navigation = { navigate: jest.fn(), goBack: jest.fn() };
+const navigation = withContextualMenu({ navigate: jest.fn(), goBack: jest.fn() });
+
+beforeEach(() => navigation.setOptions.mockClear());
 
 function makeInput(overrides: Partial<InvoiceInput> = {}): InvoiceInput {
   return {
@@ -74,14 +78,11 @@ describe('InvoiceDetailScreen delete', () => {
     const created = await invoices.create('INV-1', makeInput());
     mockInvoiceStore = createInvoiceStore(invoices, new InMemoryBusinessRepository(), new ZeroPaymentTotalsRepository());
 
-    const view = await render(
+    await render(
       <InvoiceDetailScreen navigation={navigation as never} route={{ params: { invoiceId: created.id } } as never} />,
     );
 
-    await waitFor(() => expect(view.getByTestId('invoice-detail-menu')).toBeTruthy());
-    fireEvent.press(view.getByTestId('invoice-detail-menu'));
-    await waitFor(() => expect(view.getByTestId('action-delete-invoice')).toBeTruthy());
-    fireEvent.press(view.getByTestId('action-delete-invoice'));
+    await pressContextualAction(navigation, 'action-delete-invoice');
 
     await waitFor(async () => expect(await invoices.getById(created.id)).toBeNull());
     await waitFor(() => expect(toastSpy).toHaveBeenCalledWith('success', `Invoice ${created.invoiceNumber} deleted`));

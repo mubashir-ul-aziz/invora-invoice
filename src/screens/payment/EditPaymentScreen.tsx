@@ -11,6 +11,7 @@ import { InvoiceStatusBadge } from '@/components/invoice/InvoiceStatusBadge';
 import { PaymentFormFields } from '@/components/payment/PaymentFormFields';
 import { PaymentSummaryCard } from '@/components/payment/PaymentSummaryCard';
 import { BottomActionBar } from '@/components/shared/BottomActionBar';
+import { useContextualMenu } from '@/components/shared/ContextualMenu';
 import { KeyboardAvoidingScreen } from '@/components/shared/KeyboardAvoidingScreen';
 import { editablePaymentCap, summarizeInvoicePayments, type InvoicePaymentSummary } from '@/domain/payment/calculations';
 import { PaymentExceedsBalanceError } from '@/domain/payment/errors';
@@ -41,7 +42,7 @@ type LoadStatus = 'loading' | 'ready' | 'error' | 'not-found';
  * card (real invoice status badge, reference, "Recorded {date}", a link to
  * Invoice Detail), a Settlement Ledger card built from the same real
  * `summary` `PaymentSummaryCard` already renders, `PaymentFormFields`'s card
- * sections, and a Danger Zone. Two Stitch elements aren't reproduced because
+ * sections; Delete Payment is in the header's ☰ menu. Two Stitch elements aren't reproduced because
  * they're fabricated relative to real data: the "Reconciled" badge and the
  * "Apex Admin" author name (no reconciliation concept or multi-user
  * attribution exists anywhere in this app) — dropped rather than badged,
@@ -128,6 +129,23 @@ export function EditPaymentScreen({ navigation, route }: Props) {
     ]);
   };
 
+  // Delete lives in the header's ☰ menu (same confirmation Alert); Save stays in the bottom bar.
+  useContextualMenu(
+    navigation,
+    status === 'ready' && payment
+      ? [
+          {
+            key: 'delete',
+            label: 'Delete Payment',
+            icon: 'trash-2',
+            onPress: handleDelete,
+            destructive: true,
+            testID: 'action-delete-payment',
+          },
+        ]
+      : [],
+  );
+
   if (status === 'loading') {
     return (
       <View style={styles.centered} testID="edit-payment-loading">
@@ -163,7 +181,6 @@ export function EditPaymentScreen({ navigation, route }: Props) {
         invoiceIssueDate={invoiceIssueDate}
         invoiceStatus={invoiceStatus}
         update={update}
-        onDelete={handleDelete}
       />
     </InvoiceCurrencyProvider>
   );
@@ -176,7 +193,6 @@ function EditPaymentForm({
   invoiceIssueDate,
   invoiceStatus,
   update,
-  onDelete,
 }: {
   navigation: Props['navigation'];
   payment: Payment;
@@ -184,7 +200,6 @@ function EditPaymentForm({
   invoiceIssueDate: string | null;
   invoiceStatus: InvoiceStatus | null;
   update: (id: string, input: PaymentUpdateInput) => Promise<Payment>;
-  onDelete: () => void;
 }) {
   const { colors } = useTheme();
   const styles = useStyles();
@@ -321,31 +336,6 @@ function EditPaymentForm({
       </Text>
 
       <PaymentFormFields control={control} errors={errors} minPaymentDate={invoiceIssueDate} maxAmount={maxAmount} />
-
-      {/* Danger Zone */}
-      <View style={styles.dangerCard}>
-        <View style={styles.dangerHeaderRow}>
-          <View style={styles.dangerIcon}>
-            <Feather name="alert-triangle" size={18} color={colors.danger} />
-          </View>
-          <View style={styles.flexShrink}>
-            <Text style={styles.dangerTitle}>Destructive Action</Text>
-            <Text style={styles.dangerCaption}>
-              Deleting this payment reopens the invoice's remaining balance by {formatMoney(payment.amount)}.
-            </Text>
-          </View>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Delete payment"
-          testID="action-delete-payment"
-          onPress={onDelete}
-          style={({ pressed }) => [styles.deleteButton, pressed && styles.pressed]}
-        >
-          <Feather name="trash-2" size={18} color={colors.danger} />
-          <Text style={styles.deleteButtonText}>Void &amp; Delete Payment</Text>
-        </Pressable>
-      </View>
     </KeyboardAvoidingScreen>
   );
 }
@@ -422,26 +412,4 @@ const useStyles = makeStyles((colors) => ({
 
   originalNote: { fontSize: 11, color: colors.textMuted, marginTop: -6 },
 
-  dangerCard: { backgroundColor: colors.dangerBg, borderRadius: 16, padding: 16, gap: 12 },
-  dangerHeaderRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  dangerIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: colors.dangerBorder,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dangerTitle: { fontSize: 15, fontWeight: '700', color: colors.danger },
-  dangerCaption: { fontSize: 12, color: colors.textMuted, lineHeight: 17 },
-  deleteButton: {
-    height: 48,
-    borderRadius: 12,
-    backgroundColor: colors.dangerBorder,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  deleteButtonText: { fontSize: 14, fontWeight: '700', color: colors.danger },
 }));

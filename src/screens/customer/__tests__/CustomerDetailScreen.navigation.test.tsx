@@ -1,6 +1,8 @@
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import React from 'react';
 
+import { contextualMenuItems, pressContextualAction, withContextualMenu } from '@/lib/testing/contextualMenu';
+
 import { createCustomerStore } from '@/state/customerStore';
 import { createCustomerActivityStore } from '@/state/customerActivityStore';
 import { createInvoiceStore } from '@/state/invoiceStore';
@@ -47,7 +49,7 @@ jest.mock('@/state/invoiceStore', () => {
 
 import { CustomerDetailScreen } from '../CustomerDetailScreen';
 
-const navigation = { navigate: jest.fn(), goBack: jest.fn() };
+const navigation = withContextualMenu({ navigate: jest.fn(), goBack: jest.fn() });
 
 /** One render per file — see the note in `CustomerDetailScreen.test.tsx`. */
 describe('CustomerDetailScreen navigation', () => {
@@ -69,10 +71,14 @@ describe('CustomerDetailScreen navigation', () => {
       />,
     );
 
-    await waitFor(() => expect(view.getByTestId('action-edit-customer')).toBeTruthy());
-    fireEvent.press(view.getByTestId('action-edit-customer'));
+    // Edit lives in the header's ☰ menu; Customer History stays on screen.
+    await waitFor(() => expect(view.getByTestId('action-create-invoice')).toBeTruthy());
+    expect(view.getByTestId('action-record-payment')).toBeTruthy();
+    expect(contextualMenuItems(navigation).map((item) => item.label)).toEqual(['Edit Customer']);
+    await pressContextualAction(navigation, 'action-edit-customer');
     expect(navigation.navigate).toHaveBeenCalledWith('EditCustomer', { customerId: created.id });
 
+    await waitFor(() => expect(view.getByTestId('action-view-history')).toBeTruthy());
     fireEvent.press(view.getByTestId('action-view-history'));
     expect(navigation.navigate).toHaveBeenCalledWith('CustomerHistory', { customerId: created.id });
   });

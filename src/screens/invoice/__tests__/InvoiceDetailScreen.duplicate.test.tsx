@@ -1,5 +1,7 @@
-import { render, waitFor, fireEvent } from '@testing-library/react-native';
+import { render, waitFor } from '@testing-library/react-native';
 import React from 'react';
+
+import { pressContextualAction, withContextualMenu } from '@/lib/testing/contextualMenu';
 
 import { VALID_BUSINESS_PROFILE } from '@/domain/business/testFixtures';
 import { useBusinessProfileStore } from '@/state/businessProfileStore';
@@ -49,7 +51,9 @@ jest.mock('@/state/paymentStore', () => {
 
 import { InvoiceDetailScreen } from '../InvoiceDetailScreen';
 
-const navigation = { navigate: jest.fn(), goBack: jest.fn() };
+const navigation = withContextualMenu({ navigate: jest.fn(), goBack: jest.fn() });
+
+beforeEach(() => navigation.setOptions.mockClear());
 
 function makeInput(overrides: Partial<InvoiceInput> = {}): InvoiceInput {
   return {
@@ -86,14 +90,11 @@ describe('InvoiceDetailScreen duplicate', () => {
     const created = await invoices.create('INV-1', makeInput({ customerId: customer.id }));
     mockInvoiceStore = createInvoiceStore(invoices, new InMemoryBusinessRepository(), new ZeroPaymentTotalsRepository());
 
-    const view = await render(
+    await render(
       <InvoiceDetailScreen navigation={navigation as never} route={{ params: { invoiceId: created.id } } as never} />,
     );
 
-    await waitFor(() => expect(view.getByTestId('invoice-detail-menu')).toBeTruthy());
-    fireEvent.press(view.getByTestId('invoice-detail-menu'));
-    await waitFor(() => expect(view.getByTestId('action-duplicate-invoice')).toBeTruthy());
-    fireEvent.press(view.getByTestId('action-duplicate-invoice'));
+    await pressContextualAction(navigation, 'action-duplicate-invoice');
 
     await waitFor(() => expect(navigation.navigate).toHaveBeenCalledWith('InvoiceReview'));
     const draft = useInvoiceDraftStore.getState();
@@ -111,14 +112,11 @@ describe('InvoiceDetailScreen duplicate', () => {
     const created = await invoices.create('INV-1', makeInput({ customerId: 'deleted_customer' }));
     mockInvoiceStore = createInvoiceStore(invoices, new InMemoryBusinessRepository(), new ZeroPaymentTotalsRepository());
 
-    const view = await render(
+    await render(
       <InvoiceDetailScreen navigation={navigation as never} route={{ params: { invoiceId: created.id } } as never} />,
     );
 
-    await waitFor(() => expect(view.getByTestId('invoice-detail-menu')).toBeTruthy());
-    fireEvent.press(view.getByTestId('invoice-detail-menu'));
-    await waitFor(() => expect(view.getByTestId('action-duplicate-invoice')).toBeTruthy());
-    fireEvent.press(view.getByTestId('action-duplicate-invoice'));
+    await pressContextualAction(navigation, 'action-duplicate-invoice');
 
     await waitFor(() => expect(useInvoiceDraftStore.getState().customer?.name).toBe('Acme Co'));
   });

@@ -1,6 +1,8 @@
 import { render, waitFor, fireEvent } from '@testing-library/react-native';
 import React from 'react';
 
+import { contextualMenuItems, pressContextualAction, withContextualMenu } from '@/lib/testing/contextualMenu';
+
 import { InMemoryBusinessRepository } from '@/data/business/InMemoryBusinessRepository';
 import { InMemoryInvoiceRepository } from '@/data/invoice/InMemoryInvoiceRepository';
 import { InMemoryPaymentRepository } from '@/data/payment/InMemoryPaymentRepository';
@@ -44,7 +46,9 @@ jest.mock('@/state/paymentStore', () => {
 
 import { InvoiceDetailScreen } from '../InvoiceDetailScreen';
 
-const navigation = { navigate: jest.fn(), goBack: jest.fn() };
+const navigation = withContextualMenu({ navigate: jest.fn(), goBack: jest.fn() });
+
+beforeEach(() => navigation.setOptions.mockClear());
 
 function makeInput(overrides: Partial<InvoiceInput> = {}): InvoiceInput {
   return {
@@ -104,11 +108,8 @@ describe('InvoiceDetailScreen', () => {
     const created = await invoices.create('INV-1', makeInput());
     mockInvoiceStore = createInvoiceStore(invoices, new InMemoryBusinessRepository(), new ZeroPaymentTotalsRepository());
 
-    const view = await renderScreen(created.id);
-    await waitFor(() => expect(view.getByTestId('invoice-detail-menu')).toBeTruthy());
-    fireEvent.press(view.getByTestId('invoice-detail-menu'));
-    await waitFor(() => expect(view.getByTestId('action-edit-invoice')).toBeTruthy());
-    fireEvent.press(view.getByTestId('action-edit-invoice'));
+    await renderScreen(created.id);
+    await pressContextualAction(navigation, 'action-edit-invoice');
     expect(navigation.navigate).toHaveBeenCalledWith('EditInvoice', { invoiceId: created.id });
   });
 
@@ -118,10 +119,33 @@ describe('InvoiceDetailScreen', () => {
     mockInvoiceStore = createInvoiceStore(invoices, new InMemoryBusinessRepository(), new ZeroPaymentTotalsRepository());
 
     const view = await renderScreen(created.id);
-    await waitFor(() => expect(view.getByTestId('action-share')).toBeTruthy());
-    fireEvent.press(view.getByTestId('action-share'));
+    await waitFor(() => expect(view.getByText('INV-1')).toBeTruthy());
+    await pressContextualAction(navigation, 'action-share');
 
     expect(navigation.navigate).toHaveBeenCalledWith('InvoicePdfPreview', { invoiceId: created.id });
+  });
+
+  it('puts secondary actions in the header ☰ menu and keeps only Record Payment in the bottom bar', async () => {
+    const invoices = new InMemoryInvoiceRepository();
+    const created = await invoices.create('INV-1', makeInput());
+    mockInvoiceStore = createInvoiceStore(invoices, new InMemoryBusinessRepository(), new ZeroPaymentTotalsRepository());
+
+    const view = await renderScreen(created.id);
+    await waitFor(() => expect(view.getByTestId('action-record-payment')).toBeTruthy());
+
+    await waitFor(() =>
+      expect(contextualMenuItems(navigation).map((item) => [item.label, !!item.destructive])).toEqual([
+        ['Edit Invoice', false],
+        ['Share PDF', false],
+        ['Download PDF', false],
+        ['Duplicate Invoice', false],
+        ['Cancel Invoice', true],
+        ['Delete Invoice', true],
+      ]),
+    );
+    expect(view.queryByTestId('action-edit-invoice-quick')).toBeNull();
+    expect(view.queryByTestId('action-share')).toBeNull();
+    expect(view.queryByTestId('invoice-detail-menu')).toBeNull();
   });
 
   it('Record Payment now navigates for real (Phase 7) instead of alerting', async () => {

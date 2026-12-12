@@ -1,6 +1,8 @@
 import { render, waitFor, fireEvent } from '@testing-library/react-native';
 import React from 'react';
 
+import { contextualMenuItems, pressContextualAction, withContextualMenu } from '@/lib/testing/contextualMenu';
+
 import { createBusinessCardStore } from '@/state/businessCardStore';
 import { InMemoryBusinessCardRepository } from '@/data/businessCard/InMemoryBusinessCardRepository';
 import { createBusinessProfileStore } from '@/state/businessProfileStore';
@@ -40,7 +42,9 @@ jest.mock('@/state/businessProfileStore', () => {
 
 import { DigitalCardScreen } from '../DigitalCardScreen';
 
-const navigation = { navigate: jest.fn(), goBack: jest.fn() };
+const navigation = withContextualMenu({ navigate: jest.fn(), goBack: jest.fn() });
+
+beforeEach(() => navigation.setOptions.mockClear());
 
 function renderScreen() {
   return render(<DigitalCardScreen navigation={navigation as never} route={{} as never} />);
@@ -86,12 +90,27 @@ describe('DigitalCardScreen', () => {
     expect(navigation.navigate).toHaveBeenCalledWith('EditBusinessCard');
   });
 
+  it('offers Share in the header menu only once a card exists', async () => {
+    mockStore = createBusinessCardStore(new InMemoryBusinessCardRepository(), fakeShareLinkService);
+    const empty = await renderScreen();
+    await waitFor(() => expect(empty.getByTestId('digital-card-empty')).toBeTruthy());
+    await waitFor(() => expect(contextualMenuItems(navigation).map((item) => item.testID)).toEqual(['action-business']));
+    await empty.unmount();
+
+    navigation.setOptions.mockClear();
+    const repo = new InMemoryBusinessCardRepository();
+    await repo.saveCard({ ...EMPTY_BUSINESS_CARD_INPUT, businessName: 'Acme Co' });
+    mockStore = createBusinessCardStore(repo, fakeShareLinkService);
+    await renderScreen();
+    await pressContextualAction(navigation, 'action-share');
+    expect(navigation.navigate).toHaveBeenCalledWith('ShareCard');
+  });
+
   it('navigates to the Business screen', async () => {
     mockStore = createBusinessCardStore(new InMemoryBusinessCardRepository(), fakeShareLinkService);
-    const view = await renderScreen();
+    await renderScreen();
 
-    await waitFor(() => expect(view.getByTestId('action-business')).toBeTruthy());
-    fireEvent.press(view.getByTestId('action-business'));
+    await pressContextualAction(navigation, 'action-business');
     expect(navigation.navigate).toHaveBeenCalledWith('Business');
   });
 });

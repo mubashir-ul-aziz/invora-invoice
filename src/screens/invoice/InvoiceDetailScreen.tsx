@@ -11,7 +11,7 @@ import { InvoiceStatusBadge } from '@/components/invoice/InvoiceStatusBadge';
 import { InvoiceTotalsSummary } from '@/components/invoice/InvoiceTotalsSummary';
 import { PaymentListRow } from '@/components/payment/PaymentListRow';
 import { PaymentSummaryCard } from '@/components/payment/PaymentSummaryCard';
-import { OverflowMenu } from '@/components/shared/OverflowMenu';
+import { useContextualMenu } from '@/components/shared/ContextualMenu';
 import type { Customer } from '@/domain/customer/types';
 import { formatCurrency, getCurrencySymbol } from '@/domain/business/currency';
 import { InvoiceHasPaymentsError } from '@/domain/invoice/errors';
@@ -61,8 +61,9 @@ function customerFromInvoiceSnapshot(invoice: Invoice): Customer {
  * (remaining-due callout, invoiced vs. paid, settlement progress — all
  * computed from the same real `paymentSummary`/`totals` the original screen
  * already loaded), the Line Items + totals card, a Payment History card, a
- * supplemental Invoice Details grid, and a sticky Edit / Share PDF / Record
- * Payment action bar.
+ * supplemental Invoice Details grid, and a sticky Record Payment action bar.
+ * Secondary actions (Edit, Share/Download PDF, Duplicate, Cancel, Delete)
+ * are in the header's ☰ menu via `useContextualMenu`.
  *
  * Per the earlier investigation, every action on this screen was already
  * real and backend-wired before this restyle (payments, PDF/sharing, edit,
@@ -230,6 +231,63 @@ export function InvoiceDetailScreen({ navigation, route }: Props) {
     );
   };
 
+  // Secondary actions live in the header's ☰ menu; Record Payment stays in the bottom bar.
+  // A cancelled invoice is kept exactly as issued, so it can't be edited or cancelled again.
+  const menuCancelled = detail?.status === 'cancelled';
+  useContextualMenu(
+    navigation,
+    status === 'ready' && detail
+      ? [
+          ...(menuCancelled
+            ? []
+            : [
+                {
+                  key: 'edit',
+                  label: 'Edit Invoice',
+                  icon: 'edit-2' as const,
+                  onPress: () => navigation.navigate('EditInvoice', { invoiceId }),
+                  testID: 'action-edit-invoice',
+                },
+              ]),
+          {
+            key: 'share',
+            label: 'Share PDF',
+            icon: 'share' as const,
+            onPress: () => navigation.navigate('InvoicePdfPreview', { invoiceId }),
+            testID: 'action-share',
+          },
+          {
+            key: 'download',
+            label: 'Download PDF',
+            icon: 'download' as const,
+            onPress: () => navigation.navigate('InvoicePdfPreview', { invoiceId }),
+            testID: 'action-download-pdf',
+          },
+          { key: 'duplicate', label: 'Duplicate Invoice', icon: 'copy' as const, onPress: handleDuplicate, testID: 'action-duplicate-invoice' },
+          ...(menuCancelled
+            ? []
+            : [
+                {
+                  key: 'cancel',
+                  label: 'Cancel Invoice',
+                  icon: 'x-circle' as const,
+                  onPress: handleCancelInvoice,
+                  destructive: true,
+                  testID: 'action-cancel-invoice',
+                },
+              ]),
+          {
+            key: 'delete',
+            label: 'Delete Invoice',
+            icon: 'trash-2' as const,
+            onPress: handleDelete,
+            destructive: true,
+            testID: 'action-delete-invoice',
+          },
+        ]
+      : [],
+  );
+
   if (status === 'loading') {
     return (
       <View style={styles.centered} testID="invoice-detail-loading">
@@ -278,32 +336,6 @@ export function InvoiceDetailScreen({ navigation, route }: Props) {
             Pricing Method is the real, already-displayed equivalent). */}
         <View style={styles.breadcrumbRow}>
           <Text style={styles.breadcrumbText}>{getInvoiceTypeDefinition(invoice.invoiceTypeId).label}</Text>
-          <View style={styles.breadcrumbSpacer} />
-          <OverflowMenu
-            testID="invoice-detail-menu"
-            items={[
-              // A cancelled invoice is kept exactly as issued, so it can't be edited or cancelled again.
-              ...(isCancelled
-                ? []
-                : [
-                    {
-                      label: 'Edit invoice',
-                      onPress: () => navigation.navigate('EditInvoice', { invoiceId }),
-                      testID: 'action-edit-invoice',
-                    },
-                  ]),
-              { label: 'Duplicate', onPress: handleDuplicate, testID: 'action-duplicate-invoice' },
-              {
-                label: 'Download PDF',
-                onPress: () => navigation.navigate('InvoicePdfPreview', { invoiceId }),
-                testID: 'action-download-pdf',
-              },
-              ...(isCancelled
-                ? []
-                : [{ label: 'Cancel invoice', onPress: handleCancelInvoice, destructive: true, testID: 'action-cancel-invoice' }]),
-              { label: 'Delete invoice', onPress: handleDelete, destructive: true, testID: 'action-delete-invoice' },
-            ]}
-          />
         </View>
 
         <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
@@ -573,28 +605,9 @@ export function InvoiceDetailScreen({ navigation, route }: Props) {
           )}
         </ScrollView>
 
-        {/* Sticky bottom action bar: quick Edit icon + Share PDF + Record Payment (primary) — matches the Stitch layout. */}
-        <View style={styles.actionBar}>
-          {!isCancelled && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Edit invoice"
-              testID="action-edit-invoice-quick"
-              onPress={() => navigation.navigate('EditInvoice', { invoiceId })}
-              style={({ pressed }) => [styles.editIconButton, pressed && styles.pressed]}
-            >
-              <Feather name="edit-2" size={18} color={colors.textMuted} />
-            </Pressable>
-          )}
-          <View style={styles.sharePdfWrap}>
-            <ActionButton
-              label="Share PDF"
-              icon="share"
-              onPress={() => navigation.navigate('InvoicePdfPreview', { invoiceId })}
-              testID="action-share"
-            />
-          </View>
-          {!isCancelled && !isFree && (
+        {/* Sticky bottom action bar: Record Payment (primary). Edit and Share PDF moved to the header's ☰ menu. */}
+        {!isCancelled && !isFree && (
+          <View style={styles.actionBar}>
             <View style={styles.recordPaymentWrap}>
               <ActionButton
                 label="Record Payment"
@@ -605,8 +618,8 @@ export function InvoiceDetailScreen({ navigation, route }: Props) {
                 testID="action-record-payment"
               />
             </View>
-          )}
-        </View>
+          </View>
+        )}
         {invoiceLimitModal}
       </View>
     </InvoiceCurrencyProvider>
@@ -672,7 +685,6 @@ const useStyles = makeStyles((colors) => ({
   },
   breadcrumbText: { fontSize: 12, color: colors.textMuted },
   breadcrumbDot: { fontSize: 12, color: colors.textMuted },
-  breadcrumbSpacer: { flex: 1 },
 
   cancelledBanner: {
     flexDirection: 'row',
@@ -828,14 +840,5 @@ const useStyles = makeStyles((colors) => ({
     borderTopWidth: 1,
     borderTopColor: colors.border,
   },
-  editIconButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    backgroundColor: colors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sharePdfWrap: { flex: 1 },
   recordPaymentWrap: { flex: 1.4 },
 }));

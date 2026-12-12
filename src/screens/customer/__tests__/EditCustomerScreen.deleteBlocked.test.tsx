@@ -1,6 +1,8 @@
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import React from 'react';
 
+import { contextualMenuItems, pressContextualAction, withContextualMenu } from '@/lib/testing/contextualMenu';
+
 import { createCustomerStore } from '@/state/customerStore';
 import { createCustomerActivityStore } from '@/state/customerActivityStore';
 import { InMemoryCustomerRepository } from '@/data/customer/InMemoryCustomerRepository';
@@ -34,7 +36,7 @@ jest.mock('@/state/customerActivityStore', () => {
 
 import { EditCustomerScreen } from '../EditCustomerScreen';
 
-const navigation = { navigate: jest.fn(), goBack: jest.fn() };
+const navigation = withContextualMenu({ navigate: jest.fn(), goBack: jest.fn() });
 
 /** One render per file. */
 describe('EditCustomerScreen delete (BUG-07)', () => {
@@ -50,8 +52,7 @@ describe('EditCustomerScreen delete (BUG-07)', () => {
     const view = await render(
       <EditCustomerScreen navigation={navigation as never} route={{ params: { customerId: created.id } } as never} />,
     );
-    await waitFor(() => expect(view.getByTestId('action-delete-customer')).toBeTruthy());
-    await fireEvent.press(view.getByTestId('action-delete-customer'));
+    await pressContextualAction(navigation, 'action-delete-customer');
     await fireEvent.press(view.getByTestId('confirm-delete-btn'));
 
     await waitFor(() =>
@@ -64,7 +65,13 @@ describe('EditCustomerScreen delete (BUG-07)', () => {
     expect(message).not.toMatch(/try again/i);
     expect(await repo.getById(created.id)).not.toBeNull();
     expect(navigation.navigate).not.toHaveBeenCalled();
-    expect(view.getByTestId('action-delete-customer')).toBeTruthy();
+    // Delete is offered again (not stuck on 'Deleting…') in the header's ☰ menu.
+    await waitFor(() =>
+      expect(contextualMenuItems(navigation).find((item) => item.testID === 'action-delete-customer')).toMatchObject({
+        label: 'Delete Customer',
+        disabled: false,
+      }),
+    );
     toastSpy.mockRestore();
   });
 });

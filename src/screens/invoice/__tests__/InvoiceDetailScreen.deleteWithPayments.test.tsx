@@ -1,6 +1,8 @@
 import { Alert } from 'react-native';
-import { render, waitFor, fireEvent } from '@testing-library/react-native';
+import { render, waitFor } from '@testing-library/react-native';
 import React from 'react';
+
+import { pressContextualAction, withContextualMenu } from '@/lib/testing/contextualMenu';
 
 import { InMemoryBusinessRepository } from '@/data/business/InMemoryBusinessRepository';
 import { InMemoryCustomerRepository } from '@/data/customer/InMemoryCustomerRepository';
@@ -46,7 +48,9 @@ jest.mock('@/state/paymentStore', () => {
 
 import { InvoiceDetailScreen } from '../InvoiceDetailScreen';
 
-const navigation = { navigate: jest.fn(), goBack: jest.fn() };
+const navigation = withContextualMenu({ navigate: jest.fn(), goBack: jest.fn() });
+
+beforeEach(() => navigation.setOptions.mockClear());
 
 function makeInput(overrides: Partial<InvoiceInput> = {}): InvoiceInput {
   return {
@@ -89,11 +93,8 @@ describe('InvoiceDetailScreen delete with payments (M-10)', () => {
     const view = await render(
       <InvoiceDetailScreen navigation={navigation as never} route={{ params: { invoiceId: created.id } } as never} />,
     );
-    await waitFor(() => expect(view.getByTestId('invoice-detail-menu')).toBeTruthy());
     await waitFor(() => expect(view.queryByTestId('invoice-detail-no-payments')).toBeNull());
-    fireEvent.press(view.getByTestId('invoice-detail-menu'));
-    await waitFor(() => expect(view.getByTestId('action-delete-invoice')).toBeTruthy());
-    fireEvent.press(view.getByTestId('action-delete-invoice'));
+    await pressContextualAction(navigation, 'action-delete-invoice');
 
     await waitFor(() => expect(alerts).toHaveLength(1));
     expect(alerts[0].title).toBe("Can't delete invoice");

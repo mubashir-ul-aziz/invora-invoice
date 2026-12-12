@@ -6,6 +6,7 @@ import { Text } from '@/components/shared/ScaledText';
 
 import { SettingsRow } from '@/components/business/SettingsRow';
 import { ActionButton } from '@/components/businessCard/ActionButton';
+import { useContextualMenu } from '@/components/shared/ContextualMenu';
 import { previewNextInvoiceNumber } from '@/domain/business/types';
 import { openEmail, openPhone, openWebsite } from '@/lib/linking';
 import { navigateToTab } from '@/navigation/tabs';
@@ -48,12 +49,39 @@ export function BusinessScreen({ navigation }: Props) {
   // visiting Digital Card — has the card's owner name/social links ready as
   // soon as it mounts, instead of loading them itself (see
   // `EditBusinessScreen`'s doc comment for why it doesn't self-load).
-  const { load: loadCard } = useBusinessCardStore();
+  const { card, load: loadCard } = useBusinessCardStore();
 
   useEffect(() => {
     load();
     loadCard();
   }, [load, loadCard]);
+
+  // The same Edit / Share destinations this screen's settings rows and the Digital Card screen already offer.
+  useContextualMenu(
+    navigation,
+    status === 'ready' || status === 'saving'
+      ? [
+          {
+            key: 'edit',
+            label: 'Edit Business Profile',
+            icon: 'edit-2' as const,
+            onPress: () => navigation.navigate('EditBusiness'),
+            testID: 'action-edit-business',
+          },
+          ...(card
+            ? [
+                {
+                  key: 'share',
+                  label: 'Share Business Card',
+                  icon: 'share-2' as const,
+                  onPress: () => navigation.navigate('ShareCard'),
+                  testID: 'action-share-business-card',
+                },
+              ]
+            : []),
+        ]
+      : [],
+  );
 
   if (status === 'loading' || status === 'idle') {
     return (
