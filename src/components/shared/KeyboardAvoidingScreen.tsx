@@ -1,27 +1,33 @@
-import React, { useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, type ScrollViewProps } from 'react-native';
+import React from 'react';
+import { StyleSheet, View, type ScrollViewProps } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 
 type Props = ScrollViewProps & {
   children: React.ReactNode;
   /**
    * Fixed content below the scrolling area — the screen's `BottomActionBar`.
-   * It never scrolls, never covers the content (the scroll area ends above
-   * it), and is lifted above the keyboard together with the focused input.
+   * It never scrolls and never covers the content (the scroll area ends above
+   * it). It stays at the bottom of the screen while the keyboard is open (the
+   * keyboard draws over it); only the focused input is moved into view.
    */
   footer?: React.ReactNode;
 };
 
+/** Gap kept between the focused input and the top of the keyboard. */
+const INPUT_KEYBOARD_GAP = 24;
+
 /**
- * Scrollable form screen that keeps the focused input and the action bar
- * below it clear of the on-screen keyboard, sliding them up when the keyboard
- * opens and back down when it closes.
+ * Scrollable form screen that keeps the focused input clear of the on-screen
+ * keyboard: when the keyboard opens, the content scrolls just enough for the
+ * focused input to sit above it. Nothing else moves — the footer stays put
+ * under the keyboard.
  *
  * Every screen that pairs a form with a save/action button (CreateCustomerScreen,
  * EditItemScreen, RecordPaymentScreen, etc.) renders this instead of a bare
  * `ScrollView` — same props, plus `footer` for the fixed action bar. `style`
  * goes on the outer container (screen background/flex); everything else
  * (`contentContainerStyle`, `testID`, …) passes through to the inner
- * `ScrollView`.
+ * scroll view.
  */
 export function KeyboardAvoidingScreen({
   children,
@@ -30,36 +36,17 @@ export function KeyboardAvoidingScreen({
   keyboardShouldPersistTaps = 'handled',
   ...scrollViewProps
 }: Props) {
-  const containerRef = useRef<View>(null);
-  // RN's KeyboardAvoidingView compares its parent-relative frame against the
-  // keyboard's on-screen position, so on iOS it needs this view's distance
-  // from the top of the window (the stack header, any step bar above it) as
-  // its offset — otherwise it under-lifts by that much and the action bar ends
-  // up behind the keyboard. Android resizes the window instead.
-  const [windowTop, setWindowTop] = useState(0);
-  const measureWindowTop = () => {
-    if (Platform.OS !== 'ios') {
-      return;
-    }
-    containerRef.current?.measureInWindow((_x, y) => {
-      if (Number.isFinite(y)) {
-        setWindowTop(y);
-      }
-    });
-  };
-
   return (
-    <View ref={containerRef} style={[styles.flex, style]} onLayout={measureWindowTop}>
-      <KeyboardAvoidingView
+    <View style={[styles.flex, style]}>
+      <KeyboardAwareScrollView
         style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={windowTop}
+        bottomOffset={INPUT_KEYBOARD_GAP}
+        keyboardShouldPersistTaps={keyboardShouldPersistTaps}
+        {...scrollViewProps}
       >
-        <ScrollView style={styles.flex} keyboardShouldPersistTaps={keyboardShouldPersistTaps} {...scrollViewProps}>
-          {children}
-        </ScrollView>
-        {footer}
-      </KeyboardAvoidingView>
+        {children}
+      </KeyboardAwareScrollView>
+      {footer}
     </View>
   );
 }

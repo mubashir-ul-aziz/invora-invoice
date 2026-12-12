@@ -2,6 +2,7 @@ import { DarkTheme, DefaultTheme, NavigationContainer, type Theme as NavigationT
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Text, View } from 'react-native';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AutoBackupRunner } from '@/components/backup/AutoBackupRunner';
@@ -78,21 +79,23 @@ export default function App() {
     <View style={styles.root}>
       <Animated.View style={[styles.root, { opacity }]}>
         <SafeAreaProvider>
-          <NavigationContainer theme={navigationTheme}>
-            <AppLockGate>
-              <AutoBackupRunner>
-                <SubscriptionRunner>
-                  <CurrencyProvider>
-                    <OnboardingGate>
-                      <RootNavigator />
-                    </OnboardingGate>
-                  </CurrencyProvider>
-                </SubscriptionRunner>
-              </AutoBackupRunner>
-              {/* After the navigator so it draws above every screen; inside the lock gate so nothing shows over the lock screen. */}
-              <ToastHost />
-            </AppLockGate>
-          </NavigationContainer>
+          <KeyboardProvider>
+            <NavigationContainer theme={navigationTheme}>
+              <AppLockGate>
+                <AutoBackupRunner>
+                  <SubscriptionRunner>
+                    <CurrencyProvider>
+                      <OnboardingGate>
+                        <RootNavigator />
+                      </OnboardingGate>
+                    </CurrencyProvider>
+                  </SubscriptionRunner>
+                </AutoBackupRunner>
+                {/* After the navigator so it draws above every screen; inside the lock gate so nothing shows over the lock screen. */}
+                <ToastHost />
+              </AppLockGate>
+            </NavigationContainer>
+          </KeyboardProvider>
           {/* Follows the in-app choice, not just the device setting. */}
           <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
         </SafeAreaProvider>

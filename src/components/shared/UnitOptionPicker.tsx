@@ -1,6 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 
 import { DropdownPicker } from '@/components/business/DropdownPicker';
 import { ActionButton } from '@/components/businessCard/ActionButton';
@@ -244,39 +245,43 @@ export function UnitOptionPicker({ label, kind, value, onChange, testID, labelSu
       )}
 
       <Modal transparent animationType="fade" visible={modalOpen} onRequestClose={closeModal}>
-        <Pressable style={styles.backdrop} onPress={closeModal} testID={testID ? `${testID}-custom-backdrop` : undefined}>
-          {/* Swallow taps inside the sheet so they don't fall through to the backdrop's dismiss handler. */}
-          <Pressable style={styles.sheet} onPress={() => undefined}>
-            <Text style={styles.sheetTitle}>Add custom unit</Text>
-            <FormField
-              label="Unit name"
-              value={draft}
-              onChangeText={(text) => {
-                setDraft(text);
-                setDraftError(undefined);
-              }}
-              error={draftError}
-              placeholder="e.g. roll, sqft, bag"
-              autoFocus
-              testID={testID ? `${testID}-custom-input` : undefined}
-            />
-            <View style={styles.sheetActions}>
-              <ActionButton label="Cancel" onPress={closeModal} testID={testID ? `${testID}-custom-cancel` : undefined} />
-              <ActionButton
-                label="Add"
-                variant="primary"
-                onPress={handleSaveCustomUnit}
-                testID={testID ? `${testID}-custom-save` : undefined}
+        {/* Shrinks above the keyboard so the centered sheet (and its input) stays in view. */}
+        <KeyboardAvoidingView behavior="padding" style={styles.keyboardArea}>
+          <Pressable style={styles.backdrop} onPress={closeModal} testID={testID ? `${testID}-custom-backdrop` : undefined}>
+            {/* Swallow taps inside the sheet so they don't fall through to the backdrop's dismiss handler. */}
+            <Pressable style={styles.sheet} onPress={() => undefined}>
+              <Text style={styles.sheetTitle}>Add custom unit</Text>
+              <FormField
+                label="Unit name"
+                value={draft}
+                onChangeText={(text) => {
+                  setDraft(text);
+                  setDraftError(undefined);
+                }}
+                error={draftError}
+                placeholder="e.g. roll, sqft, bag"
+                autoFocus
+                testID={testID ? `${testID}-custom-input` : undefined}
               />
-            </View>
+              <View style={styles.sheetActions}>
+                <ActionButton label="Cancel" onPress={closeModal} testID={testID ? `${testID}-custom-cancel` : undefined} />
+                <ActionButton
+                  label="Add"
+                  variant="primary"
+                  onPress={handleSaveCustomUnit}
+                  testID={testID ? `${testID}-custom-save` : undefined}
+                />
+              </View>
+            </Pressable>
           </Pressable>
-        </Pressable>
+        </KeyboardAvoidingView>
       </Modal>
     </>
   );
 }
 
 const useStyles = makeStyles((colors) => ({
+  keyboardArea: { flex: 1 },
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.4)',
