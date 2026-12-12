@@ -541,6 +541,9 @@ export function InvoiceDetailScreen({ navigation, route }: Props) {
                   payment={paymentRow}
                   showInvoiceAndCustomer={false}
                   onPress={() => navigation.navigate('EditPayment', { paymentId: paymentRow.id })}
+                  onReferencePress={() =>
+                    navigation.navigate('PaymentHistory', { invoiceId: invoice.id, invoiceNumber: invoice.invoiceNumber })
+                  }
                   testID={`invoice-detail-payment-${paymentRow.id}`}
                 />
               ))}

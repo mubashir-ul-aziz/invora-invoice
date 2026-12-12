@@ -94,8 +94,8 @@ export type RootStackParamList = {
   /** Record Payment (Phase 7). The invoice is fixed — chosen before navigating here (Invoice Detail's own "Record payment" action, or `InvoiceList` in picker mode from Customer Detail). */
   RecordPayment: { invoiceId: string };
   EditPayment: { paymentId: string };
-  /** Payment History: every payment recorded, across every invoice/customer. */
-  PaymentHistory: undefined;
+  /** Payment History: every payment recorded, across every invoice/customer — or only one invoice's payments when `invoiceId` is given (Invoice Detail's "Ref" button). */
+  PaymentHistory: { invoiceId: string; invoiceNumber: string } | undefined;
   /** "Invoice PDF Preview" + "Invoice Sharing" (Phase 9) folded into one screen — reached from Invoice Detail's "Share / PDF" action. */
   InvoicePdfPreview: { invoiceId: string };
   /** Settings hub (Phase 10) — Business/Invoice/Backup/Security/Account sections, per `MVP_BUILD_PLAN.md` §7. */

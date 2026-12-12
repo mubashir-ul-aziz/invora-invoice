@@ -14,6 +14,12 @@ interface Props {
   onPress?: () => void;
   /** Hidden on Invoice Detail's payment summary, where every row already belongs to the same invoice/customer. */
   showInvoiceAndCustomer?: boolean;
+  /**
+   * Invoice Detail only: hides the plain "Ref:" line and shows a "Det:"
+   * button above "Edit" that calls this when pressed. Payment History leaves
+   * it unset and keeps the plain "Ref:" line.
+   */
+  onReferencePress?: () => void;
   testID?: string;
 }
 
@@ -44,7 +50,7 @@ export const usePaymentMethodStyles = makeThemed(
  * isn't reproduced here; the method badge below already gives each row a
  * real, payment-level category.
  */
-export function PaymentListRow({ payment, onPress, showInvoiceAndCustomer = true, testID }: Props) {
+export function PaymentListRow({ payment, onPress, showInvoiceAndCustomer = true, onReferencePress, testID }: Props) {
   const { colors } = useTheme();
   const styles = useStyles();
   const methodStyle = usePaymentMethodStyles()[payment.method];
@@ -68,32 +74,51 @@ export function PaymentListRow({ payment, onPress, showInvoiceAndCustomer = true
             {payment.invoiceNumber} · {payment.customerName}
           </Text>
         )}
-        <View style={styles.subtitleRow}>
-          <Text style={styles.subtitle} numberOfLines={1}>
-            {PAYMENT_METHOD_LABELS[payment.method]}
-          </Text>
-          <Text style={styles.dot}>•</Text>
-          <Text style={styles.subtitle} numberOfLines={1}>
-            {formatDate(payment.paymentDate)}
-          </Text>
+        {/* Method • date on the left, "Det:" (Invoice Detail only) on the same line at the right edge. */}
+        <View style={styles.subtitleLine}>
+          <View style={styles.subtitleRow}>
+            <Text style={styles.subtitle} numberOfLines={1}>
+              {PAYMENT_METHOD_LABELS[payment.method]}
+            </Text>
+            <Text style={styles.dot}>•</Text>
+            <Text style={styles.subtitle} numberOfLines={1}>
+              {formatDate(payment.paymentDate)}
+            </Text>
+          </View>
+          {!!onReferencePress && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Payment details, open payment history"
+              testID={testID ? `${testID}-reference` : undefined}
+              onPress={onReferencePress}
+              hitSlop={6}
+              style={({ pressed }) => [styles.editRow, pressed && styles.pressed]}
+            >
+              <Text style={styles.referenceLink} numberOfLines={1}>
+                Det:
+              </Text>
+              <Feather name="chevron-right" size={12} color={colors.primary} />
+            </Pressable>
+          )}
         </View>
-        {!!payment.reference && (
+        {!!payment.reference && !onReferencePress && (
           <Text style={styles.reference} numberOfLines={1}>
             Ref: {payment.reference}
           </Text>
         )}
-      </View>
-      <View style={styles.trailing}>
-        <View style={styles.amountRow}>
-          <Text style={styles.amountSign}>+</Text>
-          <Text style={styles.amount}>{formatMoney(payment.amount)}</Text>
-        </View>
-        {!!onPress && (
-          <View style={styles.editRow}>
-            <Text style={styles.editLabel}>Edit</Text>
-            <Feather name="chevron-right" size={12} color={colors.primary} />
+        {/* Amount gets its own line so a large amount never overlaps the method/date text. */}
+        <View style={styles.footer}>
+          <View style={styles.amountRow}>
+            <Text style={styles.amountSign}>+</Text>
+            <Text style={styles.amount}>{formatMoney(payment.amount)}</Text>
           </View>
-        )}
+          {!!onPress && (
+            <View style={styles.editRow}>
+              <Text style={styles.editLabel}>Edit</Text>
+              <Feather name="chevron-right" size={12} color={colors.primary} />
+            </View>
+          )}
+        </View>
       </View>
     </Pressable>
   );
@@ -122,14 +147,16 @@ const useStyles = makeStyles((colors) => ({
   icon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 1 },
   info: { flex: 1, minWidth: 0, gap: 2 },
   title: { fontSize: 14, fontWeight: '600', color: colors.text },
-  subtitleRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  subtitleLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  subtitleRow: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 5 },
   subtitle: { fontSize: 12, color: colors.textMuted },
   dot: { fontSize: 12, color: colors.textMuted },
   reference: { fontSize: 11, color: colors.textMuted },
-  trailing: { alignItems: 'flex-end', gap: 4, flexShrink: 0 },
-  amountRow: { flexDirection: 'row', alignItems: 'baseline', gap: 1 },
+  footer: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8, marginTop: 4 },
+  amountRow: { flexDirection: 'row', alignItems: 'baseline', gap: 1, flexShrink: 0 },
   amountSign: { fontSize: 14, fontWeight: '700', color: colors.text },
   amount: { fontSize: 15, fontWeight: '700', color: colors.text },
-  editRow: { flexDirection: 'row', alignItems: 'center', gap: 1 },
+  editRow: { flexDirection: 'row', alignItems: 'center', gap: 1, flexShrink: 0 },
+  referenceLink: { fontSize: 11, fontWeight: '600', color: colors.primary },
   editLabel: { fontSize: 11, fontWeight: '600', color: colors.primary },
 }));

@@ -39,15 +39,22 @@ type Props = NativeStackScreenProps<RootStackParamList, 'PaymentHistory'>;
  * invoice is chosen, reusing both existing flows rather than inventing a
  * new one.
  */
-export function PaymentHistoryScreen({ navigation }: Props) {
+export function PaymentHistoryScreen({ navigation, route }: Props) {
   const { colors } = useTheme();
   const styles = useStyles();
   const { status, entries, filter, error, load, setFilter } = usePaymentStore();
+  // Set when opened from Invoice Detail's "Ref" button: list only that invoice's payments.
+  const invoiceId = route?.params?.invoiceId;
+  const invoiceNumber = route?.params?.invoiceNumber;
 
   useEffect(() => {
-    load();
+    // Always (re)apply the invoice scope — the store is shared, so an earlier invoice-only visit must not leak into the full list.
+    setFilter({ invoiceId });
+    return () => {
+      if (invoiceId) setFilter({ invoiceId: undefined });
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [invoiceId]);
 
   const formatMoney = useFormatMoney();
   const currency = useCurrencyCode();
@@ -75,6 +82,11 @@ export function PaymentHistoryScreen({ navigation }: Props) {
             </View>
             <Text style={styles.title}>Payment History</Text>
           </View>
+          {!!invoiceId && (
+            <Text style={styles.invoiceScope} numberOfLines={1} testID="payment-history-invoice-scope">
+              {invoiceNumber}
+            </Text>
+          )}
         </View>
 
         {status === 'ready' && entries.length > 0 && (
@@ -233,6 +245,7 @@ const useStyles = makeStyles((colors) => ({
   titleLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   titleIcon: { width: 28, height: 28, borderRadius: 8, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 17, fontWeight: '700', color: colors.text },
+  invoiceScope: { fontSize: 13, fontWeight: '600', color: colors.primary, flexShrink: 1, marginLeft: 8 },
 
   heroCard: {
     backgroundColor: colors.surface,
