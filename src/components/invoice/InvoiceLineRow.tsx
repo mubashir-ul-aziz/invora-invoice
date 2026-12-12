@@ -7,7 +7,7 @@ import { formatUnitPrice } from '@/domain/business/currency';
 import type { PriceMode } from '@/domain/invoice/types';
 import { formatMeasure } from '@/domain/shared/numberDisplay';
 import { useCurrencyCode, useFormatMoney } from '@/state/currencyContext';
-import { MIN_TOUCH_TARGET, spacing } from '@/theme/colors';
+import { actionHitSlop, ICON_ACTION_SIZE, spacing } from '@/theme/colors';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 interface Props {
@@ -44,7 +44,8 @@ interface Props {
  * One invoice line, used on Create Invoice – Items, Invoice Review, and
  * Invoice Detail (read-only there — no `onEdit`/`onDelete` passed). Restyled
  * to match the Stitch line-item card: name + total up top, a measurement
- * chip + edit/delete icon buttons below.
+ * chip below, and the edit/delete icon buttons stacked vertically on the
+ * card's right edge.
  *
  * Stitch's mock also shows a per-item "category" tag (e.g. "Materials &
  * Supplies") — `InvoiceItemSnapshot` has no category field, so it isn't
@@ -92,20 +93,22 @@ export function InvoiceLineRow({
       disabled={!onPress}
       style={({ pressed }) => [styles.card, pressed && !!onPress && styles.pressed]}
     >
-      <View style={styles.topRow}>
-        <Text style={styles.name} numberOfLines={2}>
-          {itemName || 'Untitled line'}
-        </Text>
-        <Text style={styles.total} numberOfLines={1}>
-          {formatMoney(lineTotal)}
-        </Text>
-      </View>
-      <View style={styles.bottomRow}>
+      <View style={styles.content}>
+        <View style={styles.topRow}>
+          <Text style={styles.name} numberOfLines={2}>
+            {itemName || 'Untitled line'}
+          </Text>
+          <Text style={styles.total} numberOfLines={1}>
+            {formatMoney(lineTotal)}
+          </Text>
+        </View>
         <View style={styles.subtitleChip}>
           <Text style={styles.subtitle} numberOfLines={2}>
             {subtitle}
           </Text>
         </View>
+      </View>
+      {(!!onEdit || !!onDelete) && (
         <View style={styles.actions}>
           {!!onEdit && (
             <Pressable
@@ -113,6 +116,7 @@ export function InvoiceLineRow({
               accessibilityLabel={`Edit ${itemName || 'line item'}`}
               testID={testID ? `${testID}-quantity` : undefined}
               onPress={onEdit}
+              hitSlop={actionHitSlop('top')}
               style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}
             >
               <Feather name="edit-2" size={15} color={colors.primary} />
@@ -124,13 +128,14 @@ export function InvoiceLineRow({
               accessibilityLabel={`Remove ${itemName || 'line item'}`}
               testID={testID ? `${testID}-delete` : undefined}
               onPress={onDelete}
+              hitSlop={actionHitSlop('bottom')}
               style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}
             >
               <Feather name="trash-2" size={15} color={colors.danger} />
             </Pressable>
           )}
         </View>
-      </View>
+      )}
     </Pressable>
   );
 }
@@ -159,6 +164,9 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.surface,
     borderRadius: 14,
     padding: 12,
+    // Content on the left, the stacked edit/delete buttons on the right edge.
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 8,
     shadowColor: '#000',
     shadowOpacity: 0.04,
@@ -167,18 +175,18 @@ const useStyles = makeStyles((colors) => ({
     elevation: 1,
   },
   pressed: { opacity: 0.7 },
+  content: { flex: 1, gap: 8 },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   name: { flex: 1, fontSize: 14, fontWeight: '600', color: colors.text },
   // Never squeezed or ellipsised — the name wraps instead (BUG-18).
   total: { fontSize: 15, fontWeight: '700', color: colors.text, flexShrink: 0 },
-  bottomRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  subtitleChip: { flex: 1, backgroundColor: colors.background, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 5 },
+  subtitleChip: { backgroundColor: colors.background, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 5 },
   subtitle: { fontSize: 12, color: colors.textMuted },
-  // Full-size targets with a real gap (no overlapping hitSlop) so Delete can't be hit when aiming for Edit.
-  actions: { flexDirection: 'row', gap: spacing.sm, flexShrink: 0 },
+  // 20 px buttons stacked with a real gap; `actionHitSlop` widens the tap area without letting the two overlap.
+  actions: { flexDirection: 'column', gap: spacing.sm, flexShrink: 0 },
   actionButton: {
-    width: MIN_TOUCH_TARGET,
-    height: MIN_TOUCH_TARGET,
+    width: ICON_ACTION_SIZE,
+    height: ICON_ACTION_SIZE,
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',

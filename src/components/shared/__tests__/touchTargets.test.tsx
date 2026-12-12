@@ -7,7 +7,7 @@ import { CustomerListRow } from '@/components/customer/CustomerListRow';
 import { InvoiceLineRow } from '@/components/invoice/InvoiceLineRow';
 import { ItemListRow } from '@/components/item/ItemListRow';
 import { EMPTY_ITEM_INPUT, type Item } from '@/domain/item/types';
-import { MIN_TOUCH_TARGET } from '@/theme/colors';
+import { ICON_ACTION_SIZE, MIN_TOUCH_TARGET, spacing } from '@/theme/colors';
 
 import { FilterChip } from '../FilterChips';
 
@@ -29,9 +29,26 @@ function expectAtLeastTarget(node: { props: { style?: unknown; hitSlop?: unknown
   expect(node.props.hitSlop).toBeUndefined();
 }
 
+/**
+ * The stacked 20 px edit/delete icon buttons on list cards: visibly `ICON_ACTION_SIZE`, widened by `hitSlop`, and
+ * the two tap areas never overlap — the slop they reach toward each other fits inside the gap between them.
+ */
+function expectStackedIconPair(
+  top: { props: { style?: unknown; hitSlop?: { top: number; bottom: number; left: number; right: number } } },
+  bottom: { props: { style?: unknown; hitSlop?: { top: number; bottom: number; left: number; right: number } } },
+) {
+  for (const node of [top, bottom]) {
+    const style = styleOf(node);
+    expect(style.width).toBe(ICON_ACTION_SIZE);
+    expect(style.height).toBe(ICON_ACTION_SIZE);
+    expect(node.props.hitSlop).toBeDefined();
+  }
+  expect(top.props.hitSlop!.bottom + bottom.props.hitSlop!.top).toBeLessThanOrEqual(spacing.sm);
+}
+
 /** Small touch targets — QA measured these at 27–32 px. */
 describe('touch targets', () => {
-  it('invoice line edit/quantity and delete buttons are full size and spaced apart', async () => {
+  it('invoice line edit and delete are 20 px, stacked, with non-overlapping tap areas', async () => {
     const view = await render(
       <InvoiceLineRow
         itemName="Widget"
@@ -44,11 +61,10 @@ describe('touch targets', () => {
         testID="line"
       />,
     );
-    expectAtLeastTarget(view.getByTestId('line-quantity'));
-    expectAtLeastTarget(view.getByTestId('line-delete'));
+    expectStackedIconPair(view.getByTestId('line-quantity'), view.getByTestId('line-delete'));
   });
 
-  it('customer row edit and delete are full size, side by side with a gap (no longer stacked)', async () => {
+  it('customer row edit and delete are 20 px, stacked, with non-overlapping tap areas', async () => {
     const view = await render(
       <CustomerListRow
         customer={{ id: 'c1', name: 'Acme', phone: null, email: null, website: null, address: null, notes: null, createdAt: '', updatedAt: '' }}
@@ -58,8 +74,7 @@ describe('touch targets', () => {
         testID="row"
       />,
     );
-    expectAtLeastTarget(view.getByTestId('row-edit'));
-    expectAtLeastTarget(view.getByTestId('row-delete'));
+    expectStackedIconPair(view.getByTestId('row-edit'), view.getByTestId('row-delete'));
   });
 
   it('item row edit and delete are full size', async () => {

@@ -120,6 +120,25 @@ export const spacing = {
  */
 export const MIN_TOUCH_TARGET = Platform.OS === 'ios' ? 44 : 48;
 
+/** Visible size of the small edit/delete icon buttons stacked on the right edge of list cards. */
+export const ICON_ACTION_SIZE = 20;
+
+/**
+ * Invisible tap margin for a pair of `ICON_ACTION_SIZE` buttons stacked `spacing.sm` apart. Each button reaches
+ * 12 px outward (the card's padding, so it stays inside the card) but only half the gap toward its neighbour, so
+ * the two hit areas meet and never overlap: Delete can't be hit when aiming for Edit.
+ */
+export function actionHitSlop(position: 'top' | 'bottom') {
+  const outer = 12;
+  const inner = spacing.sm / 2;
+  return {
+    top: position === 'top' ? outer : inner,
+    bottom: position === 'bottom' ? outer : inner,
+    left: outer,
+    right: outer,
+  };
+}
+
 export const radius = {
   sm: 8,
   md: 12,

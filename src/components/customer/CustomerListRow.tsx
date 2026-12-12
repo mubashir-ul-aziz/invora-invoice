@@ -7,7 +7,7 @@ import { formatAmount } from '@/domain/business/currency';
 import type { CustomerBalanceStatus } from '@/domain/customer/activity';
 import type { Customer, CustomerBalanceSummary } from '@/domain/customer/types';
 import { useCurrencySymbol } from '@/state/currencyContext';
-import { MIN_TOUCH_TARGET, spacing } from '@/theme/colors';
+import { actionHitSlop, ICON_ACTION_SIZE, spacing } from '@/theme/colors';
 import { makeStyles, makeThemed, useTheme } from '@/theme/theme';
 import type { ThemeColors } from '@/theme/colors';
 
@@ -128,6 +128,7 @@ export function CustomerListRow({ customer, balance, balanceStatus, onPress, onE
             accessibilityLabel={`Edit ${customer.name}`}
             testID={testID ? `${testID}-edit` : undefined}
             onPress={onEdit}
+            hitSlop={actionHitSlop('top')}
             style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}
           >
             <Feather name="edit-2" size={15} color={colors.textMuted} />
@@ -137,6 +138,7 @@ export function CustomerListRow({ customer, balance, balanceStatus, onPress, onE
             accessibilityLabel={`Delete ${customer.name}`}
             testID={testID ? `${testID}-delete` : undefined}
             onPress={onDelete}
+            hitSlop={actionHitSlop('bottom')}
             style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}
           >
             <Feather name="trash-2" size={15} color={colors.danger} />
@@ -175,11 +177,11 @@ const useStyles = makeStyles((colors) => ({
   amountPlaceholder: { fontSize: 15, color: colors.textMuted },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5 },
   badgeText: { fontSize: 10, fontWeight: '700' },
-  // Side by side at full size with a real gap — previously 27×28 icons stacked 2 px apart with overlapping hitSlop.
-  actions: { flexDirection: 'row', gap: spacing.sm, flexShrink: 0, paddingLeft: 2 },
+  // 20 px buttons stacked on the right edge with a real gap; `actionHitSlop` widens the tap area without overlap.
+  actions: { flexDirection: 'column', gap: spacing.sm, flexShrink: 0, paddingLeft: 2 },
   actionButton: {
-    width: MIN_TOUCH_TARGET,
-    height: MIN_TOUCH_TARGET,
+    width: ICON_ACTION_SIZE,
+    height: ICON_ACTION_SIZE,
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
