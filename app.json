@@ -6,7 +6,7 @@
       "metriqo",
       "com.metriqo.invoice"
     ],
-    "version": "1.0.8",
+    "version": "1.0.9",
     "orientation": "portrait",
     "icon": "./assets/metriqo-icon.png",
     "userInterfaceStyle": "automatic",
