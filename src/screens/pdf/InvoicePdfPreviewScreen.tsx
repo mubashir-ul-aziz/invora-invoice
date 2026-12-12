@@ -9,6 +9,7 @@ import { useStatusColors } from '@/components/invoice/InvoiceStatusBadge';
 import {
   PdfLineItemRow,
   PDF_ITEM_CELL_WIDTH,
+  PDF_ITEM_ROW_WITH_NOTE_HEIGHT,
   PDF_ROW_NUMBER_CELL_WIDTH,
   pdfItemCellWidth,
 } from '@/components/pdf/PdfLineItemRow';
@@ -18,7 +19,7 @@ import { getReviewService } from '@/data/container';
 import { formatCurrency } from '@/domain/business/currency';
 import { INVOICE_TEMPLATE_OPTIONS, type InvoiceTemplate } from '@/domain/business/types';
 import type { InvoiceStatus } from '@/domain/invoice/types';
-import { getPdfItemColumns } from '@/domain/pdf/itemColumns';
+import { getPdfItemColumnsForItems } from '@/domain/pdf/itemColumns';
 import { logPdfDiagnostic, PDF_GENERATION_FAILED_MESSAGE } from '@/domain/pdf/pdfErrors';
 import type { RootStackParamList } from '@/navigation/types';
 import { usePdfStore } from '@/state/pdfStore';
@@ -131,7 +132,13 @@ export function InvoicePdfPreviewScreen({ navigation, route }: Props) {
     );
   }
 
-  const columns = getPdfItemColumns(data.fieldConfig);
+  // The same columns the generated PDF prints: none that no line filled in.
+  const columns = getPdfItemColumnsForItems(data.fieldConfig, data.items, data.currency);
+  // A note line ("Total price") makes a row taller; every row and its pinned row number then share one fixed
+  // height so the two stay lined up.
+  const rowHeight = data.items.some((item) => columns.some((column) => column.renderNote?.(item)))
+    ? PDF_ITEM_ROW_WITH_NOTE_HEIGHT
+    : undefined;
   const statusKey = data.statusLabel.toLowerCase() as InvoiceStatus;
   const statusBg = STATUS_BACKGROUND[statusKey] ?? colors.background;
   const statusFg = STATUS_TEXT[statusKey] ?? colors.textMuted;
@@ -250,7 +257,7 @@ export function InvoicePdfPreviewScreen({ navigation, route }: Props) {
                     <Text style={[styles.itemsHeaderCell, styles.itemsRowNumberCell]}>#</Text>
                   </View>
                   {data.items.map((item, index) => (
-                    <View key={item.id} style={styles.itemsRowNumberBody}>
+                    <View key={item.id} style={[styles.itemsRowNumberBody, rowHeight != null && { height: rowHeight }]}>
                       <Text style={[styles.itemsRowNumberValue, styles.itemsRowNumberCell]} numberOfLines={1}>
                         {index + 1}
                       </Text>
@@ -287,6 +294,7 @@ export function InvoicePdfPreviewScreen({ navigation, route }: Props) {
                         item={item}
                         columns={columns}
                         currency={data.currency}
+                        height={rowHeight}
                         testID={`pdf-preview-line-${item.id}`}
                       />
                     ))}

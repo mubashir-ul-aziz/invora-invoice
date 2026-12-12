@@ -5,6 +5,7 @@ import type { InvoiceItemSnapshot } from '@/domain/invoice/types';
 import { describeLineMeasurement } from '@/domain/invoiceType/calculators';
 import { getInvoiceTypeDefinition } from '@/domain/invoiceType/invoiceTypeRegistry';
 import type { InvoiceFieldConfig } from '@/domain/invoiceType/types';
+import { LENGTH_UNITS, WEIGHT_UNITS } from '@/domain/invoiceType/units';
 
 import { formatMoney } from './money';
 
@@ -13,16 +14,21 @@ export interface PdfItemColumn {
   label: string;
   align: 'left' | 'right';
   render: (item: InvoiceItemSnapshot, currency: string) => string;
+  /** Optional small second line under the cell's value, e.g. "Total price" under a Total Item Price line's amount. */
+  renderNote?: (item: InvoiceItemSnapshot) => string | null;
   /**
-   * Relative width weight for the PDF's item table (a `<colgroup>` percentage
-   * is `weight / sum(all present columns' weights)` — see `renderInvoiceHtml`).
-   * Weights, not fixed pixel widths, are what let the table always fit the
-   * page regardless of how many optional columns a given invoice type turns
-   * on: Item Name stays the widest (it also carries the description
-   * sub-line), price/total columns get slightly more room for currency
-   * strings, and compact columns (Qty/Unit) stay narrow.
+   * Whether this line actually carries a value for the column. A column no
+   * line has a value for is left out of the PDF (`getPdfItemColumnsForItems`).
+   * Absent: the rendered value isn't blank or "—".
    */
-  width: number;
+  hasValue?: (item: InvoiceItemSnapshot) => boolean;
+  /**
+   * Free text (SKU, unit, a measurement formula) that may wrap onto a second
+   * line, so the PDF caps its width instead of letting one long value take
+   * the Item column's room. Amounts and plain numbers don't set this: they
+   * get the width their longest value needs (see `columnWidths.ts`).
+   */
+  wraps?: boolean;
 }
 
 /** Appends a unit suffix to a formatted measurement, e.g. `withUnit('25', 'kg') === '25 kg'` — `''` when there's nothing to show yet. */
@@ -41,56 +47,50 @@ const OPTIONAL_COLUMNS: Record<
   Exclude<FieldKey, 'itemName' | 'description' | 'unitPrice' | 'weightUnit' | 'lengthUnit' | 'timeUnit'>,
   PdfItemColumn
 > = {
-  sku: { key: 'sku', label: 'SKU', align: 'left', render: (item) => item.sku ?? '', width: 1.1 },
+  sku: { key: 'sku', label: 'SKU', align: 'left', render: (item) => item.sku ?? '', wraps: true },
   quantity: {
     key: 'quantity',
     label: 'Qty',
     align: 'right',
     render: (item) => `${formatMeasure(item.quantity ?? 1)}${item.timeUnit ? ` ${item.timeUnit}` : ''}`,
-    width: 0.8,
+    hasValue: (item) => item.quantity != null,
   },
-  unit: { key: 'unit', label: 'Unit', align: 'left', render: (item) => item.unit ?? '', width: 0.7 },
+  unit: { key: 'unit', label: 'Unit', align: 'left', render: (item) => item.unit ?? '', wraps: true },
   weight: {
     key: 'weight',
     label: 'Weight',
     align: 'right',
     render: (item) => withUnit(item.weight, item.weightUnit),
-    width: 0.9,
   },
   length: {
     key: 'length',
     label: 'Length',
     align: 'right',
     render: (item) => withUnit(item.length, item.lengthUnit),
-    width: 0.9,
   },
   width: {
     key: 'width',
     label: 'Width',
     align: 'right',
     render: (item) => withUnit(item.width, item.lengthUnit),
-    width: 0.9,
   },
   height: {
     key: 'height',
     label: 'Height',
     align: 'right',
     render: (item) => withUnit(item.height, item.lengthUnit),
-    width: 0.9,
   },
   discount: {
     key: 'discount',
     label: 'Discount',
     align: 'right',
     render: (item, currency) => (item.discountAmount ? `-${formatMoney(item.discountAmount, currency)}` : '—'),
-    width: 1.0,
   },
   tax: {
     key: 'tax',
     label: 'Tax',
     align: 'right',
     render: (item, currency) => (item.taxAmount ? formatMoney(item.taxAmount, currency) : '—'),
-    width: 0.9,
   },
 };
 
@@ -99,21 +99,23 @@ const ITEM_NAME_COLUMN: PdfItemColumn = {
   label: 'Item',
   align: 'left',
   render: (item) => item.itemName,
-  width: 2.6,
 };
 
-/** Printed in the Unit price column of a Total Item Price line: its Total is the entered price, not quantity × price. */
+/** Printed under the amount in the Unit price column of a Total Item Price line: its Total is the entered price, not quantity × price. */
 export const TOTAL_PRICE_LABEL = 'Total price';
 
 const UNIT_PRICE_COLUMN: PdfItemColumn = {
   key: 'unitPrice',
   label: 'Unit price',
   align: 'right',
-  // A Total Item Price line has no unit price (stored as 0): label it, as the app's own rows do ("Total item price"),
-  // rather than a misleading "$0.00" or an unexplained dash (QA BUG-07).
+  // A Total Item Price line has no unit price (stored as 0). Printing "$0.00" would mislead (QA BUG-07), and a bare
+  // "Total price" label hid what the line was charged: show the entered price, with a "Total price" note under it.
   // A unit price keeps its up-to-4 decimals so the printed line multiplies out to its total (QA BUG-03).
-  render: (item, currency) => (item.priceMode === 'total' ? TOTAL_PRICE_LABEL : formatUnitPrice(item.unitPrice, currency)),
-  width: 1.5,
+  render: (item, currency) =>
+    item.priceMode === 'total'
+      ? formatMoney(item.totalPrice ?? item.subtotal, currency)
+      : formatUnitPrice(item.unitPrice, currency),
+  renderNote: (item) => (item.priceMode === 'total' ? TOTAL_PRICE_LABEL : null),
 };
 
 const TOTAL_COLUMN: PdfItemColumn = {
@@ -121,7 +123,6 @@ const TOTAL_COLUMN: PdfItemColumn = {
   label: 'Total',
   align: 'right',
   render: (item, currency) => formatMoney(item.lineTotal, currency),
-  width: 1.5,
 };
 
 /**
@@ -140,6 +141,9 @@ const TOTAL_COLUMN: PdfItemColumn = {
  * line. AREA/VOLUME invoices show their dimensions in one Area/Volume
  * measurement column (see `measurementColumn`) rather than separate
  * Length/Width/Height columns.
+ *
+ * For a real invoice use `getPdfItemColumnsForItems`, which also drops the
+ * columns none of its lines filled in.
  */
 export function getPdfItemColumns(fieldConfig: InvoiceFieldConfig): PdfItemColumn[] {
   const keys = new Set(fieldConfig.fields.map((field) => field.key));
@@ -174,6 +178,50 @@ function measurementColumn(invoiceTypeId: InvoiceFieldConfig['invoiceTypeId'], l
     label,
     align: 'right',
     render: (item) => describeLineMeasurement(item.pricingMethodId ?? invoiceTypeId, item) ?? '',
-    width: 2.0,
+    wraps: true,
   };
+}
+
+/** Columns every line item has, so they're printed even when blank. */
+const ALWAYS_SHOWN_KEYS = new Set<PdfItemColumn['key']>(['itemName', 'unitPrice', 'total']);
+
+/** Whether `item` carries a value for `column` — its own `hasValue`, else a rendered value that isn't blank or "—". */
+function columnHasValue(column: PdfItemColumn, item: InvoiceItemSnapshot, currency: string): boolean {
+  if (column.hasValue) return column.hasValue(item);
+  const value = column.render(item, currency).trim();
+  return value !== '' && value !== '—';
+}
+
+const WEIGHT_UNIT_VALUES = new Set(WEIGHT_UNITS.map((unit) => unit.value.toLowerCase()));
+const LENGTH_UNIT_VALUES = new Set(LENGTH_UNITS.map((unit) => unit.value.toLowerCase()));
+
+/**
+ * Any unit may be picked on any measurement field (`buildUnitDropdownSections`), so a Length line can be "458 kg".
+ * Such a column is headed "Measure" rather than a "Length"/"Weight" header its own values contradict.
+ */
+function withMeasureLabel(column: PdfItemColumn, items: InvoiceItemSnapshot[]): PdfItemColumn {
+  const outsideFamily = (value: number | null, unit: string | null | undefined, family: Set<string>) =>
+    value != null && !!unit && !family.has(unit.trim().toLowerCase());
+  let mixed = false;
+  if (column.key === 'weight') {
+    mixed = items.some((item) => outsideFamily(item.weight, item.weightUnit, WEIGHT_UNIT_VALUES));
+  } else if (column.key === 'length') {
+    mixed = items.some((item) => outsideFamily(item.length, item.lengthUnit, LENGTH_UNIT_VALUES));
+  }
+  return mixed ? { ...column, label: 'Measure' } : column;
+}
+
+/**
+ * The columns one actual invoice prints: `getPdfItemColumns` for its pricing method, minus every optional column
+ * no line has a value for (e.g. no line has a SKU, a discount or tax), so the Item column gets that room. Item,
+ * Unit price and Total are always kept.
+ */
+export function getPdfItemColumnsForItems(
+  fieldConfig: InvoiceFieldConfig,
+  items: InvoiceItemSnapshot[],
+  currency: string,
+): PdfItemColumn[] {
+  return getPdfItemColumns(fieldConfig)
+    .filter((column) => ALWAYS_SHOWN_KEYS.has(column.key) || items.some((item) => columnHasValue(column, item, currency)))
+    .map((column) => withMeasureLabel(column, items));
 }

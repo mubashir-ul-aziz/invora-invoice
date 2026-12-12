@@ -4,7 +4,7 @@ import * as MailComposer from 'expo-mail-composer';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 
-import { PDF_FOOTER_RESERVE } from '@/domain/pdf/pageFooter';
+import { PDF_FOOTER_RESERVE, PDF_PAGE_TOP_MARGIN } from '@/domain/pdf/pageFooter';
 import { assertPdfUri, logPdfDiagnostic } from '@/domain/pdf/pdfErrors';
 
 import type { GeneratePdfOptions, PdfService } from './PdfService';
@@ -48,8 +48,9 @@ export class ExpoPdfService implements PdfService {
       // A4 or US Letter, in points (M-23) — without these iOS always printed US Letter.
       width: PDF_PAGE_DIMENSIONS[pageSize].width,
       height: PDF_PAGE_DIMENSIONS[pageSize].height,
-      // iOS only (Android reads the HTML's `@page` rule instead): keep the bottom strip free for the page number.
-      margins: { top: 0, left: 0, right: 0, bottom: PDF_FOOTER_RESERVE },
+      // iOS only (Android reads the HTML's `@page` rule instead): a small top margin on every page, and the bottom
+      // strip kept free for the page number.
+      margins: { top: PDF_PAGE_TOP_MARGIN, left: 0, right: 0, bottom: PDF_FOOTER_RESERVE },
     });
     // A missing result used to crash with "Cannot destructure property 'uri'…" and reach the user verbatim (BUG-12).
     const uri = assertPdfUri(result?.uri);

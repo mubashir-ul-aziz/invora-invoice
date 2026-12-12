@@ -341,7 +341,7 @@ describe('PDF unit-price column', () => {
     expect(unitPriceColumn.render(snapshot, 'USD')).toContain('8');
   });
 
-  it('a total-priced line is labelled "Total price" instead of a misleading $0.00 (QA BUG-07), and its total is the entered price', () => {
+  it('a total-priced line shows its entered price with a "Total price" note, never a misleading $0.00 (QA BUG-07)', () => {
     const totalLine: InvoiceItemSnapshot = {
       ...snapshot,
       priceMode: 'total',
@@ -350,8 +350,17 @@ describe('PDF unit-price column', () => {
       subtotal: 900,
       lineTotal: 900,
     };
-    expect(unitPriceColumn.render(totalLine, 'USD')).toBe('Total price');
-    expect(unitPriceColumn.render(totalLine, 'USD')).not.toContain('0.00');
+    expect(unitPriceColumn.render(totalLine, 'USD')).toBe('$900.00');
+    expect(unitPriceColumn.renderNote?.(totalLine)).toBe('Total price');
     expect(totalColumn.render(totalLine, 'USD')).toContain('900');
+  });
+
+  it('a saved total-priced line (price read back from its subtotal) still shows that price', () => {
+    const saved: InvoiceItemSnapshot = { ...snapshot, priceMode: 'total', unitPrice: 0, subtotal: 1478526, lineTotal: 1478526 };
+    expect(unitPriceColumn.render(saved, 'USD')).toBe('$1,478,526.00');
+  });
+
+  it('a unit-priced line has no note', () => {
+    expect(unitPriceColumn.renderNote?.(snapshot)).toBeNull();
   });
 });

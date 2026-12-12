@@ -1,7 +1,7 @@
 import { resolveInvoiceFieldConfig } from '@/domain/invoiceType/types';
 import type { InvoiceItemSnapshot } from '@/domain/invoice/types';
 
-import { getPdfItemColumns } from '../itemColumns';
+import { getPdfItemColumns, getPdfItemColumnsForItems } from '../itemColumns';
 
 const baseItem: InvoiceItemSnapshot = {
   id: 'line-1',
@@ -60,6 +60,48 @@ describe('getPdfItemColumns', () => {
     });
     const keys = getPdfItemColumns(config).map((c) => c.key);
     expect(keys).toEqual(['itemName', 'sku', 'unitPrice', 'total']);
+  });
+
+  it("drops every optional column no line has a value for, but always keeps Item, Unit price and Total", () => {
+    const config = resolveInvoiceFieldConfig({ invoiceTypeId: 'general', customFieldKeys: [] });
+    // No SKU, no unit, no discount, no tax on any line.
+    const bare: InvoiceItemSnapshot = { ...baseItem, unit: null, quantity: 3 };
+    const keys = getPdfItemColumnsForItems(config, [bare], 'USD').map((c) => c.key);
+    expect(keys).toEqual(['itemName', 'quantity', 'unitPrice', 'total']);
+  });
+
+  it('keeps a column as soon as one line has a value for it', () => {
+    const config = resolveInvoiceFieldConfig({ invoiceTypeId: 'general', customFieldKeys: [] });
+    const plain: InvoiceItemSnapshot = { ...baseItem, unit: null };
+    const withSkuAndTax: InvoiceItemSnapshot = { ...baseItem, id: 'line-2', sku: 'SKU-1', unit: null, taxAmount: 5 };
+    const keys = getPdfItemColumnsForItems(config, [plain, withSkuAndTax], 'USD').map((c) => c.key);
+    expect(keys).toEqual(['itemName', 'sku', 'quantity', 'tax', 'unitPrice', 'total']);
+  });
+
+  it('drops the Qty column only when no line has a quantity', () => {
+    const config = resolveInvoiceFieldConfig({ invoiceTypeId: 'general', customFieldKeys: [] });
+    const keys = getPdfItemColumnsForItems(config, [{ ...baseItem, quantity: null }], 'USD').map((c) => c.key);
+    expect(keys).not.toContain('quantity');
+  });
+
+  it('heads a Length column "Measure" when a line uses a non-length unit, and keeps "Length" otherwise', () => {
+    const config = resolveInvoiceFieldConfig({ invoiceTypeId: 'length', customFieldKeys: [] });
+    const yards: InvoiceItemSnapshot = { ...baseItem, quantity: null, unit: null, length: 20, lengthUnit: 'yd' };
+    const kilos: InvoiceItemSnapshot = { ...yards, id: 'line-2', length: 458, lengthUnit: 'kg' };
+    const label = (items: InvoiceItemSnapshot[]) =>
+      getPdfItemColumnsForItems(config, items, 'USD').find((c) => c.key === 'length')?.label;
+    expect(label([yards])).toBe('Length');
+    expect(label([yards, kilos])).toBe('Measure');
+  });
+
+  it('heads a Weight column "Measure" when a line uses a non-weight unit', () => {
+    const config = resolveInvoiceFieldConfig({ invoiceTypeId: 'weight', customFieldKeys: [] });
+    const kilos: InvoiceItemSnapshot = { ...baseItem, quantity: null, unit: null, weight: 5, weightUnit: 'kg' };
+    const metres: InvoiceItemSnapshot = { ...kilos, id: 'line-2', weightUnit: 'm' };
+    const label = (items: InvoiceItemSnapshot[]) =>
+      getPdfItemColumnsForItems(config, items, 'USD').find((c) => c.key === 'weight')?.label;
+    expect(label([kilos])).toBe('Weight');
+    expect(label([kilos, metres])).toBe('Measure');
   });
 
   it('renders each column\'s value from the item snapshot', () => {

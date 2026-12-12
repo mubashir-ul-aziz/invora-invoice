@@ -299,3 +299,30 @@ describe('renderInvoiceHtml word capitalization', () => {
     expect(html).not.toMatch(/\.(business-name|item-name|muted)[^{]*\{[^}]*text-transform/);
   });
 });
+
+describe('renderInvoiceHtml item table layout', () => {
+  const headers = (html: string) =>
+    [...html.matchAll(/<th[^>]*>([^<]*)<\/th>/g)].map((m) => m[1]).filter((h) => !['Date', 'Method', 'Reference', 'Amount'].includes(h));
+
+  it('leaves out columns no line filled in, so Item gets their room', () => {
+    const data = buildData('classic');
+    data.items = [{ ...weightLine, sku: null, unit: null, discountAmount: 0, taxAmount: 0, discountPercent: null, taxPercent: null }];
+    const html = renderInvoiceHtml(data);
+    expect(headers(html)).toEqual(['Item', 'Qty', 'Weight', 'Unit price', 'Total']);
+  });
+
+  it('lets a large amount wrap at a thousands separator instead of drawing over the next cell', () => {
+    const data = buildData('modern');
+    data.items = [{ ...weightLine, discountAmount: 51394820, taxAmount: 12384.32, lineTotal: 1419384.96 }];
+    const html = renderInvoiceHtml(data);
+    expect(html).toContain('-$51,<wbr>394,<wbr>820.00');
+    expect(html).not.toMatch(/td\.num\s*\{\s*white-space:\s*nowrap/);
+  });
+
+  it('prints a Total Item Price line\'s price with a "Total price" note under it', () => {
+    const data = buildData('compact');
+    data.items = [{ ...weightLine, priceMode: 'total', unitPrice: 0, totalPrice: 900, subtotal: 900 }];
+    const html = renderInvoiceHtml(data);
+    expect(html).toContain('$900.00<span class="item-desc">Total price</span>');
+  });
+});

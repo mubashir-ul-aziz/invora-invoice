@@ -2,9 +2,10 @@ import { PDF_PAGE_CSS_SIZE } from './pageSize';
 import { formatDisplayDate } from '@/domain/shared/dateDisplay';
 
 import { escapeHtml, escapeHtmlMultiline } from './escapeHtml';
-import { getPdfItemColumns, type PdfItemColumn } from './itemColumns';
+import { computeItemColumnWidths } from './columnWidths';
+import { getPdfItemColumnsForItems } from './itemColumns';
 import { formatMoney } from './money';
-import { PDF_FOOTER_RESERVE } from './pageFooter';
+import { PDF_FOOTER_RESERVE, PDF_PAGE_TOP_MARGIN } from './pageFooter';
 import type { InvoicePdfData } from './types';
 
 /**
@@ -49,7 +50,8 @@ const TEMPLATE_CSS: Record<InvoicePdfData['template'], string> = {
 const BASE_CSS = `
   /* Body text is set in pt so it prints at a readable size (M-23): at least 9pt everywhere, 10pt for body text. */
   * { box-sizing: border-box; }
-  body { margin: 26px 30px; font-family: Arial, Helvetica, sans-serif; font-size: 10pt; line-height: 1.4; color: #1a1a1a; }
+  /* Top: 2px + the 24px @page top margin (PDF_PAGE_TOP_MARGIN) = the 26px page 1 always had. */
+  body { margin: 2px 30px 26px; font-family: Arial, Helvetica, sans-serif; font-size: 10pt; line-height: 1.4; color: #1a1a1a; }
   .header { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; margin-bottom: 14px; }
   .logo { max-height: 48px; max-width: 140px; object-fit: contain; margin-bottom: 6px; }
   .business-name { font-size: 15pt; font-weight: 700; }
@@ -70,18 +72,17 @@ const BASE_CSS = `
   .customer-name { font-size: 11pt; font-weight: 700; }
   .details-row { font-size: 10pt; margin-top: 2px; }
 
-  /* Item table: a <colgroup> gives every column a fixed percentage of the
-     full content width (page width minus body margin) computed from each
-     column's relative weight (see itemColumns.ts) — so with table-layout:
-     fixed the table always fits within the page and never clips, no matter
-     how many optional columns a pricing method (e.g. Volume) turns on. Long
-     text wraps inside its own cell instead of forcing horizontal overflow. */
+  /* Item table: a <colgroup> gives every column a percentage of the content
+     width sized from its own longest value (see columnWidths.ts), the Item
+     column taking the rest — so with table-layout: fixed the table always
+     fits the page. Text and numbers wrap inside their own cell (numbers at a
+     thousands separator first) and never draw over the next cell. */
   table.items { width: 100%; margin-top: 8px; border-collapse: collapse; table-layout: fixed; }
   table.items th { text-align: left; font-size: 9pt; font-weight: 700; padding: 5px 6px; vertical-align: bottom; }
   table.items td { font-size: 9.5pt; padding: 5px 6px; vertical-align: middle; }
   table.items td.num, table.items th.num { text-align: right; }
   table.line-items th, table.line-items td { white-space: normal; word-break: break-word; }
-  table.line-items th.num, table.line-items td.num { white-space: nowrap; }
+  table.line-items td.num { overflow-wrap: anywhere; }
   table.line-items tbody tr { page-break-inside: avoid; break-inside: avoid; }
   table.line-items thead { display: table-header-group; }
   .item-name { font-size: 10pt; font-weight: 600; }
@@ -120,23 +121,17 @@ function formatDate(isoDate: string): string {
   return formatDisplayDate(isoDate);
 }
 
-/**
- * Column percentages for the item table's `<colgroup>`, computed from each
- * column's relative `width` weight (see `itemColumns.ts`) so they always sum
- * to 100% regardless of how many optional columns are present — this, plus
- * `table-layout: fixed` in the CSS, is what guarantees the table never runs
- * past the page's right margin.
- */
-function columnWidthPercentages(columns: PdfItemColumn[]): number[] {
-  const totalWeight = columns.reduce((sum, col) => sum + col.width, 0);
-  return columns.map((col) => (col.width / totalWeight) * 100);
+/** A number cell's escaped value, with a line-break opportunity after each thousands separator: if its column ever has to shrink, "-$51,394,820.00" wraps as "-$51,394," / "820.00", never mid-digit or over the next cell. */
+function numberCellHtml(value: string): string {
+  return escapeHtml(value).replace(/,/g, ',<wbr>');
 }
 
 /** The only place invoice PDF HTML is generated — see the module doc comment for why one shared builder serves all three templates. */
 export function renderInvoiceHtml(data: InvoicePdfData): string {
-  const columns = getPdfItemColumns(data.fieldConfig);
+  const columns = getPdfItemColumnsForItems(data.fieldConfig, data.items, data.currency);
   const hasDescriptionField = data.fieldConfig.fields.some((field) => field.key === 'description');
-  const columnWidths = columnWidthPercentages(columns);
+  // Every column but Item gets the width its longest value needs; Item takes the rest (see columnWidths.ts).
+  const columnWidths = computeItemColumnWidths(columns, data.items, data.currency, data.pageSize ?? 'a4');
 
   const colgroup = columnWidths.map((pct) => `<col style="width:${pct.toFixed(2)}%" />`).join('');
 
@@ -150,11 +145,18 @@ export function renderInvoiceHtml(data: InvoicePdfData): string {
         .map((col) => {
           const value = col.render(item, data.currency);
           const isNameColumn = col.key === 'itemName';
-          const cellValue = isNameColumn ? `<span class="item-name">${escapeHtml(value)}</span>` : escapeHtml(value);
+          const isNumber = col.align === 'right';
+          const cellValue = isNameColumn
+            ? `<span class="item-name">${escapeHtml(value)}</span>`
+            : isNumber
+              ? numberCellHtml(value)
+              : escapeHtml(value);
           const description = isNameColumn && hasDescriptionField && item.description
             ? `<span class="item-desc">${escapeHtml(item.description)}</span>`
             : '';
-          return `<td class="${col.align === 'right' ? 'num' : ''}">${cellValue}${description}</td>`;
+          const noteText = col.renderNote?.(item);
+          const note = noteText ? `<span class="item-desc">${escapeHtml(noteText)}</span>` : '';
+          return `<td class="${isNumber ? 'num' : ''}">${cellValue}${description}${note}</td>`;
         })
         .join('');
       return `<tr>${cells}</tr>`;
@@ -188,7 +190,7 @@ export function renderInvoiceHtml(data: InvoicePdfData): string {
 <html>
 <head>
 <meta charset="utf-8" />
-<style>@page { size: ${PDF_PAGE_CSS_SIZE[data.pageSize ?? 'a4']}; margin: 0 0 ${PDF_FOOTER_RESERVE}px 0; }${BASE_CSS}${TEMPLATE_CSS[data.template]}</style>
+<style>@page { size: ${PDF_PAGE_CSS_SIZE[data.pageSize ?? 'a4']}; margin: ${PDF_PAGE_TOP_MARGIN}px 0 ${PDF_FOOTER_RESERVE}px 0; }${BASE_CSS}${TEMPLATE_CSS[data.template]}</style>
 </head>
 <body class="tpl-${data.template}">
   <div class="header">

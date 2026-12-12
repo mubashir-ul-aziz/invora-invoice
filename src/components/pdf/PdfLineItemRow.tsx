@@ -9,8 +9,13 @@ interface Props {
   item: InvoiceItemSnapshot;
   columns: PdfItemColumn[];
   currency: string;
+  /** Fixed row height, set when some row on the invoice has a note line (so the pinned row numbers stay lined up). */
+  height?: number;
   testID?: string;
 }
+
+/** Height of every item row (and its row number) on an invoice where some row has a note line under a value. */
+export const PDF_ITEM_ROW_WITH_NOTE_HEIGHT = 58;
 
 /** Fixed width for every item-table cell (header and body alike), so columns always line up and a row never needs to wrap. */
 export const PDF_ITEM_CELL_WIDTH = 110;
@@ -45,24 +50,32 @@ export function pdfItemCellWidth(column: Pick<PdfItemColumn, 'key'>): number {
  * whole table in a horizontal `ScrollView` so extra columns scroll sideways
  * on a narrow screen instead of wrapping onto a second row.
  */
-export function PdfLineItemRow({ item, columns, currency, testID }: Props) {
+export function PdfLineItemRow({ item, columns, currency, height, testID }: Props) {
   const styles = useStyles();
   return (
-    <View style={styles.row} testID={testID}>
-      {columns.map((column) => (
-        <View
-          key={column.key}
-          style={[styles.cell, { width: pdfItemCellWidth(column) }]}
-        >
-          <Text
-            style={[styles.cellValue, column.align === 'right' && styles.cellValueRight]}
-            numberOfLines={1}
-            ellipsizeMode="tail"
+    <View style={[styles.row, height != null && { height }]} testID={testID}>
+      {columns.map((column) => {
+        const note = column.renderNote?.(item);
+        return (
+          <View
+            key={column.key}
+            style={[styles.cell, { width: pdfItemCellWidth(column) }]}
           >
-            {column.render(item, currency) || '—'}
-          </Text>
-        </View>
-      ))}
+            <Text
+              style={[styles.cellValue, column.align === 'right' && styles.cellValueRight]}
+              numberOfLines={1}
+              ellipsizeMode="tail"
+            >
+              {column.render(item, currency) || '—'}
+            </Text>
+            {!!note && (
+              <Text style={[styles.cellNote, column.align === 'right' && styles.cellValueRight]} numberOfLines={1}>
+                {note}
+              </Text>
+            )}
+          </View>
+        );
+      })}
     </View>
   );
 }
@@ -77,4 +90,5 @@ const useStyles = makeStyles((colors) => ({
   cell: { width: PDF_ITEM_CELL_WIDTH, paddingLeft: 3, paddingRight: 8, justifyContent: 'center' },
   cellValue: { fontSize: 13, color: colors.text },
   cellValueRight: { textAlign: 'right' },
+  cellNote: { fontSize: 11, color: colors.textMuted, marginTop: 2 },
 }));
