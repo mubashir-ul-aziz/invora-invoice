@@ -486,6 +486,9 @@ function SelectField({
   );
 }
 
+/** Fixed height of the price input, shared with the currency symbol overlay so the two stay aligned. */
+const PRICE_INPUT_HEIGHT = 52;
+
 const useStyles = makeStyles((colors) => ({
   card: {
     backgroundColor: colors.surface,
@@ -515,10 +518,23 @@ const useStyles = makeStyles((colors) => ({
   label: { fontSize: 13, fontWeight: '600', color: colors.text },
   pressed: { opacity: 0.75 },
 
-  priceRow: { flexDirection: 'row', alignItems: 'center' },
-  priceCurrency: { position: 'absolute', left: 12, zIndex: 1, fontSize: 18, fontWeight: '700', color: colors.primary },
+  // The symbol is pinned to the input box's own height (not centred on the
+  // whole row), so an inline error below the input can't push it down.
+  priceRow: { flexDirection: 'row', alignItems: 'flex-start' },
+  priceCurrency: {
+    position: 'absolute',
+    left: 12,
+    top: 0,
+    height: PRICE_INPUT_HEIGHT,
+    lineHeight: PRICE_INPUT_HEIGHT,
+    includeFontPadding: false,
+    zIndex: 1,
+    fontSize: 18,
+    fontWeight: '700',
+    color: colors.primary,
+  },
   priceInputWrapper: { flex: 1 },
-  priceInput: { paddingLeft: 26, fontSize: 18, fontWeight: '700' },
+  priceInput: { height: PRICE_INPUT_HEIGHT, paddingVertical: 0, paddingLeft: 26, fontSize: 18, fontWeight: '700' },
 
   taxPresetRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   taxChip: {

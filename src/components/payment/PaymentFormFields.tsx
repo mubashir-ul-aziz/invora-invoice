@@ -22,6 +22,9 @@ import { makeStyles, useTheme } from '@/theme/theme';
 /** Matches the exact `useForm<PaymentFormValues, unknown, PaymentFormOutput>()` shape both screens use. */
 type PaymentFormControl = Control<PaymentFormValues, unknown, PaymentFormOutput>;
 
+/** Fixed height of the amount input, shared with the currency symbol overlay so the two stay aligned. */
+const PRICE_INPUT_HEIGHT = 56;
+
 interface Props {
   control: PaymentFormControl;
   errors: Record<string, { message?: string } | undefined>;
@@ -262,10 +265,23 @@ const useStyles = makeStyles((colors) => ({
   fieldGroup: { gap: 6 },
   label: { fontSize: 13, fontWeight: '600', color: colors.text },
 
-  priceRow: { flexDirection: 'row', alignItems: 'center' },
-  priceCurrency: { position: 'absolute', left: 12, zIndex: 1, fontSize: 22, fontWeight: '700', color: colors.primary },
+  // The symbol is pinned to the input box's own height (not centred on the
+  // whole row), so an inline error below the input can't push it down.
+  priceRow: { flexDirection: 'row', alignItems: 'flex-start' },
+  priceCurrency: {
+    position: 'absolute',
+    left: 12,
+    top: 0,
+    height: PRICE_INPUT_HEIGHT,
+    lineHeight: PRICE_INPUT_HEIGHT,
+    includeFontPadding: false,
+    zIndex: 1,
+    fontSize: 22,
+    fontWeight: '700',
+    color: colors.primary,
+  },
   priceInputWrapper: { flex: 1 },
-  priceInput: { paddingLeft: 30, fontSize: 22, fontWeight: '700' },
+  priceInput: { height: PRICE_INPUT_HEIGHT, paddingVertical: 0, paddingLeft: 30, fontSize: 22, fontWeight: '700' },
 
   presetRow: { flexDirection: 'row', gap: 8 },
   presetChip: {
