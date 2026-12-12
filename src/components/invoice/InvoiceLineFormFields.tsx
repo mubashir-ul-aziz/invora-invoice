@@ -33,6 +33,7 @@ import { getFieldDefinition, type FieldKey } from '@/domain/invoiceType/fieldCat
 import { PRICING_METHOD_OPTIONS, getInvoiceTypeDefinition, type InvoiceTypeId } from '@/domain/invoiceType/invoiceTypeRegistry';
 import { getFieldLabel, type InvoiceFieldConfig } from '@/domain/invoiceType/types';
 import { formatUnitPrice } from '@/domain/business/currency';
+import { formatMeasure } from '@/domain/shared/numberDisplay';
 import { useCurrencyCode, useCurrencySymbol, useFormatMoney } from '@/state/currencyContext';
 import { CurrencyIcon } from '@/components/shared/CurrencyIcon';
 import { MIN_TOUCH_TARGET } from '@/theme/colors';
@@ -392,24 +393,33 @@ function LineTotalPreview({ control, fieldConfig }: { control: InvoiceLineFormCo
       )}
       {!hidden && calc.discountAmount > 0 && (
         <View style={styles.previewRow}>
-          <Text style={styles.previewRowLabel}>Discount</Text>
-          <Text style={styles.previewRowValue}>-{formatMoney(calc.discountAmount)}</Text>
+          <Text style={styles.previewRowLabel} testID="invoice-line-preview-discount-label">
+            {`Discount (${formatMeasure(toNum(values.discountPercent) ?? 0)}%)`}
+          </Text>
+          <Text style={styles.previewRowValue} testID="invoice-line-preview-discount">-{formatMoney(calc.discountAmount)}</Text>
         </View>
       )}
-      <View style={styles.previewRow}>
-        <Text
-          style={styles.previewRowLabel}
-          testID={invalidInput ? 'invoice-line-preview-invalid' : outOfRange ? 'invoice-line-preview-out-of-range' : undefined}
-        >
-          {invalidInput
-            ? 'Fix the highlighted fields to see the total'
-            : outOfRange
-              ? 'Amounts are too large to preview'
-              : calc.taxAmount > 0
-                ? `+${formatMoney(calc.taxAmount)} tax`
+      {!hidden && calc.taxAmount > 0 ? (
+        <View style={styles.previewRow}>
+          <Text style={styles.previewRowLabel} testID="invoice-line-preview-tax-label">
+            {`Tax (${formatMeasure(toNum(values.taxPercent) ?? 0)}%)`}
+          </Text>
+          <Text style={styles.previewRowValue} testID="invoice-line-preview-tax">+{formatMoney(calc.taxAmount)}</Text>
+        </View>
+      ) : (
+        <View style={styles.previewRow}>
+          <Text
+            style={styles.previewRowLabel}
+            testID={invalidInput ? 'invoice-line-preview-invalid' : outOfRange ? 'invoice-line-preview-out-of-range' : undefined}
+          >
+            {invalidInput
+              ? 'Fix the highlighted fields to see the total'
+              : outOfRange
+                ? 'Amounts are too large to preview'
                 : 'No tax'}
-        </Text>
-      </View>
+          </Text>
+        </View>
+      )}
       <View style={styles.previewGrossRow}>
         <Text style={styles.previewGrossLabel}>Line Total</Text>
         <Text style={styles.previewGrossValue}>{money(calc.lineTotal)}</Text>
