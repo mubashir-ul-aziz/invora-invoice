@@ -61,7 +61,14 @@
         }
       ],
       "expo-font",
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Allow Metriqo to use the microphone so you can dictate descriptions.",
+          "speechRecognitionPermission": "Allow Metriqo to convert your speech to text on your device."
+        }
+      ]
     ],
     "extra": {
       "eas": {

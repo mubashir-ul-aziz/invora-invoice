@@ -18,6 +18,7 @@ import { DEFAULT_LENGTH_UNIT, DEFAULT_WEIGHT_UNIT } from '@/domain/invoiceType/u
 import { useInvoiceTypeStore } from '@/state/invoiceTypeStore';
 import { useCurrencySymbol } from '@/state/currencyContext';
 import { CurrencyIcon } from '@/components/shared/CurrencyIcon';
+import { DictationButton } from '@/components/shared/dictation/DictationButton';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 /** Matches the exact `useForm<ItemFormValues, unknown, ItemFormOutput>()` shape both screens use. */
@@ -285,7 +286,10 @@ export function ItemFormFields({ control, errors, lockedInvoiceTypeId }: Props) 
             </View>
             <Text style={styles.cardTitle}>Item Description</Text>
           </View>
-          <Text style={styles.cardHeaderCaption}>Optional</Text>
+          <View style={styles.cardHeaderRight}>
+            <Text style={styles.cardHeaderCaption}>Optional</Text>
+            <DescriptionDictationButton control={control} />
+          </View>
         </View>
         <Field
           name="description"
@@ -299,6 +303,21 @@ export function ItemFormFields({ control, errors, lockedInvoiceTypeId }: Props) 
         />
       </View>
     </>
+  );
+}
+
+/** Mic button for the Item Description card header — appends dictated text through the description field's own `onChange`. */
+function DescriptionDictationButton({ control }: { control: ItemFormControl }) {
+  const {
+    field: { value, onChange },
+  } = useController({ control, name: 'description' });
+  return (
+    <DictationButton
+      value={typeof value === 'string' ? value : String(value ?? '')}
+      onChange={onChange}
+      testID="field-description-dictate"
+      accessibilityLabel="Dictate item description"
+    />
   );
 }
 
@@ -514,6 +533,7 @@ const useStyles = makeStyles((colors) => ({
   },
   cardTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
   cardHeaderCaption: { fontSize: 12, color: colors.textMuted },
+  cardHeaderRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
 
   fieldGroup: { gap: 6 },
   label: { fontSize: 13, fontWeight: '600', color: colors.text },

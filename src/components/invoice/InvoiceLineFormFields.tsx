@@ -37,6 +37,7 @@ import { formatUnitPrice } from '@/domain/business/currency';
 import { formatMeasure } from '@/domain/shared/numberDisplay';
 import { useCurrencyCode, useCurrencySymbol, useFormatMoney } from '@/state/currencyContext';
 import { CurrencyIcon } from '@/components/shared/CurrencyIcon';
+import { DictationButton } from '@/components/shared/dictation/DictationButton';
 import { MIN_TOUCH_TARGET } from '@/theme/colors';
 import { makeStyles, useTheme } from '@/theme/theme';
 
@@ -173,7 +174,7 @@ export function InvoiceLineFormFields({
         </View>
         <Field name="itemName" label={`${label('itemName')} *`} control={control} errors={errors} />
         {has('description') && (
-          <Field name="description" label={label('description')} control={control} errors={errors} multiline />
+          <DictatableField name="description" label={label('description')} control={control} errors={errors} multiline />
         )}
         {has('sku') && <Field name="sku" label={label('sku')} control={control} errors={errors} />}
       </View>
@@ -566,6 +567,61 @@ function Field({
   );
 }
 
+/**
+ * Same as `Field`, plus a mic button beside the label that appends dictated
+ * text through the same Controller `onChange` (so validation and form mapping
+ * are untouched). The visible label is drawn here, so the input gets its
+ * spoken name through `accessibilityLabel` instead.
+ */
+function DictatableField({
+  name,
+  label,
+  control,
+  errors,
+  ...inputProps
+}: {
+  name: keyof InvoiceLineFormValues;
+  label: string;
+  control: InvoiceLineFormControl;
+  errors: Record<string, { message?: string } | undefined>;
+} & React.ComponentProps<typeof FormField>) {
+  const styles = useStyles();
+  return (
+    <Controller
+      control={control}
+      name={name}
+      render={({ field: { value, onChange, onBlur } }) => {
+        const text = typeof value === 'string' ? value : String(value ?? '');
+        return (
+          <View style={styles.fieldGroup}>
+            <View style={styles.dictationLabelRow}>
+              <Text style={styles.label} {...hiddenFromScreenReader}>
+                {label}
+              </Text>
+              <DictationButton
+                value={text}
+                onChange={onChange}
+                testID={`field-${name}-dictate`}
+                accessibilityLabel={`Dictate ${accessibleFieldName(label)}`}
+              />
+            </View>
+            <FormField
+              {...inputProps}
+              label=""
+              accessibilityLabel={accessibleFieldName(label)}
+              value={text}
+              onChangeText={onChange}
+              onBlur={onBlur}
+              error={errors[name]?.message}
+              testID={`field-${name}`}
+            />
+          </View>
+        );
+      }}
+    />
+  );
+}
+
 /** Same as `Field`, but overlays the business's own currency symbol to match Stitch's money input — used only for `unitPrice`. */
 function PriceField({
   name,
@@ -684,6 +740,7 @@ const useStyles = makeStyles((colors) => ({
   readonlyValue: { fontSize: 16, fontWeight: '700', color: colors.text },
 
   fieldGroup: { gap: 6 },
+  dictationLabelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   label: { fontSize: 13, fontWeight: '600', color: colors.text },
   calculatedText: { fontSize: 13, fontWeight: '600', color: colors.textMuted },
   errorText: { fontSize: 12, color: colors.danger },
