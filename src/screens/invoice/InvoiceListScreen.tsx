@@ -1,11 +1,12 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, SectionList, View } from 'react-native';
+import { ActivityIndicator, Animated, Pressable, View } from 'react-native';
 import { Text, TextInput } from '@/components/shared/ScaledText';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { InvoiceListRow } from '@/components/invoice/InvoiceListRow';
+import { StickyUnderPanel, useCollapsingListHeader } from '@/components/shared/CollapsingListHeader';
 import { DateSectionHeader } from '@/components/shared/DateSectionHeader';
 import { EmptyStateCard } from '@/components/shared/EmptyStateCard';
 import { FilterChip, FilterChipRow } from '@/components/shared/FilterChips';
@@ -147,6 +148,12 @@ export function InvoiceListScreen({ navigation, route }: Props) {
   const hasNoInvoices = status === 'ready' && entries.length === 0 && !filter.searchText;
   const hasNoMatches = status === 'ready' && !hasNoInvoices && visibleEntries.length === 0;
 
+  const showControlBar = !hasNoInvoices;
+  const showList = status === 'ready' && visibleEntries.length > 0;
+  // The panel overlays the list so it can slide away while scrolling; everything else is pushed below it.
+  const collapsing = useCollapsingListHeader(showList);
+  const panelOffset = showControlBar ? collapsing.panelHeight : 0;
+
   const clearSearchAndFilters = () => {
     setStatusFilter('all');
     setFilter({ searchText: '' });
@@ -187,9 +194,13 @@ export function InvoiceListScreen({ navigation, route }: Props) {
 
   return (
     <View style={styles.screen} testID="invoice-list-screen">
-      {/* Search, sort and filters are pointless with nothing to search, so the empty state stands alone. */}
-      {!hasNoInvoices && (
-        <View style={styles.controlBar}>
+      {/* Search, sort and filters are pointless with nothing to search, so the empty state stands alone.
+          The panel slides up out of view while scrolling down and back in as soon as the list scrolls up. */}
+      {showControlBar && (
+        <Animated.View
+          onLayout={collapsing.panelProps.onLayout}
+          style={[styles.controlBar, collapsing.panelProps.style]}
+        >
           <View style={styles.searchRow}>
             <View style={styles.searchPill}>
               <Feather name="search" size={18} color={colors.textMuted} />
@@ -252,19 +263,19 @@ export function InvoiceListScreen({ navigation, route }: Props) {
               </View>
             </View>
           )}
-        </View>
+        </Animated.View>
       )}
 
-      {/* Wraps everything between the control bar and the bottom nav, so the floating button sits just above the nav. */}
+      {/* Wraps everything between the top of the screen and the bottom nav, so the floating button sits just above the nav. */}
       <View style={styles.body}>
         {(status === 'loading' || status === 'idle') && (
-          <View style={styles.centered} testID="invoice-list-loading">
+          <View style={[styles.centered, { paddingTop: panelOffset }]} testID="invoice-list-loading">
             <ActivityIndicator color={colors.primary} />
           </View>
         )}
 
         {status === 'error' && (
-          <View style={styles.centered} testID="invoice-list-error">
+          <View style={[styles.centered, { paddingTop: panelOffset }]} testID="invoice-list-error">
             <Text style={styles.errorText}>Couldn't load invoices.</Text>
             <Text style={styles.errorDetail}>{error}</Text>
             <ActionButton label="Try again" onPress={load} />
@@ -289,39 +300,44 @@ export function InvoiceListScreen({ navigation, route }: Props) {
         )}
 
         {hasNoMatches && (
-          <EmptyStateCard
-            testID="invoice-list-no-filter-matches"
-            icon="search"
-            title="No matching invoices"
-            message={
-              statusFilter !== 'all'
-                ? 'No invoices match your current search and filters.'
-                : 'No invoices match your search. Try a different name or number.'
-            }
-            actionLabel={statusFilter !== 'all' ? 'Clear filters' : 'Clear search'}
-            actionVariant="secondary"
-            onAction={clearSearchAndFilters}
-            actionTestID="invoice-list-clear-filters"
-          />
+          <View style={[styles.body, { paddingTop: panelOffset }]}>
+            <EmptyStateCard
+              testID="invoice-list-no-filter-matches"
+              icon="search"
+              title="No matching invoices"
+              message={
+                statusFilter !== 'all'
+                  ? 'No invoices match your current search and filters.'
+                  : 'No invoices match your search. Try a different name or number.'
+              }
+              actionLabel={statusFilter !== 'all' ? 'Clear filters' : 'Clear search'}
+              actionVariant="secondary"
+              onAction={clearSearchAndFilters}
+              actionTestID="invoice-list-clear-filters"
+            />
+          </View>
         )}
 
-        {status === 'ready' && visibleEntries.length > 0 && (
-          <SectionList
-            testID="invoice-list"
-            sections={sections}
-            keyExtractor={(entry) => entry.invoice.id}
-            stickySectionHeadersEnabled
-            contentContainerStyle={styles.listContent}
-            ItemSeparatorComponent={() => <View style={styles.separator} />}
-            renderSectionHeader={({ section }) => <DateSectionHeader label={section.title} />}
-            renderItem={({ item: entry }) => (
-              <InvoiceListRow
-                entry={entry}
-                onPress={() => handleOpenInvoice(entry)}
-                testID={`invoice-row-${entry.invoice.id}`}
-              />
-            )}
-          />
+        {showList && (
+          // Date pills stick just under whatever part of the panel is still on screen.
+          <StickyUnderPanel value={collapsing.visiblePanelHeight}>
+            <Animated.SectionList
+              testID="invoice-list"
+              sections={sections}
+              keyExtractor={(entry) => entry.invoice.id}
+              {...collapsing.listProps}
+              contentContainerStyle={[styles.listContent, { paddingTop: panelOffset }]}
+              ItemSeparatorComponent={() => <View style={styles.separator} />}
+              renderSectionHeader={({ section }) => <DateSectionHeader label={section.title} />}
+              renderItem={({ item: entry }) => (
+                <InvoiceListRow
+                  entry={entry}
+                  onPress={() => handleOpenInvoice(entry)}
+                  testID={`invoice-row-${entry.invoice.id}`}
+                />
+              )}
+            />
+          </StickyUnderPanel>
         )}
 
         {/* With no invoices yet, the button lives inside the empty-state card instead. */}
@@ -342,7 +358,18 @@ export function InvoiceListScreen({ navigation, route }: Props) {
 
 const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
-  controlBar: { padding: 16, paddingBottom: 10, gap: 10, backgroundColor: colors.background },
+  // Absolutely positioned over the list so it can slide out of view while scrolling (`useCollapsingListHeader`).
+  controlBar: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 20,
+    padding: 16,
+    paddingBottom: 10,
+    gap: 10,
+    backgroundColor: colors.background,
+  },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   searchPill: {
     flex: 1,
@@ -382,16 +409,35 @@ const useStyles = makeStyles((colors) => ({
   },
   summaryLeft: { flex: 1, gap: 2 },
   summaryEyebrow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  summaryDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.danger },
+  summaryDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: colors.danger,
+  },
   summaryEyebrowText: { fontSize: 11, color: colors.textMuted },
-  summaryValue: { fontSize: 26, fontWeight: '700', color: colors.text, letterSpacing: -0.5 },
+  summaryValue: {
+    fontSize: 26,
+    fontWeight: '700',
+    color: colors.text,
+    letterSpacing: -0.5,
+  },
   summaryCaption: { fontSize: 11, color: colors.textMuted },
 
-  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 24 },
+  centered: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    padding: 24,
+  },
   errorText: { color: colors.danger, fontWeight: '600' },
   errorDetail: { color: colors.textMuted, fontSize: 12, textAlign: 'center' },
   body: { flex: 1 },
   // Extra bottom padding keeps the last card scrollable out from under the floating button.
-  listContent: { paddingHorizontal: 16, paddingBottom: FAB_LIST_BOTTOM_PADDING },
+  listContent: {
+    paddingHorizontal: 16,
+    paddingBottom: FAB_LIST_BOTTOM_PADDING,
+  },
   separator: { height: 8 },
 }));

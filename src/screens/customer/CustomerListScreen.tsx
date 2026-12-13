@@ -1,12 +1,14 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Pressable, View } from 'react-native';
+import { ActivityIndicator, Alert, Animated, FlatList, Pressable, View } from 'react-native';
 import { Text, TextInput } from '@/components/shared/ScaledText';
 
 import { guardBusinessWrite } from '@/components/account/guardBusinessWrite';
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { CustomerListRow } from '@/components/customer/CustomerListRow';
+import { StickyUnderPanel, useCollapsingListHeader } from '@/components/shared/CollapsingListHeader';
+import { DateSectionHeader } from '@/components/shared/DateSectionHeader';
 import { EmptyStateCard } from '@/components/shared/EmptyStateCard';
 import { FilterChip, FilterChipRow } from '@/components/shared/FilterChips';
 import { FAB_LIST_BOTTOM_PADDING, FloatingActionButton } from '@/components/shared/FloatingActionButton';
@@ -17,6 +19,7 @@ import type { RootStackParamList } from '@/navigation/types';
 import { useCustomerBalancesStore } from '@/state/customerBalancesStore';
 import { useCustomerStore } from '@/state/customerStore';
 import { otherCurrencyNote } from '@/domain/shared/currencyScope';
+import { groupByDateSection, type DateSection } from '@/domain/shared/dateSections';
 import { useCurrencyCode, useFormatMoney } from '@/state/currencyContext';
 import { toast } from '@/state/toastStore';
 import { makeStyles, useTheme } from '@/theme/theme';
@@ -24,7 +27,18 @@ import { makeStyles, useTheme } from '@/theme/theme';
 type Props = NativeStackScreenProps<RootStackParamList, 'CustomerList'>;
 
 type StatusFilter = 'all' | 'due' | 'settled';
-type SortMode = 'name' | 'balance';
+type SortMode = 'newest' | 'name' | 'balance';
+
+const SORT_LABELS: Record<SortMode, string> = {
+  newest: 'Newest',
+  name: 'A-Z',
+  balance: 'Balance',
+};
+const NEXT_SORT: Record<SortMode, SortMode> = {
+  newest: 'name',
+  name: 'balance',
+  balance: 'newest',
+};
 
 /**
  * Customer List screen, restyled to match the Stitch "Customer List" design:
@@ -69,7 +83,7 @@ export function CustomerListScreen({ navigation, route }: Props) {
   const currency = useCurrencyCode();
 
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
-  const [sortMode, setSortMode] = useState<SortMode>('name');
+  const [sortMode, setSortMode] = useState<SortMode>('newest');
 
   useEffect(() => {
     load();
@@ -109,7 +123,9 @@ export function CustomerListScreen({ navigation, route }: Props) {
       });
     }
     const sorted = [...list];
-    if (sortMode === 'name') {
+    if (sortMode === 'newest') {
+      sorted.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    } else if (sortMode === 'name') {
       sorted.sort((a, b) => a.name.localeCompare(b.name));
     } else {
       sorted.sort((a, b) => (balances[b.id]?.outstanding ?? 0) - (balances[a.id]?.outstanding ?? 0));
@@ -121,6 +137,23 @@ export function CustomerListScreen({ navigation, route }: Props) {
   // only means "no customers exist" while no search text is applied.
   const hasNoCustomers = status === 'ready' && customers.length === 0 && !filter.searchText;
   const hasNoMatches = status === 'ready' && !hasNoCustomers && visibleCustomers.length === 0;
+
+  // "Newest" groups customers under sticky "Today"/"Yesterday"/date pills by when they were added, like the
+  // Invoice List. A-Z and Balance orders aren't by date, so they stay one plain, header-less section.
+  const sections = useMemo<DateSection<Customer>[]>(
+    () =>
+      sortMode === 'newest'
+        ? groupByDateSection(visibleCustomers, (customer) => customer.createdAt)
+        : [{ title: '', data: visibleCustomers }],
+    [visibleCustomers, sortMode],
+  );
+
+  const showSummary = status === 'ready' && loadedBalances.length > 0;
+  const showControlBar = !hasNoCustomers;
+  const showList = status === 'ready' && visibleCustomers.length > 0;
+  // The panel overlays the list so it can slide away while scrolling; everything else is pushed below it.
+  const collapsing = useCollapsingListHeader(showList);
+  const panelOffset = showSummary || showControlBar ? collapsing.panelHeight : 0;
 
   const clearSearchAndFilters = () => {
     setStatusFilter('all');
@@ -346,107 +379,112 @@ export function CustomerListScreen({ navigation, route }: Props) {
 
   return (
     <View style={styles.screen} testID="customer-list-screen">
-      {status === 'ready' && loadedBalances.length > 0 && (
-        <View style={styles.summaryBarWrap}>
-          <View style={styles.summaryBar} testID="customer-summary-bar">
-            <View style={styles.summaryColumn}>
-              <Text style={styles.summaryLabel}>Total Outstanding</Text>
-              <Text style={styles.summaryValueDanger}>{formatMoney(totalOutstanding)}</Text>
-            </View>
-            <View style={styles.summaryDivider} />
-            <View style={[styles.summaryColumn, styles.summaryColumnEnd]}>
-              <Text style={styles.summaryLabel}>Settled Ratio</Text>
-              <View style={styles.summaryRatioRow}>
-                <Feather name="trending-up" size={14} color={colors.onTintGreen} />
-                <Text style={styles.summaryValue}>{settledRatio.toFixed(1)}%</Text>
+      {/* Summary, search and filters slide up out of view while scrolling down and back in as soon as the list scrolls up. */}
+      {(showSummary || showControlBar) && (
+        <Animated.View onLayout={collapsing.panelProps.onLayout} style={[styles.panel, collapsing.panelProps.style]}>
+          {showSummary && (
+            <View style={styles.summaryBarWrap}>
+              <View style={styles.summaryBar} testID="customer-summary-bar">
+                <View style={styles.summaryColumn}>
+                  <Text style={styles.summaryLabel}>Total Outstanding</Text>
+                  <Text style={styles.summaryValueDanger}>{formatMoney(totalOutstanding)}</Text>
+                </View>
+                <View style={styles.summaryDivider} />
+                <View style={[styles.summaryColumn, styles.summaryColumnEnd]}>
+                  <Text style={styles.summaryLabel}>Settled Ratio</Text>
+                  <View style={styles.summaryRatioRow}>
+                    <Feather name="trending-up" size={14} color={colors.onTintGreen} />
+                    <Text style={styles.summaryValue}>{settledRatio.toFixed(1)}%</Text>
+                  </View>
+                </View>
               </View>
-            </View>
-          </View>
-          {otherCurrencyCount > 0 && (
-            <Text style={styles.currencyNote} testID="customer-other-currency-note">
-              {otherCurrencyNote(otherCurrencyCount, currency)}
-            </Text>
-          )}
-        </View>
-      )}
-
-      {/* Search, sort and filters are pointless with nothing to search, so the empty state stands alone. */}
-      {!hasNoCustomers && (
-        <View style={styles.controlBar}>
-          <View style={styles.searchRow}>
-            <View style={styles.searchPill}>
-              <Feather name="search" size={18} color={colors.textMuted} />
-              <TextInput
-                value={filter.searchText}
-                onChangeText={(text) => setFilter({ searchText: text })}
-                placeholder="Search by name, email or phone..."
-                placeholderTextColor={colors.placeholderText}
-                style={styles.searchInput}
-                accessibilityLabel="Search customers"
-                accessibilityRole="search"
-                testID="customer-search"
-              />
-              {!!filter.searchText && (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Clear search"
-                  testID="customer-search-clear"
-                  hitSlop={8}
-                  onPress={() => setFilter({ searchText: '' })}
-                >
-                  <Feather name="x-circle" size={16} color={colors.textMuted} />
-                </Pressable>
+              {otherCurrencyCount > 0 && (
+                <Text style={styles.currencyNote} testID="customer-other-currency-note">
+                  {otherCurrencyNote(otherCurrencyCount, currency)}
+                </Text>
               )}
             </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Toggle sort order"
-              testID="customer-sort-toggle"
-              onPress={() => setSortMode((m) => (m === 'name' ? 'balance' : 'name'))}
-              style={styles.sortButton}
-            >
-              <Feather name="repeat" size={16} color={colors.primary} />
-              <Text style={styles.sortButtonText}>{sortMode === 'name' ? 'A-Z' : 'Balance'}</Text>
-            </Pressable>
-          </View>
+          )}
 
-          <FilterChipRow>
-            <FilterChip
-              label="All"
-              count={customers.length}
-              active={statusFilter === 'all'}
-              onPress={() => setStatusFilter('all')}
-              testID="customer-filter-all"
-            />
-            <FilterChip
-              label="Due"
-              count={dueCount}
-              active={statusFilter === 'due'}
-              onPress={() => setStatusFilter('due')}
-              testID="customer-filter-due"
-              danger
-            />
-            <FilterChip
-              label="Settled"
-              count={settledCount}
-              active={statusFilter === 'settled'}
-              onPress={() => setStatusFilter('settled')}
-              testID="customer-filter-settled"
-            />
-          </FilterChipRow>
-        </View>
+          {/* Search, sort and filters are pointless with nothing to search, so the empty state stands alone. */}
+          {showControlBar && (
+            <View style={styles.controlBar}>
+              <View style={styles.searchRow}>
+                <View style={styles.searchPill}>
+                  <Feather name="search" size={18} color={colors.textMuted} />
+                  <TextInput
+                    value={filter.searchText}
+                    onChangeText={(text) => setFilter({ searchText: text })}
+                    placeholder="Search by name, email or phone..."
+                    placeholderTextColor={colors.placeholderText}
+                    style={styles.searchInput}
+                    accessibilityLabel="Search customers"
+                    accessibilityRole="search"
+                    testID="customer-search"
+                  />
+                  {!!filter.searchText && (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Clear search"
+                      testID="customer-search-clear"
+                      hitSlop={8}
+                      onPress={() => setFilter({ searchText: '' })}
+                    >
+                      <Feather name="x-circle" size={16} color={colors.textMuted} />
+                    </Pressable>
+                  )}
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Toggle sort order"
+                  testID="customer-sort-toggle"
+                  onPress={() => setSortMode((m) => NEXT_SORT[m])}
+                  style={styles.sortButton}
+                >
+                  <Feather name="repeat" size={16} color={colors.primary} />
+                  <Text style={styles.sortButtonText}>{SORT_LABELS[sortMode]}</Text>
+                </Pressable>
+              </View>
+
+              <FilterChipRow>
+                <FilterChip
+                  label="All"
+                  count={customers.length}
+                  active={statusFilter === 'all'}
+                  onPress={() => setStatusFilter('all')}
+                  testID="customer-filter-all"
+                />
+                <FilterChip
+                  label="Due"
+                  count={dueCount}
+                  active={statusFilter === 'due'}
+                  onPress={() => setStatusFilter('due')}
+                  testID="customer-filter-due"
+                  danger
+                />
+                <FilterChip
+                  label="Settled"
+                  count={settledCount}
+                  active={statusFilter === 'settled'}
+                  onPress={() => setStatusFilter('settled')}
+                  testID="customer-filter-settled"
+                />
+              </FilterChipRow>
+            </View>
+          )}
+        </Animated.View>
       )}
 
-      {/* Wraps everything between the control bar and the bottom nav, so the floating button sits just above the nav. */}
+      {/* Wraps everything between the top of the screen and the bottom nav, so the floating button sits just above the nav. */}
       <View style={styles.body}>
         {(status === 'loading' || status === 'idle') && (
-          <View style={styles.centered} testID="customer-list-loading">
+          <View style={[styles.centered, { paddingTop: panelOffset }]} testID="customer-list-loading">
             <ActivityIndicator color={colors.primary} />
           </View>
         )}
 
         {status === 'error' && (
-          <View style={styles.centered} testID="customer-list-error">
+          <View style={[styles.centered, { paddingTop: panelOffset }]} testID="customer-list-error">
             <Text style={styles.errorText}>Couldn't load customers.</Text>
             <Text style={styles.errorDetail}>{error}</Text>
             <ActionButton label="Try again" onPress={load} />
@@ -467,41 +505,50 @@ export function CustomerListScreen({ navigation, route }: Props) {
         )}
 
         {hasNoMatches && (
-          <EmptyStateCard
-            testID="customer-list-no-filter-matches"
-            icon="search"
-            title="No matching customers"
-            message={
-              statusFilter !== 'all'
-                ? 'No customers match your current search and filters.'
-                : 'No customers match your search. Try a different name, email or phone.'
-            }
-            actionLabel={statusFilter !== 'all' ? 'Clear filters' : 'Clear search'}
-            actionVariant="secondary"
-            onAction={clearSearchAndFilters}
-            actionTestID="customer-list-clear-filters"
-          />
+          <View style={[styles.body, { paddingTop: panelOffset }]}>
+            <EmptyStateCard
+              testID="customer-list-no-filter-matches"
+              icon="search"
+              title="No matching customers"
+              message={
+                statusFilter !== 'all'
+                  ? 'No customers match your current search and filters.'
+                  : 'No customers match your search. Try a different name, email or phone.'
+              }
+              actionLabel={statusFilter !== 'all' ? 'Clear filters' : 'Clear search'}
+              actionVariant="secondary"
+              onAction={clearSearchAndFilters}
+              actionTestID="customer-list-clear-filters"
+            />
+          </View>
         )}
 
-        {status === 'ready' && visibleCustomers.length > 0 && (
-          <FlatList
-            testID="customer-list"
-            data={visibleCustomers}
-            keyExtractor={(customer) => customer.id}
-            contentContainerStyle={styles.listContent}
-            ItemSeparatorComponent={() => <View style={styles.separator} />}
-            renderItem={({ item: customer }) => (
-              <CustomerListRow
-                customer={customer}
-                balance={balances[customer.id]}
-                balanceStatus={balances[customer.id] ? classifyBalanceStatus(balances[customer.id]) : undefined}
-                onPress={() => handlePressCustomer(customer)}
-                onEdit={() => handleEditCustomer(customer)}
-                onDelete={() => handleDeleteCustomer(customer)}
-                testID={`customer-row-${customer.id}`}
-              />
-            )}
-          />
+        {showList && (
+          // Date pills stick just under whatever part of the panel is still on screen.
+          <StickyUnderPanel value={collapsing.visiblePanelHeight}>
+            <Animated.SectionList
+              testID="customer-list"
+              sections={sections}
+              keyExtractor={(customer) => customer.id}
+              {...collapsing.listProps}
+              contentContainerStyle={[styles.listContent, { paddingTop: panelOffset }]}
+              ItemSeparatorComponent={() => <View style={styles.separator} />}
+              renderSectionHeader={({ section }) =>
+                section.title ? <DateSectionHeader label={section.title} /> : null
+              }
+              renderItem={({ item: customer }) => (
+                <CustomerListRow
+                  customer={customer}
+                  balance={balances[customer.id]}
+                  balanceStatus={balances[customer.id] ? classifyBalanceStatus(balances[customer.id]) : undefined}
+                  onPress={() => handlePressCustomer(customer)}
+                  onEdit={() => handleEditCustomer(customer)}
+                  onDelete={() => handleDeleteCustomer(customer)}
+                  testID={`customer-row-${customer.id}`}
+                />
+              )}
+            />
+          </StickyUnderPanel>
         )}
 
         {/* With no customers yet, the button lives inside the empty-state card instead. */}
@@ -521,7 +568,21 @@ export function CustomerListScreen({ navigation, route }: Props) {
 
 const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
-  controlBar: { padding: 16, paddingBottom: 10, gap: 10, backgroundColor: colors.background },
+  // Absolutely positioned over the list so it can slide out of view while scrolling (`useCollapsingListHeader`).
+  panel: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 20,
+    backgroundColor: colors.background,
+  },
+  controlBar: {
+    padding: 16,
+    paddingBottom: 10,
+    gap: 10,
+    backgroundColor: colors.background,
+  },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   searchPill: {
     flex: 1,
@@ -543,13 +604,22 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.surface,
   },
   sortButtonText: { fontSize: 12, fontWeight: '700', color: colors.text },
-  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 },
+  centered: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 12,
+    padding: 24,
+  },
   errorText: { color: colors.danger, fontWeight: '600' },
   errorDetail: { color: colors.textMuted, fontSize: 12, textAlign: 'center' },
   emptyText: { color: colors.textMuted, textAlign: 'center' },
   body: { flex: 1 },
   // Extra bottom padding keeps the last row scrollable out from under the floating button.
-  listContent: { paddingHorizontal: 16, paddingBottom: FAB_LIST_BOTTOM_PADDING },
+  listContent: {
+    paddingHorizontal: 16,
+    paddingBottom: FAB_LIST_BOTTOM_PADDING,
+  },
   separator: { height: 8 },
   summaryBarWrap: { paddingHorizontal: 16, paddingTop: 16 },
   summaryBar: {
@@ -563,7 +633,13 @@ const useStyles = makeStyles((colors) => ({
   summaryColumn: { gap: 2 },
   summaryColumnEnd: { alignItems: 'flex-end' },
   summaryDivider: { width: 1, height: 28, backgroundColor: colors.border },
-  summaryLabel: { fontSize: 10, fontWeight: '700', color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.3 },
+  summaryLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: colors.textMuted,
+    textTransform: 'uppercase',
+    letterSpacing: 0.3,
+  },
   summaryValue: { fontSize: 16, fontWeight: '700', color: colors.text },
   summaryValueDanger: { fontSize: 16, fontWeight: '700', color: colors.danger },
   summaryRatioRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
@@ -571,12 +647,32 @@ const useStyles = makeStyles((colors) => ({
 
   // --- Select Customer (picker mode / invoice-creation Step 1) ---
   pressedCard: { opacity: 0.85 },
-  stepTrackerWrap: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8, gap: 6 },
-  stepTrackerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  stepTrackerWrap: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 8,
+    gap: 6,
+  },
+  stepTrackerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
   stepTrackerStep: { fontSize: 13, fontWeight: '700', color: colors.primary },
   stepTrackerLabel: { fontSize: 12, color: colors.textMuted },
-  stepTrackerBarBg: { width: '100%', height: 6, borderRadius: 3, backgroundColor: colors.border, overflow: 'hidden' },
-  stepTrackerBarFill: { width: '33%', height: '100%', borderRadius: 3, backgroundColor: colors.primary },
+  stepTrackerBarBg: {
+    width: '100%',
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: colors.border,
+    overflow: 'hidden',
+  },
+  stepTrackerBarFill: {
+    width: '33%',
+    height: '100%',
+    borderRadius: 3,
+    backgroundColor: colors.primary,
+  },
   pickerSearchRow: { paddingHorizontal: 16, paddingVertical: 8 },
   newCustomerCard: {
     marginHorizontal: 16,
@@ -595,7 +691,13 @@ const useStyles = makeStyles((colors) => ({
     shadowOffset: { width: 0, height: 2 },
     elevation: 1,
   },
-  newCustomerLeft: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, minWidth: 0 },
+  newCustomerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    flex: 1,
+    minWidth: 0,
+  },
   newCustomerIcon: {
     width: 44,
     height: 44,
@@ -607,7 +709,12 @@ const useStyles = makeStyles((colors) => ({
   newCustomerTextCol: { flex: 1, minWidth: 0, gap: 2 },
   newCustomerTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   newCustomerTitle: { fontSize: 15, fontWeight: '700', color: colors.primary },
-  quickAddPill: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5, backgroundColor: colors.background },
+  quickAddPill: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 5,
+    backgroundColor: colors.background,
+  },
   quickAddPillText: { fontSize: 9, fontWeight: '700', color: colors.textMuted },
   newCustomerSubtitle: { fontSize: 12, color: colors.textMuted },
   directoryHeaderRow: {
@@ -619,12 +726,33 @@ const useStyles = makeStyles((colors) => ({
     gap: 8,
   },
   directoryHeaderLeft: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  directoryLabel: { fontSize: 12, fontWeight: '700', color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.4 },
-  directoryCountBadge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999, backgroundColor: colors.surface },
-  directoryCountText: { fontSize: 10, fontWeight: '700', color: colors.textMuted },
+  directoryLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.textMuted,
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
+  },
+  directoryCountBadge: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 999,
+    backgroundColor: colors.surface,
+  },
+  directoryCountText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: colors.textMuted,
+  },
   directoryCaption: { fontSize: 11, color: colors.textMuted },
   pickerBody: { flex: 1 },
-  noMatches: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6, padding: 24 },
+  noMatches: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    padding: 24,
+  },
   noMatchesIconWrap: {
     width: 56,
     height: 56,
@@ -635,7 +763,22 @@ const useStyles = makeStyles((colors) => ({
     marginBottom: 4,
   },
   noMatchesTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
-  noMatchesSubtitle: { fontSize: 13, color: colors.textMuted, textAlign: 'center', maxWidth: 260, marginBottom: 8 },
-  noMatchesButton: { paddingHorizontal: 18, paddingVertical: 11, borderRadius: 12, backgroundColor: colors.primary },
-  noMatchesButtonText: { color: colors.primaryText, fontWeight: '700', fontSize: 13 },
+  noMatchesSubtitle: {
+    fontSize: 13,
+    color: colors.textMuted,
+    textAlign: 'center',
+    maxWidth: 260,
+    marginBottom: 8,
+  },
+  noMatchesButton: {
+    paddingHorizontal: 18,
+    paddingVertical: 11,
+    borderRadius: 12,
+    backgroundColor: colors.primary,
+  },
+  noMatchesButtonText: {
+    color: colors.primaryText,
+    fontWeight: '700',
+    fontSize: 13,
+  },
 }));
