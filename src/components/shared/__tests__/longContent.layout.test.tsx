@@ -31,14 +31,14 @@ describe('long content on narrow screens (BUG-18)', () => {
     expect(button.height).toBeUndefined();
   });
 
-  it('a customer row shows long names on two lines instead of cutting them to one', async () => {
+  it('a customer row keeps a long name on one line, cut with an ellipsis', async () => {
     const view = await render(
       <CustomerListRow
         customer={{ id: 'c1', name: LONG_NAME, phone: null, email: 'accounts@example.com', website: null, address: null, notes: null, createdAt: '', updatedAt: '' }}
         onPress={jest.fn()}
       />,
     );
-    expect(view.getByText(LONG_NAME).props.numberOfLines).toBe(2);
+    expect(view.getByText(LONG_NAME).props.numberOfLines).toBe(1);
   });
 
   it('an invoice line wraps a long name and never squeezes its total', async () => {

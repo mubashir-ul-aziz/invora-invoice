@@ -81,70 +81,74 @@ export function CustomerListRow({ customer, balance, balanceStatus, onPress, onE
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
-      <View style={[styles.avatar, { backgroundColor: avatarStyle.background }]}>
-        <Text style={[styles.avatarText, { color: avatarStyle.foreground }]}>{initialsFor(customer.name)}</Text>
-      </View>
+      {/* Left half: avatar + name/contact, each cut to one line with an ellipsis. */}
+      <View style={styles.leftColumn}>
+        <View style={[styles.avatar, { backgroundColor: avatarStyle.background }]}>
+          <Text style={[styles.avatarText, { color: avatarStyle.foreground }]}>{initialsFor(customer.name)}</Text>
+        </View>
 
-      <View style={styles.info}>
-        <Text style={styles.name} numberOfLines={2}>
-          {customer.name}
-        </Text>
-        {subtitleParts.length > 0 && (
-          <Text style={styles.subtitle} numberOfLines={2}>
-            {subtitleParts.join(' · ')}
+        <View style={styles.info}>
+          <Text style={styles.name} numberOfLines={1}>
+            {customer.name}
           </Text>
-        )}
+          {subtitleParts.length > 0 && (
+            <Text style={styles.subtitle} numberOfLines={1}>
+              {subtitleParts.join(' · ')}
+            </Text>
+          )}
+        </View>
       </View>
 
-      <View style={styles.balanceBlock}>
-        {balance ? (
-          <>
-            <View style={styles.amountRow}>
-              <Text style={[styles.amount, balance.outstanding > 0 && styles.amountDue]}>{currencySymbol}</Text>
-              <Text style={[styles.amount, balance.outstanding > 0 && styles.amountDue]}>
-                {formatAmount(balance.outstanding)}
+      {/* Right half: balance + actions. A long amount is cut with an ellipsis; the full figure is on Customer Detail. */}
+      <View style={styles.rightColumn}>
+        <View style={styles.balanceBlock}>
+          {balance ? (
+            <>
+              <Text style={[styles.amount, balance.outstanding > 0 && styles.amountDue]} numberOfLines={1}>
+                {currencySymbol}
+                <Text>{formatAmount(balance.outstanding)}</Text>
               </Text>
-            </View>
-            {!!badge && (
-              <View style={[styles.badge, { backgroundColor: badge.bg }]}>
-                {badge.icon && <Feather name={badge.icon} size={10} color={badge.fg} />}
-                <Text style={[styles.badgeText, { color: badge.fg }]}>{badge.label}</Text>
-              </View>
-            )}
-          </>
+              {!!badge && (
+                <View style={[styles.badge, { backgroundColor: badge.bg }]}>
+                  {badge.icon && <Feather name={badge.icon} size={10} color={badge.fg} />}
+                  <Text style={[styles.badgeText, { color: badge.fg }]}>{badge.label}</Text>
+                </View>
+              )}
+            </>
+          ) : (
+            <Text style={styles.amountPlaceholder}>—</Text>
+          )}
+        </View>
+
+        {selectable ? (
+          <View style={styles.selectionIndicator}>
+            <Feather name="arrow-right" size={14} color={colors.primary} />
+          </View>
         ) : (
-          <Text style={styles.amountPlaceholder}>—</Text>
+          <View style={styles.actions}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Edit ${customer.name}`}
+              testID={testID ? `${testID}-edit` : undefined}
+              onPress={onEdit}
+              hitSlop={actionHitSlop('top')}
+              style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}
+            >
+              <Feather name="edit-2" size={15} color={colors.textMuted} />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Delete ${customer.name}`}
+              testID={testID ? `${testID}-delete` : undefined}
+              onPress={onDelete}
+              hitSlop={actionHitSlop('bottom')}
+              style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}
+            >
+              <Feather name="trash-2" size={15} color={colors.danger} />
+            </Pressable>
+          </View>
         )}
       </View>
-
-      {selectable ? (
-        <View style={styles.selectionIndicator}>
-          <Feather name="arrow-right" size={14} color={colors.primary} />
-        </View>
-      ) : (
-        <View style={styles.actions}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Edit ${customer.name}`}
-            testID={testID ? `${testID}-edit` : undefined}
-            onPress={onEdit}
-            hitSlop={actionHitSlop('top')}
-            style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}
-          >
-            <Feather name="edit-2" size={15} color={colors.textMuted} />
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Delete ${customer.name}`}
-            testID={testID ? `${testID}-delete` : undefined}
-            onPress={onDelete}
-            hitSlop={actionHitSlop('bottom')}
-            style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}
-          >
-            <Feather name="trash-2" size={15} color={colors.danger} />
-          </Pressable>
-        </View>
-      )}
     </Pressable>
   );
 }
@@ -165,13 +169,15 @@ const useStyles = makeStyles((colors) => ({
     elevation: 1,
   },
   pressed: { opacity: 0.7 },
+  // Two equal halves; minWidth: 0 lets each shrink so text truncates instead of pushing into the other half.
+  leftColumn: { flex: 1, flexBasis: 0, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  rightColumn: { flex: 1, flexBasis: 0, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 10 },
   avatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   avatarText: { fontSize: 15, fontWeight: '700' },
   info: { flex: 1, minWidth: 0, gap: 2 },
   name: { fontSize: 15, fontWeight: '700', color: colors.text },
   subtitle: { fontSize: 12, color: colors.textMuted },
-  balanceBlock: { alignItems: 'flex-end', gap: 3, flexShrink: 0 },
-  amountRow: { flexDirection: 'row', alignItems: 'baseline', gap: 1 },
+  balanceBlock: { flexShrink: 1, minWidth: 0, alignItems: 'flex-end', gap: 3 },
   amount: { fontSize: 15, fontWeight: '700', color: colors.textMuted },
   amountDue: { color: colors.danger },
   amountPlaceholder: { fontSize: 15, color: colors.textMuted },
