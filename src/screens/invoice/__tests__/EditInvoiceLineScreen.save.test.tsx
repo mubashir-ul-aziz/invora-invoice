@@ -34,13 +34,26 @@ describe('EditInvoiceLineScreen save (add)', () => {
     );
 
     await waitFor(() => expect(view.getByTestId('field-itemName')).toBeTruthy());
-    fireEvent.changeText(view.getByTestId('field-itemName'), 'Custom Service');
+    await fireEvent.changeText(view.getByTestId('field-itemName'), 'Custom Service');
     // Quantity opens empty (M-08), so the user types it.
-    fireEvent.changeText(view.getByTestId('field-quantity'), '1');
-    fireEvent.changeText(view.getByTestId('field-unitPrice'), '150');
-    fireEvent.press(view.getByTestId('save-invoice-line'));
+    await fireEvent.changeText(view.getByTestId('field-quantity'), '1');
+    await fireEvent.changeText(view.getByTestId('field-unitPrice'), '150');
+
+    // The unit is required: it opens empty with a "Select unit" placeholder and blocks saving until one is picked.
+    expect(view.getByTestId('field-unit-placeholder').props.children).toBe('Select unit');
+    await fireEvent.press(view.getByTestId('save-invoice-line'));
+    await waitFor(() => expect(view.getByText('Select a unit.')).toBeTruthy());
+    expect(useInvoiceDraftStore.getState().items).toHaveLength(0);
+    expect(navigation.goBack).not.toHaveBeenCalled();
+
+    await fireEvent.press(view.getByTestId('field-unit-trigger'));
+    await waitFor(() => expect(view.getByTestId('field-unit-option-pcs')).toBeTruthy());
+    await fireEvent.press(view.getByTestId('field-unit-option-pcs'));
+    expect(view.queryByTestId('field-unit-placeholder')).toBeNull();
+    await fireEvent.press(view.getByTestId('save-invoice-line'));
 
     await waitFor(() => expect(navigation.goBack).toHaveBeenCalled());
+    expect(useInvoiceDraftStore.getState().items[0].unit).toBe('pcs');
     expect(toastSpy).toHaveBeenCalledWith('success', 'Line item added');
     expect(useInvoiceDraftStore.getState().items).toHaveLength(1);
     expect(useInvoiceDraftStore.getState().items[0].itemName).toBe('Custom Service');

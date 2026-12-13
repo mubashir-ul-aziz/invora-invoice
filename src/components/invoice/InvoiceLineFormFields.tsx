@@ -710,13 +710,14 @@ function SelectField({
       render={({ field: { value, onChange } }) => (
         <View style={styles.fieldGroup}>
           <UnitOptionPicker
-            label={labelSuffix ? 'Unit' : definition.label}
+            label={`${labelSuffix ? 'Unit' : definition.label} *`}
             kind={kind}
             value={typeof value === 'string' ? value : ''}
             onChange={onChange}
             testID={`field-${name}`}
             labelSuffix={labelSuffix}
             showAllUnits
+            placeholder="Select unit"
           />
           {!!error && (
             <Text style={styles.errorText} testID={`field-${name}-error`}>

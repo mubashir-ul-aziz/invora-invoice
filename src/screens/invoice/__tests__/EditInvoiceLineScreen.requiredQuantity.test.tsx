@@ -38,6 +38,8 @@ describe('EditInvoiceLineScreen required quantity (BUG-05, General)', () => {
     await fireEvent.changeText(view.getByTestId('field-itemName'), 'Widget');
     await fireEvent.changeText(view.getByTestId('field-quantity'), '');
     await fireEvent.changeText(view.getByTestId('field-unitPrice'), '10');
+    await fireEvent.press(view.getByTestId('field-unit-trigger'));
+    await fireEvent.press(view.getByTestId('field-unit-option-pcs'));
     // The live preview doesn't pretend the cleared field is 1.
     expect(view.getByTestId('invoice-line-preview-subtotal').props.children).not.toMatch(/10\.00/);
 

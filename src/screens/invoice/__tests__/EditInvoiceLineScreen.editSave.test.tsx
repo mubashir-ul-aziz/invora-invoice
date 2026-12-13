@@ -29,7 +29,7 @@ describe('EditInvoiceLineScreen save (edit existing)', () => {
     useInvoiceDraftStore.getState().startCreate({ invoiceTypeId: 'general' });
     useInvoiceDraftStore
       .getState()
-      .addLine({ ...EMPTY_INVOICE_ITEM_INPUT, itemId: 'item_9', itemName: 'Widget', quantity: 1, unitPrice: 10 });
+      .addLine({ ...EMPTY_INVOICE_ITEM_INPUT, itemId: 'item_9', itemName: 'Widget', quantity: 1, unit: 'pcs', unitPrice: 10 });
 
     const view = await render(
       <EditInvoiceLineScreen navigation={navigation as never} route={{ params: { lineIndex: 0 } } as never} />,

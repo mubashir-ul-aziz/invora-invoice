@@ -42,6 +42,8 @@ interface Props {
    * pinned at the bottom. Off (the plain dropdown) everywhere else.
    */
   showAllUnits?: boolean;
+  /** Muted text shown in the sectioned trigger while no unit is chosen (e.g. "Select unit"). */
+  placeholder?: string;
 }
 
 /**
@@ -53,7 +55,7 @@ interface Props {
  * time, for every field of this kind — see `BusinessRepository.addCustomUnit`)
  * and immediately selects it.
  */
-export function UnitOptionPicker({ label, kind, value, onChange, testID, labelSuffix, showAllUnits }: Props) {
+export function UnitOptionPicker({ label, kind, value, onChange, testID, labelSuffix, showAllUnits, placeholder }: Props) {
   const { colors } = useTheme();
   const styles = useStyles();
   const { units, load, addUnit } = useCustomUnitsStore();
@@ -181,14 +183,20 @@ export function UnitOptionPicker({ label, kind, value, onChange, testID, labelSu
             onPress={openList}
             style={({ pressed }) => [styles.trigger, pressed && styles.pressed]}
           >
-            <Text style={styles.triggerLabel}>{triggerLabel}</Text>
+            {triggerLabel ? (
+              <Text style={styles.triggerLabel}>{triggerLabel}</Text>
+            ) : (
+              <Text style={styles.triggerPlaceholder} testID={testID ? `${testID}-placeholder` : undefined}>
+                {placeholder ?? ''}
+              </Text>
+            )}
             <Feather name="chevron-down" size={18} color={colors.textMuted} />
           </Pressable>
 
           <Modal transparent animationType="fade" visible={listOpen} onRequestClose={closeList}>
             <Pressable style={styles.backdrop} onPress={closeList} testID={testID ? `${testID}-backdrop` : undefined}>
               <Pressable style={[styles.sheet, styles.listSheet]} onPress={() => undefined}>
-                <Text style={styles.sheetTitle}>{label}</Text>
+                <Text style={styles.sheetTitle}>{label.replace(/\s*\*$/, '')}</Text>
                 <ScrollView style={styles.listScroll} keyboardShouldPersistTaps="handled" testID={testID ? `${testID}-list` : undefined}>
                   {sections.current.map((option) => renderOption(option, suffixed(option)))}
 
@@ -313,6 +321,7 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.surface,
   },
   triggerLabel: { fontSize: 15, color: colors.text },
+  triggerPlaceholder: { fontSize: 15, color: colors.textMuted },
   pressed: { opacity: 0.75 },
   listSheet: { gap: 4, maxHeight: '75%' },
   listScroll: { flexGrow: 0, flexShrink: 1 },

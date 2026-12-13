@@ -166,6 +166,27 @@ const priceModeRules = (
   }
 };
 
+/** Every unit picker a line can show — one per pricing method (Custom can only add the generic `unit`). */
+export const LINE_UNIT_FIELD_KEYS = ['unit', 'weightUnit', 'lengthUnit', 'timeUnit'] as const;
+
+export const UNIT_REQUIRED_MESSAGE = 'Select a unit.';
+
+/**
+ * Whichever unit picker the line's field set shows must have a unit chosen
+ * — for every pricing method, in both price modes and both measurement
+ * modes. Validation only: units are still stored as nullable text and never
+ * take part in the calculation.
+ */
+const requiredUnitRules =
+  (fields: InvoiceFieldConfig['fields']) =>
+  (values: Record<(typeof LINE_UNIT_FIELD_KEYS)[number], string | null>, ctx: z.RefinementCtx) => {
+    for (const key of LINE_UNIT_FIELD_KEYS) {
+      if (fields.some((field) => field.key === key) && !values[key]) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: [key], message: UNIT_REQUIRED_MESSAGE });
+      }
+    }
+  };
+
 type LineFormOutputValues = z.output<typeof baseInvoiceLineFormSchema>;
 
 /**
@@ -248,6 +269,7 @@ export function invoiceLineFormSchemaForPricingMethod(pricingMethodId: InvoiceTy
   const directTotal = usesSeparateTotalMeasurement(pricingMethodId);
   const schema = buildBaseInvoiceLineFormSchema(quantityLabel, definition.totalMeasurementLabel.toLowerCase())
     .superRefine(priceModeRules)
+    .superRefine(requiredUnitRules(fields))
     .superRefine((values, ctx) => {
     const positive = (value: number | null, field: keyof typeof values, message: string) => {
       if (value !== null && typeof value !== 'number') {

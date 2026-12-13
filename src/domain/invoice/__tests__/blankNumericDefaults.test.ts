@@ -24,13 +24,14 @@ describe('M-08: numeric inputs open empty, never pre-filled with a number', () =
     const result = invoiceLineFormSchemaForPricingMethod('general', GENERAL).safeParse(defaults);
     expect(result.success).toBe(false);
     const paths = result.success ? [] : result.error.issues.map((issue) => issue.path.join('.'));
-    expect(paths).toEqual(expect.arrayContaining(['quantity', 'unitPrice']));
+    expect(paths).toEqual(expect.arrayContaining(['quantity', 'unit', 'unitPrice']));
   });
 
   it('an empty discount maps to "not set" (null), not 0', () => {
     const defaults = {
       ...newInvoiceLineFormDefaults(blankInvoiceLine(GENERAL)),
       itemName: 'Widget',
+      unit: 'pcs',
       quantity: '2',
       unitPrice: '5',
     };
