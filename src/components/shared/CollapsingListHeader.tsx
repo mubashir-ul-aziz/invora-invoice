@@ -1,28 +1,8 @@
-import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, type LayoutChangeEvent } from 'react-native';
-// RN's own sticky-header wrapper; reused so the stuck date pill keeps all of its Fabric/Android handling.
-// @ts-expect-error -- untyped internal module (no .d.ts ships for it)
-import ScrollViewStickyHeader from 'react-native/Libraries/Components/ScrollView/ScrollViewStickyHeader';
+import { OffsetStickyHeader, VisiblePanelHeightContext } from './OffsetStickyHeader';
 
-/** How much of the collapsing panel is still on screen (0 = fully hidden). */
-const VisiblePanelHeightContext = createContext<Animated.AnimatedNode | null>(null);
 export const StickyUnderPanel = VisiblePanelHeightContext.Provider;
-
-/**
- * Sticky section header that sticks just under the visible part of the
- * collapsing panel instead of at the very top of the list, so a date pill
- * is never hidden behind the search/filter panel. It feeds RN's normal
- * sticky header a scroll offset shifted by the panel's visible height.
- */
-function OffsetStickyHeader(props: any) {
-  const visiblePanelHeight = useContext(VisiblePanelHeightContext);
-  const { scrollAnimatedValue } = props;
-  const shifted = useMemo(
-    () => (visiblePanelHeight ? Animated.add(scrollAnimatedValue, visiblePanelHeight) : scrollAnimatedValue),
-    [scrollAnimatedValue, visiblePanelHeight],
-  );
-  return <ScrollViewStickyHeader {...props} scrollAnimatedValue={shifted} />;
-}
 
 /**
  * "Quick return" panel above a list: the panel slides up out of view while
