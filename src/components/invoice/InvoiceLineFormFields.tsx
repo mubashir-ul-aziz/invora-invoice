@@ -133,9 +133,7 @@ export function InvoiceLineFormFields({
   /** One measurement input; in Enter Total mode a single-input method reuses it under its "Total …" label. */
   const renderMeasurementInput = (key: FieldKey) => {
     const inputLabel = `${measurementMode === 'total' ? totalLabel : label(key)} *`;
-    return key === 'quantity' ? (
-      <QuantityField key={key} name="quantity" label={inputLabel} control={control} errors={errors} />
-    ) : (
+    return (
       <Field
         key={key}
         name={key as keyof InvoiceLineFormValues}
@@ -568,73 +566,6 @@ function Field({
   );
 }
 
-/** Quantity field with a Stitch-style +/- stepper wrapped around the same real `quantity` Controller/testID. */
-function QuantityField({
-  name,
-  label,
-  control,
-  errors,
-}: {
-  name: keyof InvoiceLineFormValues;
-  label: string;
-  control: InvoiceLineFormControl;
-  errors: Record<string, { message?: string } | undefined>;
-}) {
-  const { colors } = useTheme();
-  const styles = useStyles();
-  return (
-    <Controller
-      control={control}
-      name={name}
-      render={({ field: { value, onChange, onBlur } }) => {
-        const text = typeof value === 'string' ? value : String(value ?? '');
-        const step = (delta: number) => {
-          const base = parseDecimalText(text) ?? 0;
-          const next = Math.max(0, base + delta);
-          onChange(String(next));
-        };
-        return (
-          <View style={styles.fieldGroup}>
-            <Text style={styles.label} {...hiddenFromScreenReader}>
-              {label}
-            </Text>
-            <View style={styles.stepperRow}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Decrease quantity"
-                onPress={() => step(-1)}
-                style={({ pressed }) => [styles.stepperButton, pressed && styles.pressed]}
-              >
-                <Feather name="minus" size={16} color={colors.text} />
-              </Pressable>
-              <FormField
-                label=""
-                accessibilityLabel={accessibleFieldName(label)}
-                value={text}
-                onChangeText={onChange}
-                onBlur={onBlur}
-                placeholder="0"
-                keyboardType="decimal-pad"
-                error={errors[name]?.message}
-                testID={`field-${name}`}
-                style={styles.stepperInput}
-              />
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Increase quantity"
-                onPress={() => step(1)}
-                style={({ pressed }) => [styles.stepperButton, pressed && styles.pressed]}
-              >
-                <Feather name="plus" size={16} color={colors.text} />
-              </Pressable>
-            </View>
-          </View>
-        );
-      }}
-    />
-  );
-}
-
 /** Same as `Field`, but overlays the business's own currency symbol to match Stitch's money input — used only for `unitPrice`. */
 function PriceField({
   name,
@@ -757,17 +688,6 @@ const useStyles = makeStyles((colors) => ({
   calculatedText: { fontSize: 13, fontWeight: '600', color: colors.textMuted },
   errorText: { fontSize: 12, color: colors.danger },
   pressed: { opacity: 0.75 },
-
-  stepperRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  stepperButton: {
-    width: MIN_TOUCH_TARGET,
-    height: MIN_TOUCH_TARGET,
-    borderRadius: 10,
-    backgroundColor: colors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stepperInput: { flex: 1, textAlign: 'center' },
 
   // The symbol is pinned to the input box's own height (not centred on the
   // whole row), so an inline error below the input can't push it down.
