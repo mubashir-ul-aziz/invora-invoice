@@ -61,8 +61,8 @@ function customerFromInvoiceSnapshot(invoice: Invoice): Customer {
  * (remaining-due callout, invoiced vs. paid, settlement progress — all
  * computed from the same real `paymentSummary`/`totals` the original screen
  * already loaded), the Line Items + totals card, a Payment History card, a
- * supplemental Invoice Details grid, and a sticky Record Payment action bar.
- * Secondary actions (Edit, Share/Download PDF, Duplicate, Cancel, Delete)
+ * supplemental Invoice Details grid, and a sticky Share PDF / Record Payment action bar.
+ * Secondary actions (Edit, Duplicate, Cancel, Delete)
  * are in the header's ☰ menu via `useContextualMenu`.
  *
  * Per the earlier investigation, every action on this screen was already
@@ -231,7 +231,7 @@ export function InvoiceDetailScreen({ navigation, route }: Props) {
     );
   };
 
-  // Secondary actions live in the header's ☰ menu; Record Payment stays in the bottom bar.
+  // Secondary actions live in the header's ☰ menu; Share PDF and Record Payment stay in the bottom bar.
   // A cancelled invoice is kept exactly as issued, so it can't be edited or cancelled again.
   const menuCancelled = detail?.status === 'cancelled';
   useContextualMenu(
@@ -249,20 +249,6 @@ export function InvoiceDetailScreen({ navigation, route }: Props) {
                   testID: 'action-edit-invoice',
                 },
               ]),
-          {
-            key: 'share',
-            label: 'Share PDF',
-            icon: 'share' as const,
-            onPress: () => navigation.navigate('InvoicePdfPreview', { invoiceId }),
-            testID: 'action-share',
-          },
-          {
-            key: 'download',
-            label: 'Download PDF',
-            icon: 'download' as const,
-            onPress: () => navigation.navigate('InvoicePdfPreview', { invoiceId }),
-            testID: 'action-download-pdf',
-          },
           { key: 'duplicate', label: 'Duplicate Invoice', icon: 'copy' as const, onPress: handleDuplicate, testID: 'action-duplicate-invoice' },
           ...(menuCancelled
             ? []
@@ -601,9 +587,18 @@ export function InvoiceDetailScreen({ navigation, route }: Props) {
           )}
         </ScrollView>
 
-        {/* Sticky bottom action bar: Record Payment (primary). Edit and Share PDF moved to the header's ☰ menu. */}
-        {!isCancelled && !isFree && (
-          <View style={styles.actionBar}>
+        {/* Sticky bottom action bar: Share PDF (left) and Record Payment (right, primary). Record Payment is hidden on cancelled/free invoices. */}
+        <View style={styles.actionBar}>
+          <View style={styles.shareWrap}>
+            <ActionButton
+              label="Share PDF"
+              icon="share"
+              variant="secondary"
+              onPress={() => navigation.navigate('InvoicePdfPreview', { invoiceId })}
+              testID="action-share"
+            />
+          </View>
+          {!isCancelled && !isFree && (
             <View style={styles.recordPaymentWrap}>
               <ActionButton
                 label="Record Payment"
@@ -614,8 +609,8 @@ export function InvoiceDetailScreen({ navigation, route }: Props) {
                 testID="action-record-payment"
               />
             </View>
-          </View>
-        )}
+          )}
+        </View>
         {invoiceLimitModal}
       </View>
     </InvoiceCurrencyProvider>
@@ -820,11 +815,12 @@ const useStyles = makeStyles((colors) => ({
   actionBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 20,
     padding: 12,
     backgroundColor: colors.surface,
     borderTopWidth: 1,
     borderTopColor: colors.border,
   },
+  shareWrap: { flex: 1 },
   recordPaymentWrap: { flex: 1.4 },
 }));

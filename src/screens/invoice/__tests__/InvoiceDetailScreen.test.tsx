@@ -113,19 +113,19 @@ describe('InvoiceDetailScreen', () => {
     expect(navigation.navigate).toHaveBeenCalledWith('EditInvoice', { invoiceId: created.id });
   });
 
-  it('Share / PDF now navigates to the Invoice PDF Preview screen (Phase 9)', async () => {
+  it('Share PDF in the bottom bar navigates to the Invoice PDF Preview screen', async () => {
     const invoices = new InMemoryInvoiceRepository();
     const created = await invoices.create('INV-1', makeInput());
     mockInvoiceStore = createInvoiceStore(invoices, new InMemoryBusinessRepository(), new ZeroPaymentTotalsRepository());
 
     const view = await renderScreen(created.id);
-    await waitFor(() => expect(view.getByText('INV-1')).toBeTruthy());
-    await pressContextualAction(navigation, 'action-share');
+    await waitFor(() => expect(view.getByTestId('action-share')).toBeTruthy());
+    fireEvent.press(view.getByTestId('action-share'));
 
     expect(navigation.navigate).toHaveBeenCalledWith('InvoicePdfPreview', { invoiceId: created.id });
   });
 
-  it('puts secondary actions in the header ☰ menu and keeps only Record Payment in the bottom bar', async () => {
+  it('puts secondary actions in the header ☰ menu and keeps Share PDF and Record Payment in the bottom bar', async () => {
     const invoices = new InMemoryInvoiceRepository();
     const created = await invoices.create('INV-1', makeInput());
     mockInvoiceStore = createInvoiceStore(invoices, new InMemoryBusinessRepository(), new ZeroPaymentTotalsRepository());
@@ -136,15 +136,13 @@ describe('InvoiceDetailScreen', () => {
     await waitFor(() =>
       expect(contextualMenuItems(navigation).map((item) => [item.label, !!item.destructive])).toEqual([
         ['Edit Invoice', false],
-        ['Share PDF', false],
-        ['Download PDF', false],
         ['Duplicate Invoice', false],
         ['Cancel Invoice', true],
         ['Delete Invoice', true],
       ]),
     );
     expect(view.queryByTestId('action-edit-invoice-quick')).toBeNull();
-    expect(view.queryByTestId('action-share')).toBeNull();
+    expect(view.getByTestId('action-share')).toBeTruthy();
     expect(view.queryByTestId('invoice-detail-menu')).toBeNull();
   });
 
