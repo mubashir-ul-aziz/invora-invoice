@@ -7,7 +7,12 @@
 // plugin is added only when `GOOGLE_IOS_URL_SCHEME` (the reversed iOS client ID,
 // `com.googleusercontent.apps.…`) is set. Without options the plugin would switch
 // to Firebase mode and require a google-services.json, which Metriqo doesn't use.
-const iosUrlScheme = process.env.GOOGLE_IOS_URL_SCHEME;
+// Placeholder values (e.g. "-") on an EAS environment are ignored rather than
+// failing the plugin's validation.
+const rawIosUrlScheme = process.env.GOOGLE_IOS_URL_SCHEME?.trim();
+const iosUrlScheme = rawIosUrlScheme?.startsWith('com.googleusercontent.apps')
+  ? rawIosUrlScheme
+  : undefined;
 
 module.exports = ({ config }) => ({
   ...config,
