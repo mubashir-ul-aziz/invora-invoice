@@ -29,19 +29,27 @@ interface CustomerBalancesState {
 export function createCustomerBalancesStore(
   repository: CustomerActivityRepository = getCustomerActivityRepository(),
 ) {
+  // Loads can overlap (the list reloads every time it is opened); only the latest one may update the balances, so a
+  // slow older load never puts old numbers back (R-01).
+  let latestLoad = 0;
+
   return create<CustomerBalancesState>((set) => ({
     status: 'idle',
     balances: {},
     error: null,
 
     loadMany: async (customerIds, currency) => {
+      latestLoad += 1;
+      const thisLoad = latestLoad;
       set({ status: 'loading', error: null });
       try {
         const entries = await Promise.all(
           customerIds.map(async (id) => [id, await repository.getSummary(id, currency)] as const),
         );
+        if (thisLoad !== latestLoad) return;
         set({ balances: Object.fromEntries(entries), status: 'ready' });
       } catch (err) {
+        if (thisLoad !== latestLoad) return;
         set({ status: 'error', error: err instanceof Error ? err.message : String(err) });
       }
     },

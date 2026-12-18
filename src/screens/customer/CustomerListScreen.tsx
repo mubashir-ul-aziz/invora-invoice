@@ -92,15 +92,22 @@ export function CustomerListScreen({ navigation, route }: Props) {
 
   const customerIdsKey = useMemo(() => customers.map((c) => c.id).join(','), [customers]);
   useEffect(() => {
-    if (customers.length > 0) {
-      // Balances are totalled in the business currency only (C-01): other-currency invoices are left out and noted.
-      loadBalances(
-        customers.map((c) => c.id),
-        currency,
-      );
-    }
+    const reloadBalances = () => {
+      if (customers.length > 0) {
+        // Balances are totalled in the business currency only (C-01): other-currency invoices are left out and noted.
+        loadBalances(
+          customers.map((c) => c.id),
+          currency,
+        );
+      }
+    };
+    reloadBalances();
+    // R-01: this screen stays mounted while other tabs/screens are open, so reload whenever it comes back into focus.
+    // Otherwise an invoice or payment saved elsewhere leaves the old balance (e.g. "$0.00 Settled") on show.
+    const unsubscribe = navigation.addListener?.('focus', reloadBalances);
+    return () => unsubscribe?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [customerIdsKey, currency]);
+  }, [customerIdsKey, currency, navigation]);
 
   const loadedBalances = useMemo(
     () => customers.map((c) => balances[c.id]).filter((b): b is CustomerBalanceSummary => !!b),

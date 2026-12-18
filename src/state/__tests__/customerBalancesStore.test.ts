@@ -1,6 +1,6 @@
 import { InMemoryCustomerActivityRepository } from '@/data/customerActivity/InMemoryCustomerActivityRepository';
 import type { CustomerActivityRepository } from '@/data/customerActivity/CustomerActivityRepository';
-import type { CustomerActivityEntry } from '@/domain/customer/types';
+import type { CustomerActivityEntry, CustomerBalanceSummary } from '@/domain/customer/types';
 
 import { createCustomerBalancesStore } from '../customerBalancesStore';
 
@@ -49,5 +49,31 @@ describe('customerBalancesStore', () => {
 
     expect(store.getState().status).toBe('error');
     expect(store.getState().error).toBe('summary failed');
+  });
+
+  it('ignores an older load that finishes after a newer one (R-01)', async () => {
+    const summary = (outstanding: number): CustomerBalanceSummary => ({
+      totalBilled: outstanding,
+      totalPaid: 0,
+      outstanding,
+      overdueAmount: 0,
+      invoiceCount: 1,
+      otherCurrencyCount: 0,
+    });
+    const resolvers: ((value: CustomerBalanceSummary) => void)[] = [];
+    const store = createCustomerBalancesStore({
+      getSummary: () => new Promise((resolve) => resolvers.push(resolve)),
+      getHistory: () => Promise.resolve([]),
+    });
+
+    const older = store.getState().loadMany(['c1']);
+    const newer = store.getState().loadMany(['c1']);
+    resolvers[1](summary(100));
+    await newer;
+    resolvers[0](summary(0));
+    await older;
+
+    expect(store.getState().status).toBe('ready');
+    expect(store.getState().balances.c1.outstanding).toBe(100);
   });
 });
