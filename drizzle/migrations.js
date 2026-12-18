@@ -14,6 +14,7 @@ import m0009 from './0009_motionless_masked_marvel.sql';
 import m0010 from './0010_real_blur.sql';
 import m0011 from './0011_lean_lily_hollister.sql';
 import m0012 from './0012_acoustic_firebird.sql';
+import m0013 from './0013_shallow_la_nuit.sql';
 
   export default {
     journal,
@@ -30,7 +31,8 @@ m0008,
 m0009,
 m0010,
 m0011,
-m0012
+m0012,
+m0013
     }
   }
   

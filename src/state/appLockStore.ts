@@ -20,6 +20,10 @@ interface AppLockState {
   lockIfEnabled: (appLockEnabled: boolean) => void;
   /** Prompts the device's biometric/passcode UI via the injected `BiometricService`. Unlocks on success. */
   unlock: () => Promise<boolean>;
+  /** Opens the app after another check passed (the Metriqo PIN). */
+  markUnlocked: () => void;
+  /** Whether the phone's own unlock prompt is on screen — see `AppLockGate`'s `AppState` listener. */
+  isPrompting: () => boolean;
 }
 
 /**
@@ -55,6 +59,10 @@ export function createAppLockStore(biometricService: BiometricService = getBiome
       }
       return success;
     },
+
+    markUnlocked: () => set({ status: 'unlocked' }),
+
+    isPrompting: () => biometricService.isPrompting(),
   }));
 }
 

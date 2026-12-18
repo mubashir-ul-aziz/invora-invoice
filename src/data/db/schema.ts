@@ -413,6 +413,24 @@ export const appSettings = sqliteTable('app_settings', {
 });
 
 /**
+ * The 4-digit Metriqo PIN for App Lock. One `id = 'default'` row per device,
+ * present only while a PIN is set: App Lock on with a row here means "unlock
+ * with the Metriqo PIN", on without one means "unlock with the phone's own
+ * security". Holds a salted hash, never the PIN. Never part of a backup.
+ */
+export const appPin = sqliteTable('app_pin', {
+  id: text('id').primaryKey(),
+  pinHash: text('pin_hash').notNull(),
+  pinSalt: text('pin_salt').notNull(),
+  /** Wrong PINs in a row; reset by a correct one. */
+  failedAttempts: integer('failed_attempts').notNull().default(0),
+  /** Epoch ms before which no PIN is accepted (too many wrong PINs). */
+  lockedUntil: integer('locked_until'),
+  createdAt: integer('created_at').notNull(),
+  updatedAt: integer('updated_at').notNull(),
+});
+
+/**
  * Backup/restore history (Phase 11). One row per attempt — manual or
  * automatic, backup or restore — kept even on failure so the Backup History
  * screen can show *why* something didn't work, not just the successes. Never
@@ -564,6 +582,7 @@ export const schema = {
   invoiceItem,
   payment,
   appSettings,
+  appPin,
   backupLog,
   subscriptionState,
   userIdentity,
@@ -767,6 +786,15 @@ export const CREATE_TABLES_SQL = `
     review_share_count INTEGER NOT NULL DEFAULT 0,
     review_prompted_at INTEGER,
     theme_preference TEXT,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS app_pin (
+    id TEXT PRIMARY KEY NOT NULL,
+    pin_hash TEXT NOT NULL,
+    pin_salt TEXT NOT NULL,
+    failed_attempts INTEGER NOT NULL DEFAULT 0,
+    locked_until INTEGER,
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL
   );

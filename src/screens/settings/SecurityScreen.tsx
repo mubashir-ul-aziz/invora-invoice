@@ -1,11 +1,12 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { Text } from '@/components/shared/ScaledText';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { FieldToggleRow } from '@/components/invoiceType/FieldToggleRow';
+import { AppLockDialog } from '@/components/security/AppLockDialog';
 import { EMPTY_SECURITY_SETTINGS_INPUT } from '@/domain/security/types';
 import type { RootStackParamList } from '@/navigation/types';
 import { useSecurityStore } from '@/state/securityStore';
@@ -21,6 +22,10 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Security'>;
  * settings switch. Reuses `FieldToggleRow` (Phase 3) instead of adding a new
  * `Switch`-based component, per the same "no unnecessary packages" reasoning
  * `OptionPicker`/`FieldToggleRow` already established.
+ *
+ * App Lock is the exception: turning it on opens `AppLockDialog` to choose
+ * the Metriqo PIN or the phone's own security, and it only saves once that
+ * has worked (M-11).
  *
  * `AppLockGate` (the runtime enforcement of these settings) reads this same
  * `securityStore` singleton — see its doc comment.
@@ -38,7 +43,9 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Security'>;
 export function SecurityScreen(_props: Props) {
   const { colors } = useTheme();
   const styles = useStyles();
-  const { status, settings, biometricSupported, error, load, save } = useSecurityStore();
+  const { status, settings, lockMethod, biometricSupported, error, load, save, refreshDeviceSecurity, disableLock } =
+    useSecurityStore();
+  const [dialog, setDialog] = useState<'turn-on' | 'turn-off' | null>(null);
 
   useEffect(() => {
     load();
@@ -74,6 +81,23 @@ export function SecurityScreen(_props: Props) {
     }
   };
 
+  const onToggleAppLock = async () => {
+    if (!current.appLockEnabled) {
+      // The phone's screen lock may have changed since this screen opened.
+      await refreshDeviceSecurity();
+      setDialog('turn-on');
+    } else if (lockMethod === 'pin') {
+      setDialog('turn-off');
+    } else {
+      try {
+        await disableLock();
+        toast.success('App Lock is off');
+      } catch {
+        toast.error({ title: "Couldn't save", message: 'App Lock could not be turned off. Please try again.' });
+      }
+    }
+  };
+
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} testID="security-screen">
       {/* Real status banner — computed from actual App Lock / Biometric state */}
@@ -91,9 +115,9 @@ export function SecurityScreen(_props: Props) {
           </View>
           <Text style={styles.bannerCaption}>
             {protectedState
-              ? current.biometricUnlockEnabled
-                ? 'App Lock and biometric unlock are on'
-                : 'App Lock is on'
+              ? lockMethod === 'pin'
+                ? 'App Lock is on with your Metriqo PIN'
+                : 'App Lock is on with your phone security'
               : 'Turn on App Lock below to protect this app'}
           </Text>
         </View>
@@ -105,22 +129,24 @@ export function SecurityScreen(_props: Props) {
           label="App Lock"
           description="Require authentication to open Metriqo"
           checked={current.appLockEnabled}
-          onToggle={() => persist({ ...current, appLockEnabled: !current.appLockEnabled })}
+          onToggle={onToggleAppLock}
           testID="toggle-app-lock"
         />
         <FieldToggleRow
           icon="smartphone"
           label="Biometric Unlock (Face ID)"
-          description="Use Face ID / fingerprint in addition to your passcode"
-          checked={current.biometricUnlockEnabled}
-          disabled={!biometricSupported}
-          disabledHint="Not supported on this device"
+          description="Ask for it as soon as Metriqo opens"
+          checked={current.biometricUnlockEnabled && lockMethod === 'device'}
+          disabled={!biometricSupported || lockMethod !== 'device'}
+          disabledHint={biometricSupported ? 'Only with App Lock using phone security' : 'Not supported on this device'}
           onToggle={() =>
             persist({ ...current, biometricUnlockEnabled: !current.biometricUnlockEnabled })
           }
           testID="toggle-biometric-unlock"
         />
       </Section>
+
+      {!!dialog && <AppLockDialog mode={dialog} onClose={() => setDialog(null)} />}
 
       {status === 'saving' && <ActivityIndicator color={colors.primary} testID="security-saving" />}
     </ScrollView>

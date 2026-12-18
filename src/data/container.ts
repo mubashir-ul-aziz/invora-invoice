@@ -47,6 +47,8 @@ import { LocalShareLinkService } from './shareLink/LocalShareLinkService';
 import type { ShareLinkService } from './shareLink/ShareLinkService';
 import { ExpoBiometricService } from './security/ExpoBiometricService';
 import type { BiometricService } from './security/BiometricService';
+import { PinService } from './security/PinService';
+import { SqliteAppPinRepository } from './security/SqliteAppPinRepository';
 import { SqliteSecurityRepository } from './security/SqliteSecurityRepository';
 import type { SecurityRepository } from './security/SecurityRepository';
 import { AutoBackupScheduler } from './backup/AutoBackupScheduler';
@@ -130,6 +132,7 @@ let onboardingRepository: OnboardingRepository | null = null;
 let reviewService: ReviewService | null = null;
 let themeRepository: ThemeRepository | null = null;
 let biometricService: BiometricService | null = null;
+let pinService: PinService | null = null;
 let backupRepository: BackupRepository | null = null;
 let backupLogRepository: BackupLogRepository | null = null;
 let backupSettingsRepository: BackupSettingsRepository | null = null;
@@ -293,6 +296,17 @@ export function getSecurityRepository(): SecurityRepository {
     securityRepository = new SqliteSecurityRepository();
   }
   return securityRepository;
+}
+
+/** The 4-digit Metriqo PIN for App Lock. */
+export function getPinService(): PinService {
+  if (!pinService) {
+    pinService = new PinService(new SqliteAppPinRepository(), {
+      createSalt: () => Crypto.randomUUID(),
+      hash: (input) => Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, input),
+    });
+  }
+  return pinService;
 }
 
 /** See the doc comment on `BiometricService` (Phase 10 — Settings). */

@@ -7,6 +7,8 @@ import type { BiometricService } from './BiometricService';
  * coverage — see the doc comment on `BiometricService`.
  */
 export class ExpoBiometricService implements BiometricService {
+  private activePrompts = 0;
+
   async isSupported(): Promise<boolean> {
     const hasHardware = await LocalAuthentication.hasHardwareAsync();
     if (!hasHardware) {
@@ -15,7 +17,20 @@ export class ExpoBiometricService implements BiometricService {
     return LocalAuthentication.isEnrolledAsync();
   }
 
+  async hasDeviceSecurity(): Promise<boolean> {
+    try {
+      return (await LocalAuthentication.getEnrolledLevelAsync()) !== LocalAuthentication.SecurityLevel.NONE;
+    } catch {
+      return true;
+    }
+  }
+
+  isPrompting(): boolean {
+    return this.activePrompts > 0;
+  }
+
   async authenticate(reason: string): Promise<boolean> {
+    this.activePrompts += 1;
     try {
       const result = await LocalAuthentication.authenticateAsync({
         promptMessage: reason,
@@ -27,6 +42,8 @@ export class ExpoBiometricService implements BiometricService {
       return result.success;
     } catch {
       return false;
+    } finally {
+      this.activePrompts -= 1;
     }
   }
 }

@@ -40,7 +40,8 @@ export const MAX_LOGO_BYTES = 5 * 1024 * 1024;
  *
  * What is deliberately NOT here (never exported, never touched by a
  * restore): `app_settings` (App Lock, biometrics, auto/cloud backup flags
- * and status — this device's settings, not business data),
+ * and status — this device's settings, not business data), `app_pin` (this
+ * device's Metriqo PIN),
  * `subscription_state` (RevenueCat is the only plan authority),
  * `user_identity` (this install's RevenueCat identity), `backup_log` (this
  * device's history) and anything in SecureStore (Google tokens, the cache
