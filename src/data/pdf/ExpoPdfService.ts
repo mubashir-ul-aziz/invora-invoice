@@ -59,7 +59,8 @@ export class ExpoPdfService implements PdfService {
       return uri;
     }
     try {
-      const stamped = await stampPageNumbers(base64);
+      // Literal `process.env.EXPO_PUBLIC_…` access so Expo inlines it at bundle time. Unset = footer without a link.
+      const stamped = await stampPageNumbers(base64, { footerLinkUrl: process.env.EXPO_PUBLIC_PLAY_STORE_URL });
       await FileSystem.writeAsStringAsync(uri, stamped, { encoding: 'base64' });
     } catch (error) {
       // A page-number failure must never block the invoice PDF itself — the

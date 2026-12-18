@@ -27,3 +27,46 @@ describe('ExpoPdfService.generatePdf', () => {
     await expect(new ExpoPdfService().generatePdf('<html></html>')).resolves.toBe('file://invoice.pdf');
   });
 });
+
+/** "Powered by Metriqo" footer: the stamped file links every page to EXPO_PUBLIC_PLAY_STORE_URL. */
+describe('ExpoPdfService.generatePdf footer link', () => {
+  const PLAY_URL = 'https://play.google.com/store/apps/details?id=example.app';
+  const original = process.env.EXPO_PUBLIC_PLAY_STORE_URL;
+  afterEach(() => {
+    process.env.EXPO_PUBLIC_PLAY_STORE_URL = original;
+  });
+
+  async function printedPdf(pages: number): Promise<string> {
+    const { PDFDocument } = jest.requireActual<typeof import('pdf-lib')>('pdf-lib');
+    const doc = await PDFDocument.create();
+    for (let i = 0; i < pages; i += 1) doc.addPage([595.28, 841.89]);
+    return doc.saveAsBase64();
+  }
+
+  async function writtenLinkUris(): Promise<string[][]> {
+    const { PDFArray, PDFDict, PDFDocument, PDFName, PDFString } = jest.requireActual<typeof import('pdf-lib')>('pdf-lib');
+    const FileSystem = jest.requireMock<{ writeAsStringAsync: jest.Mock }>('expo-file-system/legacy');
+    const written = FileSystem.writeAsStringAsync.mock.calls.at(-1)?.[1] as string;
+    const doc = await PDFDocument.load(written);
+    return doc.getPages().map((page) => {
+      const annots = page.node.lookupMaybe(PDFName.of('Annots'), PDFArray);
+      return (annots?.asArray() ?? []).map((ref) =>
+        doc.context.lookup(ref, PDFDict).lookup(PDFName.of('A'), PDFDict).lookup(PDFName.of('URI'), PDFString).decodeText(),
+      );
+    });
+  }
+
+  it('links the footer on every page to the configured Play Store URL', async () => {
+    process.env.EXPO_PUBLIC_PLAY_STORE_URL = PLAY_URL;
+    printToFileAsync.mockResolvedValueOnce({ uri: 'file://invoice.pdf', base64: await printedPdf(3) });
+    await new ExpoPdfService().generatePdf('<html></html>');
+    expect(await writtenLinkUris()).toEqual([[PLAY_URL], [PLAY_URL], [PLAY_URL]]);
+  });
+
+  it('keeps the footer unlinked while no Play Store URL is configured', async () => {
+    delete process.env.EXPO_PUBLIC_PLAY_STORE_URL;
+    printToFileAsync.mockResolvedValueOnce({ uri: 'file://invoice.pdf', base64: await printedPdf(2) });
+    await new ExpoPdfService().generatePdf('<html></html>');
+    expect(await writtenLinkUris()).toEqual([[], []]);
+  });
+});
