@@ -238,11 +238,11 @@ export function EditBusinessScreen({ navigation, route }: Props) {
         />
         <Field
           name="instagram"
-          label="Instagram Handle"
+          label="Instagram URL"
           control={control}
           errors={errors}
           autoCapitalize="none"
-          placeholder="@username"
+          placeholder="https://instagram.com/username"
         />
         <Field
           name="googleMapsUrl"
