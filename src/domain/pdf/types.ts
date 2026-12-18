@@ -25,6 +25,8 @@ export interface InvoicePdfBusiness {
   email: string | null;
   website: string | null;
   taxId: string | null;
+  /** Printed under the business website; null = not set. */
+  bankAccountNumber: string | null;
 }
 
 /** The Customer fields an invoice PDF actually shows — a narrow view over `Customer`. */

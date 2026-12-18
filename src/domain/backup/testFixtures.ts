@@ -45,6 +45,7 @@ export function realisticBackupTables(): BackupTables {
         address: '1 Main St',
         currency: 'EUR',
         taxId: 'VAT-1',
+        bankAccountNumber: null,
         shareSlug: 'acme-slug',
         businessCode: '483920',
         invoicePrefix: 'ACM-',

@@ -3,7 +3,7 @@ import type { z } from 'zod';
 import { businessCardFormSchema } from '@/domain/businessCard/validation';
 import { EMPTY_BUSINESS_CARD_INPUT, socialLinkValue, type BusinessCard, type BusinessCardInput } from '@/domain/businessCard/types';
 
-import { invoicePrefixField } from './validation';
+import { bankAccountNumberField, invoicePrefixField } from './validation';
 import { EMPTY_BUSINESS_PROFILE_INPUT, type BusinessProfile, type BusinessProfileInput } from './types';
 
 /**
@@ -17,6 +17,7 @@ import { EMPTY_BUSINESS_PROFILE_INPUT, type BusinessProfile, type BusinessProfil
  */
 export const businessFormSchema = businessCardFormSchema.extend({
   invoicePrefix: invoicePrefixField,
+  bankAccountNumber: bankAccountNumberField,
 });
 
 export type BusinessFormValues = z.input<typeof businessFormSchema>;
@@ -31,6 +32,7 @@ export function businessToFormDefaults(profile: BusinessProfile | null, card: Bu
     ownerName: cardInput.ownerName ?? '',
     logoUri: profileInput.logoUri ?? cardInput.logoUri ?? '',
     phone: profileInput.phone ?? cardInput.phone ?? '',
+    bankAccountNumber: profileInput.bankAccountNumber ?? '',
     email: profileInput.email ?? cardInput.email ?? '',
     website: profileInput.website ?? cardInput.website ?? '',
     address: profileInput.address ?? cardInput.address ?? '',
@@ -51,6 +53,7 @@ export function businessFormToProfileInput(values: BusinessFormOutput): Business
     logoUri: values.logoUri,
     address: values.address,
     phone: values.phone,
+    bankAccountNumber: values.bankAccountNumber,
     email: values.email,
     website: values.website,
     currency: values.currency,

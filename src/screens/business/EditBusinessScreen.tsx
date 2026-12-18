@@ -154,6 +154,16 @@ export function EditBusinessScreen({ navigation, route }: Props) {
           keyboardType="phone-pad"
         />
         <Field
+          name="bankAccountNumber"
+          label="Bank Account Number"
+          control={control}
+          errors={errors}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          maxLength={35}
+          placeholder="Shown on your invoice PDFs"
+        />
+        <Field
           name="email"
           label="Email Address"
           control={control}

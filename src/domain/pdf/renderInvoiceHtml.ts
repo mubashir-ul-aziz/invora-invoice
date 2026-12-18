@@ -202,6 +202,7 @@ export function renderInvoiceHtml(data: InvoicePdfData): string {
         data.business.phone,
         data.business.email,
         data.business.website,
+        data.business.bankAccountNumber ? `Bank account: ${data.business.bankAccountNumber}` : null,
         data.business.taxId ? `Tax ID: ${data.business.taxId}` : null,
       ])}</div>
     </div>

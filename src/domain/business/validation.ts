@@ -43,6 +43,12 @@ export const invoicePrefixField = z
   .max(12, 'Keep the prefix short (max 12 characters).')
   .transform((value) => value || 'INV-');
 
+/** Free text (formats differ by country: plain digits, IBAN, ...); only the length is limited. Empty = not set. */
+export const bankAccountNumberField = optionalTrimmed().refine(
+  (value) => value === null || value.length <= 35,
+  { message: 'Keep the bank account number to 35 characters or fewer.' },
+);
+
 export const nextInvoiceNumberField = z.coerce
   .number({ message: 'Enter a whole number.' })
   .int('Must be a whole number.')

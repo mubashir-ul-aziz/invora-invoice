@@ -1,0 +1,1 @@
+ALTER TABLE `business` ADD `bank_account_number` text;

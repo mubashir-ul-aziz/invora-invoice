@@ -19,6 +19,8 @@ export const business = sqliteTable('business', {
   address: text('address'),
   currency: text('currency').notNull().default('USD'),
   taxId: text('tax_id'),
+  /** Bank account number, printed on the invoice PDF under the business website; null = not set. See `BUSINESS_COLUMN_UPGRADES`. */
+  bankAccountNumber: text('bank_account_number'),
   /** Stable random slug used to build the local share-link / QR payload. */
   shareSlug: text('share_slug').notNull(),
   /**
@@ -642,6 +644,7 @@ export const CREATE_TABLES_SQL = `
     address TEXT,
     currency TEXT NOT NULL DEFAULT 'USD',
     tax_id TEXT,
+    bank_account_number TEXT,
     share_slug TEXT NOT NULL,
     business_code TEXT,
     invoice_prefix TEXT NOT NULL DEFAULT 'INV-',
@@ -869,6 +872,7 @@ export const BUSINESS_COLUMN_UPGRADES: { column: string; definition: string }[] 
   { column: 'custom_invoice_fields', definition: 'TEXT' },
   { column: 'custom_units', definition: 'TEXT' },
   { column: 'pdf_page_size', definition: 'TEXT' },
+  { column: 'bank_account_number', definition: 'TEXT' },
 ];
 
 /**

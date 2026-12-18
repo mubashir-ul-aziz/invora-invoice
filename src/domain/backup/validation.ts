@@ -58,6 +58,8 @@ const businessRow = z.object({
   address: optText,
   currency: currency.default('USD'),
   taxId: optText,
+  /** Absent in backups made before it existed (= not set). */
+  bankAccountNumber: optText,
   shareSlug: id,
   businessCode: optText,
   invoicePrefix: z.string().max(50).default('INV-'),

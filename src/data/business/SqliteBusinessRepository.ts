@@ -60,6 +60,7 @@ function toProfile(row: typeof business.$inferSelect): BusinessProfile {
     website: row.website,
     currency: row.currency,
     taxId: row.taxId,
+    bankAccountNumber: row.bankAccountNumber ?? null,
     businessCode: row.businessCode ?? '',
     invoicePrefix: row.invoicePrefix,
     nextInvoiceNumber: row.nextInvoiceNumber,
@@ -191,6 +192,8 @@ export class SqliteBusinessRepository implements BusinessRepository {
       website: input.website,
       currency: input.currency,
       taxId: input.taxId,
+      // Left out of the input = keep the stored value, so a caller that doesn't show it can't clear it.
+      ...(input.bankAccountNumber !== undefined ? { bankAccountNumber: input.bankAccountNumber } : {}),
       businessCode,
       invoicePrefix: input.invoicePrefix,
       shareSlug,

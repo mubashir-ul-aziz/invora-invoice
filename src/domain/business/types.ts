@@ -37,6 +37,11 @@ export interface BusinessProfile {
   /** Tax / VAT registration number. */
   taxId: string | null;
   /**
+   * Bank account number, printed on the invoice PDF under the business website; null = not set. Optional: a save
+   * that leaves it out keeps the stored value, so callers that don't show it can never clear it.
+   */
+  bankAccountNumber?: string | null;
+  /**
    * Unique 6-digit business id (e.g. `"483920"`), generated once when the
    * business row is first created and never reassigned afterwards — see
    * `generateBusinessCode()` in `lib/id.ts`. Repository-managed, like `id`;

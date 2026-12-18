@@ -36,6 +36,7 @@ interface Row {
   website: string | null;
   currency: string;
   taxId: string | null;
+  bankAccountNumber?: string | null;
   /** Generated once (`generateBusinessCode()`) when the row is first created; carried through unchanged on every later save. */
   businessCode: string;
   invoicePrefix: string;
@@ -63,6 +64,7 @@ function toProfile(row: Row): BusinessProfile {
     website: row.website,
     currency: row.currency,
     taxId: row.taxId,
+    bankAccountNumber: row.bankAccountNumber ?? null,
     businessCode: row.businessCode,
     invoicePrefix: row.invoicePrefix,
     nextInvoiceNumber: row.nextInvoiceNumber,
@@ -123,6 +125,9 @@ export class InMemoryBusinessRepository implements BusinessRepository {
       customFieldKeys: this.row?.customFieldKeys ?? [],
       customUnits: this.row?.customUnits ?? { ...EMPTY_CUSTOM_UNITS },
       ...input,
+      // Left out of the input = keep the stored value.
+      bankAccountNumber:
+        input.bankAccountNumber !== undefined ? input.bankAccountNumber : (this.row?.bankAccountNumber ?? null),
       // Only reserveNextInvoiceNumber() moves the counter (M-02).
       nextInvoiceNumber: this.row?.nextInvoiceNumber ?? 1,
       updatedAt: now,
@@ -146,6 +151,7 @@ export class InMemoryBusinessRepository implements BusinessRepository {
       email: this.row?.email ?? null,
       website: this.row?.website ?? null,
       taxId: this.row?.taxId ?? null,
+      bankAccountNumber: this.row?.bankAccountNumber ?? null,
       customFieldKeys: this.row?.customFieldKeys ?? [],
       customUnits: this.row?.customUnits ?? { ...EMPTY_CUSTOM_UNITS },
       ...input,
@@ -174,6 +180,7 @@ export class InMemoryBusinessRepository implements BusinessRepository {
       email: this.row?.email ?? null,
       website: this.row?.website ?? null,
       taxId: this.row?.taxId ?? null,
+      bankAccountNumber: this.row?.bankAccountNumber ?? null,
       currency: this.row?.currency ?? 'USD',
       invoicePrefix: this.row?.invoicePrefix ?? 'INV-',
       nextInvoiceNumber: this.row?.nextInvoiceNumber ?? 1,
@@ -211,6 +218,7 @@ export class InMemoryBusinessRepository implements BusinessRepository {
       email: this.row?.email ?? null,
       website: this.row?.website ?? null,
       taxId: this.row?.taxId ?? null,
+      bankAccountNumber: this.row?.bankAccountNumber ?? null,
       currency: this.row?.currency ?? 'USD',
       invoicePrefix: this.row?.invoicePrefix ?? 'INV-',
       nextInvoiceNumber: this.row?.nextInvoiceNumber ?? 1,
@@ -243,6 +251,7 @@ export class InMemoryBusinessRepository implements BusinessRepository {
       website: this.row?.website ?? null,
       currency: this.row?.currency ?? 'USD',
       taxId: this.row?.taxId ?? null,
+      bankAccountNumber: this.row?.bankAccountNumber ?? null,
       invoicePrefix,
       nextInvoiceNumber: nextInvoiceNumber + 1,
       defaultTaxRate: this.row?.defaultTaxRate ?? null,

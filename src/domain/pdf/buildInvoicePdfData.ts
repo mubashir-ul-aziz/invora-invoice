@@ -57,6 +57,9 @@ export function buildInvoicePdfData(args: BuildInvoicePdfDataArgs): InvoicePdfDa
       email: seller?.email ?? null,
       website: seller?.website ?? null,
       taxId: seller?.taxId ?? null,
+      // From the current business profile, not the invoice's frozen snapshot: the account to pay into is the one in
+      // use now, and the `invoice` table stays unchanged.
+      bankAccountNumber: args.business?.bankAccountNumber || null,
     },
     logoDataUri: args.logoDataUri,
     customer: {
