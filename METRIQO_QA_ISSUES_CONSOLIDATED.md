@@ -4,6 +4,8 @@
 
 **Updated 2026-12-11:** this file now also holds the **Phase 2 QA retest** (2026-12-06, `dev` @ `ac9ebf3`), the 4 new bugs it found (R-01 … R-04), and the M-07 fix made after it. Every issue now has a **Status** line: ✅ FIXED or ❌ OPEN.
 
+**Updated 2026-12-15:** this file now also holds the conclusion of the **Phase 3 detailed web E2E run** (report dates **2026-12-14 to 2026-12-15**, `dev` @ `1bfc963`), the 9 new issues it found (P3-01 … P3-09), and a "seen again" note on the open issues it hit again. Details in [Phase 3 detailed web E2E run](#phase-3-detailed-web-e2e-run-2026-12-14-to-2026-12-15). **P3-09** was fixed after the run, also on 2026-12-15. **M-11** was fixed on 2026-12-18 (commit `54e785e`). **R-01** was fixed on 2026-12-18 (commit `adb4867`).
+
 ## How to use this list
 
 - Every issue appears **once**. When several reports describe the same defect, they're merged, and the **Sources** line gives all the original IDs.
@@ -37,6 +39,20 @@
 | **Total** | **69** | |
 
 Every calculation test passed in every run: all 9 pricing methods, rounding, discount and tax, limits, payments, edit, duplicate, and Dashboard per-currency totals. The money engine itself is sound. C-01 is about **how totals are aggregated and labelled on other screens**.
+
+### Current status (2026-12-18, after the Phase 3 run and the P3-09, M-11 and R-01 fixes)
+
+| Severity | Open on 2026-12-11 | New in Phase 3 (open) | **Open now** |
+|---|---|---|---|
+| CRITICAL | 0 | 0 | **0** |
+| HIGH | 3 (H-02, H-04, H-06) | 0 | **3** |
+| MEDIUM | 2 (M-19, M-21) | 3 (P3-01, P3-02, P3-03) | **5** |
+| LOW | 39 | 5 (P3-04 … P3-08) | **44** |
+| **Total** | **44** | **8** | **52** |
+
+- **Fixed after Phase 3 (3):** P3-09 (2026-12-15), M-11 (2026-12-18), R-01 (2026-12-18). M-11 and R-01 were open on 2026-12-11, so they are taken out of that column.
+- Phase 3 found no new CRITICAL or HIGH issue, and every money calculation matched the hand calculation to the cent.
+- **Recommended severity change:** **M-11** (App Lock lock-out) was confirmed on web as a **total lock-out**: Unlock does nothing and the only way back in is clearing the site's storage, which deletes all data. Treat it as **HIGH** if the web app is shipped. M-11 has since been fixed (2026-12-18), so no severity decision is needed.
 
 ### Current status (2026-12-11)
 
@@ -178,6 +194,86 @@ Google Sign-In and account deletion; purchases (RevenueCat); Google Drive and lo
 
 ---
 
+## Phase 3 detailed web E2E run (2026-12-14 to 2026-12-15)
+
+### Setup
+
+| | |
+|---|---|
+| Report dates | Areas A–H: **2026-12-14**. Areas I–K: **2026-12-14 to 2026-12-15** (J and K reports are dated 2026-12-15). |
+| Commit tested | `1bfc963` on `dev`. No app code was changed during the run. |
+| App | Expo web dev server, http://localhost:8083 |
+| Automation | Playwright 1.56.1, Chromium, two viewports: phone **390×844** and desktop **1280×800**, 1 worker, timezone UTC. Every Playwright test started with empty storage. |
+| Method | Designed fresh from a written test prompt (no reuse of earlier QA material). Every expected value was calculated by hand before running, and every case has a screenshot. Statuses: PASS, FAIL, BLOCKED (can't run on web) and QUESTION (the prompt only guessed the behaviour). |
+| Evidence | `e2e-detailed/`: `SUMMARY.md`, one `REPORT.html` + `REPORT.md` per area in `reports/<area>/`, the Playwright HTML reports, and the screenshots in `screenshots/<module>/`. The folder isn't committed, so it is local only. |
+
+### Headline results
+
+- **279 test cases, 233 PASS (84%), 11 FAIL, 26 BLOCKED, 9 QUESTION.** The results are the same on phone and desktop, apart from one phone-only layout issue (P3-06).
+- **Calculations: 0 failures.** All required scenarios matched the hand values to the cent on every screen they appear on (line preview, Items, Review, Detail, PDF preview, list): CALC-1 … CALC-14, INV-MIX 581.07, PAY-1 … PAY-8, CUS-BAL, LIM-1, the dashboard sums and the status order.
+- **New issues: 9** (P3-01 … P3-09): 3 MEDIUM, 6 LOW. None is CRITICAL or HIGH. P3-09 has since been fixed (2026-12-15).
+- **Seen again:** H-02, M-11, M-19, L-04, L-06, plus open items R-02, R-04, L-02, L-11, L-15 and L-22 (table below).
+- **BLOCKED (26):** mostly native-only features (sign-in, purchases, restore purchases, biometric lock, PDF file, share sheet, email, backup) and actions behind `Alert.alert` confirmations (H-02). These need a real device.
+
+| Area | Report date | Cases | PASS | FAIL | BLOCKED | QUESTION |
+|---|---|---|---|---|---|---|
+| A. Onboarding, business profile | 2026-12-14 | 32 | 26 | 1 | 1 | 4 |
+| B. Customer | 2026-12-14 | 32 | 25 | 1 | 5 | 1 |
+| C. Items catalog | 2026-12-14 | 34 | 32 | 0 | 2 | 0 |
+| D. Invoices and calculations | 2026-12-14 | 41 | 35 | 1 | 3 | 2 |
+| E. Payments | 2026-12-14 | 22 | 18 | 1 | 3 | 0 |
+| F. Status rules | 2026-12-14 | 17 | 14 | 0 | 3 | 0 |
+| G. Number input rules | 2026-12-14 | 15 | 14 | 1 | 0 | 0 |
+| H. Dashboard | 2026-12-14 | 14 | 13 | 0 | 1 | 0 |
+| I. PDF / share / templates | 2026-12-14 | 16 | 14 | 0 | 1 | 1 |
+| J. Settings, backup, persistence | 2026-12-15 | 15 | 5 | 2 | 7 | 1 |
+| K. UI quality (all screens) | 2026-12-15 | 41 | 37 | 4 | 0 | 0 |
+| **Total** | | **279** | **233** | **11** | **26** | **9** |
+
+### Earlier fixes seen holding in Phase 3
+
+| ID | What Phase 3 saw |
+|---|---|
+| C-01 | After switching to EUR, the dashboard shows € totals and the note "Totals are in EUR. 1 invoice in other currencies isn't included." |
+| H-03 | The PDF preview shows "PDF files are available in the Metriqo mobile app" and hides the actions; no freeze. |
+| M-04 | A new invoice uses the new currency (€1,234.50) on every screen right after the change. |
+| M-09 | On all 15 number fields: "12.345" typed becomes 12.34, "12,50" is accepted, "1,000" is refused with the separator message. |
+| M-12 | A 0.00 invoice is "Free" on Detail, list, dashboard and PDF preview. |
+| M-13 | The dashboard Overdue tile uses the remaining balance (150.00, not the 180.00 total). |
+| L-08 | The PDF preview header shows the full customer email. |
+
+### Known open issues seen again in Phase 3
+
+| ID | What was seen |
+|---|---|
+| H-02 | Every `Alert.alert` confirmation still does nothing on web: delete customer or item, cancel invoice, remove line, delete payment, change pricing method, restore backup. These cases were BLOCKED. |
+| M-11 | Confirmed on web as a **total lock-out**: App Lock turns on with no passcode; after a reload "Metriqo is locked", and Unlock does nothing. **Fixed since, on 2026-12-18** (see M-11). |
+| M-19 | Export Backup: "App storage is not available on this device." Import is new: P3-05. |
+| L-04 | The PDF preview has no logo. The website, tax ID and "Bill to" are also missing: P3-04. |
+| L-06 | The nested `<button>` console error comes from the customer list rows (Customers tab and the New Invoice customer step). |
+| L-02 | Instagram "@handle" (the placeholder's own format) is refused with "Enter a valid Instagram URL." |
+| L-11 | The edit form merges the four address fields of the create form into one. |
+| L-15 | The "add from catalog" button on the invoice Items step is hidden. |
+| L-22 | The Plans screen shows "[Development] RevenueCat is not supported on platform "web"." to the user. |
+| R-02 | No "Free" filter chip on the Invoices list. |
+| R-04 | The "Next invoice" preview only updates after Save. |
+
+### Questions for the owner from Phase 3 (not counted as issues)
+
+- The starting invoice number can't be set; only the prefix can.
+- An empty invoice prefix is saved silently and falls back to "INV-".
+- Time items have no time-unit field, and Custom items have no unit field.
+- The pricing method is changed through a confirmation (which doesn't show on web, H-02) rather than being locked once lines exist.
+- An invoice keeps the currency it was made in after a currency switch. Confirm this is intended.
+- On web the PDF preview looks the same for Classic, Modern and Compact; only the "Active" badge changes.
+- Overpayment (P3-03) may be an intended rule; please decide. (The typed-total limit, P3-09, was decided on 2026-12-15: typed totals use the 99,999,999 limit. Fixed.)
+
+### Still needs a real device (Phase 3)
+
+Google sign-in; buying a plan and Restore Purchases; App Lock and biometric unlock; the real PDF file (templates, page breaks for 30+ lines, page sizes); the share sheet, WhatsApp and email; local backup export and import, and the full export → clear → import round trip; and every action behind a native confirmation dialog (cancel invoice, delete, change pricing method).
+
+---
+
 ## CRITICAL
 
 ### C-01 · CRITICAL · Customer, invoice-list and payment screens add different currencies together
@@ -244,6 +340,7 @@ Google Sign-In and account deletion; purchases (RevenueCat); Google Drive and lo
 ### H-02 · HIGH (web) · Every confirmation dialog is a dead button on web
 
 - **Status:** ❌ **OPEN** (not fixed).
+- **Seen again in Phase 3 (2026-12-14):** every confirmation still does nothing on web, so the delete, cancel, remove-line, delete-payment and change-method cases in areas B, C, D, E, F and H were BLOCKED (`e2e-detailed/reports/B-customer/REPORT.md`, DEF-B-02).
 
 - **What:** react-native-web's `Alert.alert` does nothing. Every action behind a confirmation does nothing on web, and shows no message.
 - **Dead actions:**
@@ -441,7 +538,17 @@ Google Sign-In and account deletion; purchases (RevenueCat); Google Drive and lo
 
 ### M-11 · MEDIUM · App Lock can be turned on without a test unlock, so a user can lock themselves out
 
-- **Status:** ❌ **OPEN** (not fixed).
+- **Status:** ✅ **FIXED** on 2026-12-18 (commit `54e785e` on `dev`, not pushed). Verified in unit tests and on web; not verified on a phone (H-04). Kept below for history.
+- **Fix made:**
+  - Turning App Lock on now asks how to unlock: **Metriqo PIN** or **Phone security** ([AppLockDialog.tsx](src/components/security/AppLockDialog.tsx)).
+  - **Metriqo PIN:** 4 digits, entered twice; App Lock turns on only when both match. Only a salted hash is stored, in the new `app_pin` table, which is never part of a backup.
+  - **Phone security:** saved only after one successful unlock with the phone. Greyed out ("this phone has no screen lock") on a phone with no PIN, pattern, password or biometrics.
+  - **Wrong PINs:** after 5 in a row the pad waits 30 s, then longer each time (at most 5 minutes). The wait survives a restart.
+  - **Forgot PIN?:** shown when the phone has a screen lock; a successful phone unlock lets the user choose a new PIN. Without a screen lock there is no reset, and the PIN setup screen says so.
+  - **Turning App Lock off** with a PIN asks for the PIN first.
+  - **Existing lock-outs:** if App Lock uses phone security and the phone has no screen lock any more (including the web, where there is none), the lock screen explains this, lets the owner in and turns App Lock off. No data is lost.
+- **Fix verified:** new unit tests (PIN on the real `app_pin` table, store, lock screen and Security screen), all pass. On web (phone 390 px): PIN setup, mismatch, lock after reload, wait after 5 wrong PINs (still there after a reload), unlock, turning off; Forgot PIN, phone security and the old lock-out case with a simulated phone screen lock.
+- **Seen again in Phase 3 (2026-12-15):** confirmed on web as a **total lock-out**. After a reload Unlock does nothing; only clearing site storage (and so all data) gets back in. Recommend **HIGH** for web (`e2e-detailed/reports/J-settings/REPORT.md`, TC-SET-014, DEF-J-01).
 
 - **What:** the toggle saves immediately ([SecurityScreen.tsx:107](src/screens/settings/SecurityScreen.tsx#L107)). Unlocking needs `authenticate()` to succeed ([appLockStore.ts:51-56](src/state/appLockStore.ts#L51-L56)), and there's no fallback.
 - **Fix:** require one successful authentication, and check that biometrics or a device passcode is enrolled, before saving "on". Not verified on a device (H-04).
@@ -518,6 +625,7 @@ Google Sign-In and account deletion; purchases (RevenueCat); Google Drive and lo
 ### M-19 · MEDIUM (web) · Local backup export fails on web
 
 - **Status:** ❌ **OPEN** (not fixed).
+- **Seen again in Phase 3 (2026-12-15):** same export message; Import Backup fails too, with a raw developer error (P3-05) (`e2e-detailed/reports/J-settings/REPORT.md`, TC-SET-007).
 
 - **Actual:** "Export failed — App storage is not available on this device." So web has no backup or restore through the UI. Restore was verified at repository level only.
 - **Code:** [ExpoLocalBackupFileStore.ts:16](src/data/backup/files/ExpoLocalBackupFileStore.ts#L16).
@@ -592,6 +700,7 @@ Unit price `1.12345` or weight `1.1234567` gives the correct field error ("at mo
 ### L-02 · LOW · The Instagram "Handle" field only accepts URLs, and stores handles as a bogus link
 
 - **Status:** ❌ **OPEN** (not fixed).
+- **Seen again in Phase 3 (2026-12-14):** "@handle" is refused with "Enter a valid Instagram URL." (TC-BUS-026).
 
 - The label says "Instagram Handle" and the placeholder `@username`, but `@qa_handle` is rejected with "Enter a valid Instagram URL."
 - `qa.handle` is stored as `https://qa.handle`, a dead link on the card.
@@ -609,6 +718,7 @@ Only capitalise words that are entirely lower-case. **Code:** [capitalizeWords.t
 ### L-04 · LOW (web) · Logo missing from the PDF and lost after a restart on web
 
 - **Status:** ❌ **OPEN** (not fixed).
+- **Seen again in Phase 3 (2026-12-14):** the PDF preview has no logo; the website, tax ID and "Bill to" are missing too (P3-04) (`e2e-detailed/reports/A-onboarding-business/REPORT.md`, TC-BUS-020).
 
 - [fileToDataUri.ts:30](src/lib/fileToDataUri.ts#L30) reads the logo with expo-file-system (not available on web) and silently returns null, so the PDF HTML has no `<img>`.
 - Web stores the logo as a temporary blob URI, so after a reload the tile is blank (`net::ERR_FILE_NOT_FOUND`) but "Remove logo" is still shown.
@@ -625,6 +735,7 @@ react-native-web 0.21 ignores `accessibilityState`, so 30 controls (bottom tabs,
 ### L-06 · LOW (web) · Nested `<button>` hydration error in invoice line rows
 
 - **Status:** ❌ **OPEN** (not fixed).
+- **Seen again in Phase 3 (2026-12-15):** the error comes from the customer list rows (Customers tab, New Invoice customer step) (`e2e-detailed/reports/K-ui/REPORT.md`, TC-UI-041).
 
 The edit and delete buttons sit inside a pressable row. It's the only real console error in the whole run (120 occurrences). **Code:** [InvoiceLineRow.tsx:79-126](src/components/invoice/InvoiceLineRow.tsx#L79-L126). **Fix:** make the row a non-button container, or move the actions outside the pressable. **Sources:** QA-11; BUG-12 (still open); F-08.
 
@@ -655,6 +766,7 @@ The USD view shows "$2,199.58 · 5 pending", but only 4 USD invoices are pending
 ### L-11 · LOW · The Edit Customer form doesn't match Create, and some fields are wrongly marked required
 
 - **Status:** ❌ **OPEN** (not fixed).
+- **Seen again in Phase 3 (2026-12-14):** the edit form merges the four address fields into one (TC-CUS-002).
 
 - "Billing Email Address *" is marked required on Edit ([EditCustomerScreen.tsx:304](src/screens/customer/EditCustomerScreen.tsx#L304)) but saves empty.
 - The Custom "Logistics & Dimensions" fields show `*` but aren't required ([InvoiceLineFormFields.tsx:272](src/components/invoice/InvoiceLineFormFields.tsx#L272)). Screen readers announce both as "required".
@@ -704,6 +816,7 @@ With Qty 2 × 60.00 and 20% tax, the total should be 144.00 (or the label should
 ### L-15 · LOW · The Items catalog is hidden and can't be used from invoices
 
 - **Status:** ❌ **OPEN** (not fixed).
+- **Seen again in Phase 3 (2026-12-14):** the catalog can't be used from an invoice (TC-ITM-033, BLOCKED).
 
 - Items is reachable only via Settings → Digital business card → Business → Items, and `SHOW_CATALOG_ADD_BUTTON = false` ([invoiceItemsVisibility.ts](src/screens/invoice/invoiceItemsVisibility.ts)), so the catalog isn't used by invoicing at all.
 - Catalog items also *require* weight/length/width/height ([item/validation.ts:86-106](src/domain/item/validation.ts#L86-L106)).
@@ -763,6 +876,7 @@ Selecting one shows a clear "fully paid" screen, but Back from there skips the p
 ### L-22 · LOW · The Plans screen says "Not verified" while online, and shows a raw developer line
 
 - **Status:** ❌ **OPEN** (not fixed).
+- **Seen again in Phase 3 (2026-12-15):** the "[Development] RevenueCat is not supported on platform "web"." line is still shown (TC-SET-011).
 
 - "Current plan: Not verified — Connect to the internet…" shows while online, next to "CURRENT PLAN" on the Free card.
 - A raw "[Development] RevenueCat is not supported on platform 'web'." line is visible.
@@ -896,14 +1010,18 @@ Found in the Phase 2 retest (2026-12-06). None was caused by the 26 fixes; each 
 
 | ID | Severity | Title | Status |
 |---|---|---|---|
-| R-01 | MEDIUM | Customers list shows stale balances ("$0.00 Settled") after new invoices | ❌ OPEN |
+| R-01 | MEDIUM | Customers list shows stale balances ("$0.00 Settled") after new invoices | ✅ FIXED (2026-12-18) |
 | R-02 | LOW | Invoices list has no "Free" filter chip | ❌ OPEN |
 | R-03 | LOW | Jest suite is red because of a date-dependent test | ❌ OPEN |
 | R-04 | LOW | "Next invoice" preview ignores the prefix being typed | ❌ OPEN |
 
 ### R-01 · MEDIUM · Customers list shows stale balances ("$0.00 Settled") after new invoices, until the page is reloaded
 
-- **Status:** ❌ **OPEN** (not fixed).
+- **Status:** ✅ **FIXED** on 2026-12-18 (commit `adb4867` on `dev`, not pushed). Verified in unit tests and on web; not verified on a phone (H-04). Kept below for history.
+- **Fix made:** no calculation or database schema change. The balances were always calculated correctly; the list was showing an old copy.
+  - The Customers list now reloads balances every time it comes back into view (the navigation `focus` event), the same way Dashboard and Customer Detail already do ([CustomerListScreen.tsx:94](src/screens/customer/CustomerListScreen.tsx#L94)).
+  - If two balance loads overlap, only the newest one is shown, so a slow older load can't bring back an old balance ([customerBalancesStore.ts:32](src/state/customerBalancesStore.ts#L32)).
+- **Fix verified:** two new unit tests, which fail without the fix and pass with it ([CustomerListScreen.refocus.test.tsx](src/screens/customer/__tests__/CustomerListScreen.refocus.test.tsx), with real tab and stack navigation; a store test for overlapping loads). On web (phone 390 px), the repro below without any reload: after the $100.00 invoice, Alpha Co **$100.00 Due**, total $100.00; after the $104.99 invoice, Beta Co **$104.99 Due**, total **$204.99**, settled ratio 0.0%; after Beta Co paid in full, Beta Co **$0.00 Settled**, total $100.00.
 - **Where:** Customers tab: each customer's balance, the Due/Settled badge, "Total outstanding", "Settled ratio" and the All/Due/Settled filter counts.
 - **Repro:**
   1. Fresh install. Create a business, then customers **Alpha Co** and **Beta Co**.
@@ -920,6 +1038,7 @@ Found in the Phase 2 retest (2026-12-06). None was caused by the 26 fixes; each 
 ### R-02 · LOW · Invoices list has no "Free" filter chip, so the status chips don't add up to "All"
 
 - **Status:** ❌ **OPEN** (not fixed).
+- **Seen again in Phase 3 (2026-12-14):** still no Free chip (TC-INV-037).
 - **Repro:** create one $100.00 unpaid invoice and one $0.00 (Free) invoice, then open the Invoices tab.
 - **Expected:** a "Free" chip, like the other statuses.
 - **Actual:** "All (2) · Unpaid (1) · Overdue (0) · Partial (0) · Paid (0) · Cancelled (0)". The Free invoice is in All, but no chip shows it.
@@ -938,12 +1057,112 @@ Found in the Phase 2 retest (2026-12-06). None was caused by the 26 fixes; each 
 ### R-04 · LOW · Invoice Settings "Next invoice" preview ignores the prefix being typed
 
 - **Status:** ❌ **OPEN** (not fixed).
+- **Seen again in Phase 3 (2026-12-14):** the preview updates only after Save (TC-BUS-019).
 - **Repro:** open Invoice numbering (saved prefix "INV-"), type "INV/" without saving. The preview still reads "INV-01". Save, reopen, type "ACME 2026": the preview reads "INV/01".
 - **Expected:** the preview follows the typed value.
 - **Actual:** the preview is always one save behind. After saving, it is correct.
 - **Cause:** [InvoiceSettingsScreen.tsx:149](src/screens/business/InvoiceSettingsScreen.tsx#L149) uses the **saved** `settings.invoicePrefix`, not the form value.
 - **Fix:** derive the preview from `useWatch({ name: 'invoicePrefix' })`.
 - **Evidence:** rows P3-CP3 and P3-CP3-LIVE in `QA_RETEST/results.json`; `QA_RETEST/screenshots/playwright/P3-CP3_previews_PASS.png`.
+
+---
+
+## New issues found in Phase 3
+
+Found in the Phase 3 detailed web E2E run (reports dated 2026-12-14 to 2026-12-15, `dev` @ `1bfc963`), on both viewports (phone 390 px and desktop 1280 px) unless stated otherwise. All are open except P3-09, which was fixed on 2026-12-15. The test was black-box, so a **Cause** is given only where the code was looked at. Evidence paths are relative to `e2e-detailed/`, which is local only.
+
+| ID | Severity | Title | Phase 3 report ID | Status |
+|---|---|---|---|---|
+| P3-01 | MEDIUM (web) | Browser Back button leaves the app | DEF-K-02 | ❌ OPEN |
+| P3-02 | MEDIUM | Area "Enter Total" pre-fills a rounded measurement (7.875 → 7.88) | DEF-D-01 | ❌ OPEN |
+| P3-03 | MEDIUM (decide) | Overpayment is refused; the test plan says it's allowed | DEF-E-01 | ❌ OPEN |
+| P3-04 | LOW (web) | PDF preview leaves out the website, tax ID and "Bill to" | DEF-A-01, DEF-I-01 | ❌ OPEN |
+| P3-05 | LOW (web) | Import Backup shows a raw developer error | DEF-J-02 | ❌ OPEN |
+| P3-06 | LOW | Invoice Type descriptions are cut off on a phone | DEF-K-01 | ❌ OPEN |
+| P3-07 | LOW | About 3 s of blank page with no loading indicator at start | DEF-K-03 | ❌ OPEN |
+| P3-08 | LOW | Customer history lists a later payment below its invoice | DEF-B-01 | ❌ OPEN |
+| P3-09 | LOW | Area "Enter Total" accepts more than 99,999,999 | DEF-G-01 | ✅ FIXED |
+
+### P3-01 · MEDIUM (web) · Browser Back button leaves the app instead of going back one screen
+
+- **Status:** ❌ **OPEN** (not fixed).
+- **Repro:** open http://localhost:8083/ → Invoices → open an invoice → press the browser's Back button.
+- **Expected:** the browser returns to the invoice list.
+- **Actual:** the URL stays `/` on every screen, so the browser has no history of the screens. Back leaves the app (to `about:blank` in the test; normally to the previous site). The data is kept, but the user lands on the start screen. The app's own ← buttons all work (checked on 19 screens).
+- **Fix:** enable React Navigation linking for web (a URL per screen), or keep the browser history in step with the navigation stack.
+- **Evidence:** `screenshots/UI/TC-UI-040_01_after-browser-back_phone-390_FAIL.png`; `reports/K-ui/REPORT.md` (TC-UI-040).
+
+### P3-02 · MEDIUM · Switching an Area line to "Enter Total" pre-fills a rounded measurement and changes the price
+
+- **Status:** ❌ **OPEN** (not fixed).
+- **Repro:** New Invoice → Area → Add Line Item → length 3.5, width 2.25, unit price 10. The preview shows 7.875 m², $78.75. Tap **Enter Total** and type nothing.
+- **Expected:** the measurement is never rounded (the 7.875 rule); the total stays 7.875 m² and $78.75.
+- **Actual:** the Total field is pre-filled with **7.88** and the preview changes to "7.88 m² × $10.00 = $78.80". Saving bills 0.05 more than was measured.
+- **Fix:** pre-fill the exact calculated value (up to the measure display precision), or leave the field empty.
+- **Evidence:** `screenshots/INV/TC-INV-024_02_enter-total-prefill-closeup_phone-390_FAIL.png`, `TC-INV-024_04_preview-closeup_phone-390_FAIL.png`; `reports/D-invoice/REPORT.md` (TC-INV-024).
+
+### P3-03 · MEDIUM (decide) · Overpayment is refused; the test plan's rule says it is allowed
+
+- **Status:** ❌ **OPEN** (needs an owner decision).
+- **Repro:** INV-MIX (581.07) with a 200.00 payment (remaining 381.07) → Record Payment 400.00 → Save.
+- **Expected (test plan, section 4.2):** allowed; paid 600.00, remaining 0.00, overpaid 18.93, status Paid.
+- **Actual:** refused with "Amount can't exceed the remaining balance (381.07)." Overpaid can never be shown.
+- **Fix:** either allow overpayment and show it, or confirm the cap as the product rule and update the test plan.
+- **Evidence:** `screenshots/PAY/TC-PAY-005_02_refused-closeup_phone-390_FAIL.png`; `reports/E-payments/REPORT.md` (TC-PAY-005).
+
+### P3-04 · LOW (web) · PDF preview leaves out the business website, tax ID and the customer ("Bill to") block
+
+- **Status:** ❌ **OPEN** (not fixed). The missing logo is L-04.
+- **Repro:** set a website (www.acmeweb-example.com) and a Tax/VAT number (VAT-998877) on the business profile; make an invoice; tap Share to open the PDF preview.
+- **Expected:** the preview shows what the PDF prints. The PDF template (`renderInvoiceHtml.ts`) has the website, "Tax ID" and a "Bill to" block.
+- **Actual:** the preview paper shows the business name, address, phone and email, but no website, no tax ID and no customer. The customer's name and email appear only in the strip above the paper.
+- **Cause:** the on-screen paper in `InvoicePdfPreviewScreen.tsx` renders its own subset of fields instead of the template's.
+- **Evidence:** `screenshots/BUS/TC-BUS-020_02_pdf-top-closeup_phone-390_FAIL.png`, `screenshots/PDF/TC-PDF-001_04_paper-closeup_phone-390_PASS.png`; `reports/A-onboarding-business/REPORT.md`, `reports/I-pdf/REPORT.md`.
+
+### P3-05 · LOW (web) · Import Backup on web shows a raw developer error and can't read any file
+
+- **Status:** ❌ **OPEN** (not fixed). Related to M-19 (export).
+- **Repro:** Settings → Backup & restore → Import Backup → choose any file.
+- **Expected:** a clear message, e.g. "Import is only available in the mobile app". Data unchanged.
+- **Actual:** the toast reads "Can't restore this backup. The method or property expo-file-system.readAsStringAsync is not available on web, are you sure you've linked all the native dependencies properly?" Data is unchanged, but no file, not even a real backup, can be read on web.
+- **Fix:** part of the M-19 fix (a web file store), or hide Import on web with a plain message.
+- **Evidence:** `screenshots/SET/TC-SET-008_02_toast-closeup_phone-390_FAIL.png`; `reports/J-settings/REPORT.md` (TC-SET-008).
+
+### P3-06 · LOW · Invoice Type screen: descriptions run past the card edge and are cut off on a phone
+
+- **Status:** ❌ **OPEN** (not fixed).
+- **Repro:** at 390 px wide, open Settings → Invoice type.
+- **Expected:** long text wraps inside the card.
+- **Actual:** the first description line of several cards runs to x = 396–477 px on a 390 px screen, e.g. "A general-purpose product billed by quantity and unit pric…" (General), Area and Volume. It runs past the card edge, under the radio button, and is cut off by the screen. Fine at 1280 px.
+- **Evidence:** `screenshots/UI/TC-UI-010_01_invoice-type-selection-screen_phone-390_FAIL.png`; `reports/K-ui/REPORT.md` (TC-UI-010).
+
+### P3-07 · LOW · About 3 s of blank page with no loading indicator when the app starts
+
+- **Status:** ❌ **OPEN** (not fixed).
+- **Repro:** open the app in a new tab and watch the page after the code has loaded.
+- **Expected:** a loading indicator or splash until the first screen is ready.
+- **Actual:** the app draws its root about 2 s after opening (the dev bundle download, dev only). It then shows a plain grey page for **2.8–3.5 s** with no spinner, logo or text before the onboarding tour appears.
+- **Evidence:** `screenshots/UI/TC-UI-001_01_while-loading_phone-390_FAIL.png`; `reports/K-ui/REPORT.md` (TC-UI-001).
+
+### P3-08 · LOW · Customer history is newest-first, but a later payment is listed below its invoice
+
+- **Status:** ❌ **OPEN** (not fixed).
+- **Repro:** customer "Timeline Co" → create an invoice (2 × 150.00) → a few seconds later record a 100.00 payment → View full history.
+- **Expected:** newest first, so the payment is above the invoice.
+- **Actual:** "Invoice INV-01" is listed first and the later payment second. Both have the same date, so the same-day order doesn't seem to use the time.
+- **Evidence:** `screenshots/CUS/TC-CUS-027_02_timeline-closeup_phone-390_FAIL.png`; `reports/B-customer/REPORT.md` (TC-CUS-027).
+
+### P3-09 · LOW · Area "Enter Total" measurement accepts values above 99,999,999
+
+- **Status:** ✅ **FIXED** on 2026-12-15, after Phase 3 (not committed yet). The owner decided that a typed total uses the same 99,999,999 limit as every other measurement. Kept below for history.
+- **Repro:** Area line → Enter Total → total 100000000, unit price 1 → Save Line Item.
+- **Expected (test plan, section 3.G):** every measurement above 99,999,999 is refused with a message.
+- **Actual:** saved with no message ("100,000,000 m² × $1.00 = $100,000,000.00"). Every other measurement field refuses 100,000,000.
+- **Cause:** `TOTAL_MEASURE_LIMIT` in `numericLimits.ts` deliberately allowed up to 999,999,999,999 (the calculated-area ceiling).
+- **Fix made:** `TOTAL_MEASURE_LIMIT` was removed; typed area and volume totals now use `MEASURE_LIMIT` ([numericLimits.ts:43](src/domain/shared/numericLimits.ts#L43)). Above the limit, Save Line Item is refused with "Total area can't be more than 99,999,999." (or "Total volume …"). Calculate mode can still reach more than 99,999,999; switching to Enter Total then starts with an empty field.
+- **Fix verified (web, phone and desktop):** TC-NUM-007 re-run, all 9 inputs PASS. For both area and volume, 100,000,000 is refused and 99,999,999 is accepted. New unit tests added; all 662 invoice and shared-rule tests pass. Not checked on a device.
+- **Fix evidence:** `evidence/P3-09-fixed/` (8 screenshots).
+- **Evidence (before the fix):** `screenshots/NUM/TC-NUM-007_13_totalMeasurement-100000000_phone-390_FAIL.png`; `reports/G-number-input/REPORT.md` (TC-NUM-007).
 
 ---
 
@@ -1010,3 +1229,8 @@ Found in the Phase 2 retest (2026-12-06). None was caused by the 26 fixes; each 
 6. **H-04:** device run of the release test flow (and M-21 / M-11 observation).
 7. If web ships: **H-02, H-03, M-18, M-19, L-04, L-05, L-06**.
 8. The remaining MEDIUM items, then the LOW items by area (customers, items, settings, wording).
+9. **Phase 3 (added 2026-12-15):**
+   - **P3-02** first (it changes money).
+   - If web ships: **P3-01**, **P3-04** and **P3-05**. (**M-11** is fixed.)
+   - Get an owner decision on **P3-03**. (**P3-09** is decided and fixed.)
+   - Then **P3-06**, **P3-07** and **P3-08**.
