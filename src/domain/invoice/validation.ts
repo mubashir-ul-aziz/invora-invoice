@@ -15,7 +15,6 @@ import {
   normalizeDecimalText,
   percentTextMessage,
   PRICE_LIMIT,
-  TOTAL_MEASURE_LIMIT,
   type DecimalLimit,
 } from '@/domain/shared/numericLimits';
 
@@ -132,7 +131,7 @@ const buildBaseInvoiceLineFormSchema = (quantityLabel: string, totalMeasurementL
       .optional()
       .transform((value) => value ?? 'calculate'),
     /** The AREA/VOLUME "Enter Total" value — only required (and only priced) in that mode. */
-    totalMeasurement: optionalDecimalField(totalMeasurementLabel, TOTAL_MEASURE_LIMIT),
+    totalMeasurement: optionalDecimalField(totalMeasurementLabel, MEASURE_LIMIT),
     /** Absent/blank reads as `'unit'`, so every form/test that predates the Total Item Price toggle validates as before. */
     priceMode: z
       .enum(['unit', 'total'])
@@ -341,10 +340,9 @@ function dropInactiveMeasurementInputs(pricingMethodId: InvoiceTypeId) {
     }
     const totalMode = values.measurementMode === 'total';
     const inactive = totalMode ? ['length', 'width', 'height'] : ['totalMeasurement'];
-    const limit = totalMode ? MEASURE_LIMIT : TOTAL_MEASURE_LIMIT;
     for (const key of inactive) {
       const value = values[key];
-      if (typeof value === 'string' && value.trim() !== '' && !isValidDecimalText(value, limit)) {
+      if (typeof value === 'string' && value.trim() !== '' && !isValidDecimalText(value, MEASURE_LIMIT)) {
         values[key] = '';
       }
     }

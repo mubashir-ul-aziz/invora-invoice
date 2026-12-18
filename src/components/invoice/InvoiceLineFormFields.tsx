@@ -19,7 +19,6 @@ import {
   MEASURE_LIMIT,
   PRICE_LIMIT,
   roundMeasure,
-  TOTAL_MEASURE_LIMIT,
 } from '@/domain/shared/numericLimits';
 import type { InvoiceLineFormOutput, InvoiceLineFormValues } from '@/domain/invoice/validation';
 import {
@@ -349,7 +348,7 @@ function LineTotalPreview({ control, fieldConfig }: { control: InvoiceLineFormCo
       : [values.quantity, values.weight, values.length, values.width, values.height];
   const outOfRange =
     activeMeasureTexts.some((v) => textOverLimit(v, MEASURE_LIMIT)) ||
-    (measurementMode === 'total' && textOverLimit(values.totalMeasurement, TOTAL_MEASURE_LIMIT)) ||
+    (measurementMode === 'total' && textOverLimit(values.totalMeasurement, MEASURE_LIMIT)) ||
     [values.unitPrice, values.totalPrice].some((v) => textOverLimit(v, PRICE_LIMIT)) ||
     !(calc.calculatedQuantity <= MAX_CALCULATED_QUANTITY) ||
     !isMoneyWithinLimit(calc.subtotal) ||
@@ -444,9 +443,10 @@ function MeasurementModeField({ control, fieldConfig }: { control: InvoiceLineFo
 
   const handleChange = (next: 'calculate' | 'total') => {
     if (next === 'total' && value !== 'total') {
-      const prefill = calculatedTotalForPrefill(fieldConfig.invoiceTypeId, { length, width, height });
-      if (prefill != null) {
-        totalField.onChange(String(prefill));
+      const calculated = calculatedMeasurementTotal(fieldConfig.invoiceTypeId, { length, width, height });
+      if (calculated != null) {
+        // A calculated area/volume may exceed what a total can be typed as; start empty then, never on an older total.
+        totalField.onChange(calculated <= MEASURE_LIMIT.max ? String(calculated) : '');
       }
     }
     field.onChange(next);
@@ -459,7 +459,7 @@ function MeasurementModeField({ control, fieldConfig }: { control: InvoiceLineFo
 function CalculatedMeasurement({ control, fieldConfig }: { control: InvoiceLineFormControl; fieldConfig: InvoiceFieldConfig }) {
   const styles = useStyles();
   const [length, width, height, lengthUnit] = useWatch({ control, name: ['length', 'width', 'height', 'lengthUnit'] });
-  const total = calculatedTotalForPrefill(fieldConfig.invoiceTypeId, { length, width, height });
+  const total = calculatedMeasurementTotal(fieldConfig.invoiceTypeId, { length, width, height });
   if (total == null) {
     return null;
   }
@@ -482,10 +482,10 @@ function CalculatedMeasurement({ control, fieldConfig }: { control: InvoiceLineF
 /**
  * The calculated AREA/VOLUME measurement from the current dimension text, or
  * `null` when it isn't usable yet (a dimension missing, malformed, ≤ 0 or out
- * of range) — rounded to the precision a total may be entered with, so a
- * prefilled Enter Total value always passes that field's own validation.
+ * of range) — rounded to the precision a total may be entered with. It can be
+ * above `MEASURE_LIMIT.max`, so check that before prefilling Enter Total.
  */
-function calculatedTotalForPrefill(
+function calculatedMeasurementTotal(
   pricingMethodId: InvoiceFieldConfig['invoiceTypeId'],
   text: { length?: string | null; width?: string | null; height?: string | null },
 ): number | null {
@@ -505,7 +505,7 @@ function calculatedTotalForPrefill(
     height: parseDecimalText(text.height),
   });
   const rounded = roundMeasure(total);
-  return rounded > 0 && rounded <= TOTAL_MEASURE_LIMIT.max ? rounded : null;
+  return rounded > 0 && rounded <= MAX_CALCULATED_QUANTITY ? rounded : null;
 }
 
 /** Per-line Unit Price / Total Item Price switch — writes the real `priceMode` form field. Both prices stay in form state, so toggling never loses what was typed. */

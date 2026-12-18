@@ -220,6 +220,23 @@ describe('validation', () => {
     );
   });
 
+  it.each(['area', 'volume'] as const)('a typed total %s has the same 99,999,999 maximum as every other measurement (P3-09)', (method) => {
+    const methodSchema = invoiceLineFormSchemaForPricingMethod(method);
+    const parse = (totalMeasurement: string) =>
+      methodSchema.safeParse(form({ measurementMode: 'total', totalMeasurement, unitPrice: '1' }));
+    expect(parse('99999999').success).toBe(true);
+    for (const over of ['99999999.01', '100000000']) {
+      const result = parse(over);
+      expect(result.success ? [] : result.error.issues.map((issue) => issue.message)).toEqual([
+        `Total ${method} can't be more than 99,999,999.`,
+      ]);
+    }
+  });
+
+  it('Calculate mode may still multiply to more than 99,999,999 (P3-09)', () => {
+    expect(schema.safeParse(form({ length: '20000', width: '10000', unitPrice: '1' })).success).toBe(true);
+  });
+
   it('stale, invalid Calculate inputs never block an Enter Total save', () => {
     const result = schema.safeParse(form({ measurementMode: 'total', totalMeasurement: '144', length: 'abc', width: '-' }));
     expect(result.success).toBe(true);

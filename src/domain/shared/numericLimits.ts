@@ -39,6 +39,7 @@ export const DECIMAL_PLACES_MESSAGE = 'Use at most 2 decimal places';
 export const THOUSANDS_SEPARATOR_MESSAGE = "Don't use thousands separators — enter 1000, not 1,000.";
 
 export const PRICE_LIMIT: DecimalLimit = { max: 9_999_999_999.99, decimals: INPUT_DECIMALS };
+/** Every typed measurement, including an AREA/VOLUME total typed in "Enter Total" mode. */
 export const MEASURE_LIMIT: DecimalLimit = { max: 99_999_999, decimals: INPUT_DECIMALS };
 /** A percentage (tax rate, discount): 0–100, 2 decimal places. */
 export const PERCENT_LIMIT: DecimalLimit = { max: 100, decimals: INPUT_DECIMALS };
@@ -46,14 +47,8 @@ export const PERCENT_LIMIT: DecimalLimit = { max: 100, decimals: INPUT_DECIMALS 
 export const PRICE_DISPLAY_DECIMALS = 4;
 /** Display only — measurements saved before M-09 may have up to 6 decimal places and must still show in full. */
 export const MEASURE_DISPLAY_DECIMALS = 6;
+/** The most a calculated area/volume (length × width × height) may reach. A typed total uses `MEASURE_LIMIT`. */
 export const MAX_CALCULATED_QUANTITY = 999_999_999_999;
-/**
- * A directly-entered AREA/VOLUME total ("Enter Total" measurement mode): the
- * same ceiling a calculated area/volume may reach (`MAX_CALCULATED_QUANTITY`)
- * — so any value Calculate mode can produce can also be entered — with the
- * measure precision every other measurement uses.
- */
-export const TOTAL_MEASURE_LIMIT: DecimalLimit = { max: MAX_CALCULATED_QUANTITY, decimals: MEASURE_LIMIT.decimals };
 
 const DECIMAL_PATTERN = /^\d+(\.\d+)?$/;
 const THOUSANDS_PATTERN = /^-?\d{1,3}(,\d{3})+(\.\d*)?$/;

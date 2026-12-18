@@ -101,6 +101,21 @@ describe('EditInvoiceLineScreen measurement tabs', () => {
     expect(view.getByTestId('field-totalMeasurement').props.accessibilityLabel).toBe('Total Volume, required');
   });
 
+  it('a calculated area above the typed maximum is shown, but starts Enter Total empty instead of on an older total (P3-09)', async () => {
+    const view = await renderLine('area');
+    await fireEvent.press(view.getByTestId('field-measurementMode-total'));
+    await waitFor(() => expect(view.getByTestId('field-totalMeasurement')).toBeTruthy());
+    await fireEvent.changeText(view.getByTestId('field-totalMeasurement'), '5');
+    await fireEvent.press(view.getByTestId('field-measurementMode-calculate'));
+    await waitFor(() => expect(view.getByTestId('field-length')).toBeTruthy());
+    await fireEvent.changeText(view.getByTestId('field-length'), '20000');
+    await fireEvent.changeText(view.getByTestId('field-width'), '10000');
+    await waitFor(() => expect(view.getByTestId('measurement-calculated')).toHaveTextContent('Calculated area: 200,000,000 m²'));
+
+    await fireEvent.press(view.getByTestId('field-measurementMode-total'));
+    await waitFor(() => expect(view.getByTestId('field-totalMeasurement').props.value).toBe(''));
+  });
+
   it.each([
     ['weight', 'field-weight', 'Total Weight, required'],
     ['length', 'field-length', 'Total Length, required'],
