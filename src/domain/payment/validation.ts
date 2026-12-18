@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { todayLocalIso } from '@/domain/shared/localDate';
+import { truncateToFixed } from '@/domain/shared/numberDisplay';
 
 import {
   decimalLimitMessage,
@@ -70,7 +71,7 @@ export type PaymentFormOutput = z.output<typeof paymentFormSchema>;
 
 /** The one wording for "too much" — used by the schema below and by the amount field's live check, so both say the same thing. */
 export function amountExceedsBalanceMessage(maxAmount: number): string {
-  return `Amount can't exceed the remaining balance (${maxAmount.toFixed(2)}).`;
+  return `Amount can't exceed the remaining balance (${truncateToFixed(maxAmount)}).`;
 }
 
 /**

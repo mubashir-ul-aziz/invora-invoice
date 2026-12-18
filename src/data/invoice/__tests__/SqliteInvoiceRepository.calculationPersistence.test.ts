@@ -93,6 +93,18 @@ describe('saved invoice calculations persist exactly (real SQLite)', () => {
     expect(sumInvoiceTotals(reopened!.items).grandTotal).toBe(9_999_001_050.01);
   });
 
+  it('an area carried over to Enter Total is stored exactly, not as the 7.87 shown on screen (TC-INV-024)', async () => {
+    const created = await new SqliteInvoiceRepository().create(
+      'QA-3',
+      invoiceInput('area', [
+        item('area', { length: 3.5, width: 2.25, lengthUnit: 'm', measurementMode: 'total', totalMeasurement: 7.875, unitPrice: 10 }),
+      ]),
+    );
+    const reopened = await new SqliteInvoiceRepository().getById(created.id);
+    expect(reopened!.items[0].totalMeasurement).toBe(7.875);
+    expect(reopened!.items[0].lineTotal).toBe(78.75);
+  });
+
   it('editing a line recalculates it and keeps the invoice number (QA INV-16: $5 → $6 gives $993.60)', async () => {
     const repo = new SqliteInvoiceRepository();
     const created = await repo.create('QA-7', invoiceInput('volume', VOLUME_LINES));

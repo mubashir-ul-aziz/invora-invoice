@@ -1,10 +1,11 @@
 import type { MeasurementMode } from '@/domain/invoice/types';
+import { decimalFromNumber, decimalToText, multiplyDecimals } from '@/domain/shared/exactDecimal';
 import { formatMeasure } from '@/domain/shared/numberDisplay';
 
 import type { FieldKey } from './fieldCatalog';
 import { getInvoiceTypeDefinition, type InvoiceTypeId } from './invoiceTypeRegistry';
 
-/** Full-precision display of a measurement (QA BUG-03): "86.625", never a 2-decimal "86.63" — see `formatMeasure`. */
+/** A measurement for display: at most 2 decimals, truncated ("86.625" → "86.62"); pricing keeps the full value. See `formatMeasure`. */
 function fmt(value: number | null): string {
   if (value == null) return '0';
   return formatMeasure(value);
@@ -201,6 +202,33 @@ export function derivePricingQuantity(
 ): number {
   // Left to right from 1, so the double is identical to multiplying the inputs directly (l × w × h).
   return pricingQuantityFactors(pricingMethodId, measurements).reduce((product, factor) => product * factor, 1);
+}
+
+/**
+ * The exact AREA/VOLUME calculated from a line's dimensions, as decimal text ("3.5 × 2.25" → "7.875"), or null when
+ * the method has no separate total or a dimension is missing or ≤ 0. Switching a line to Enter Total carries this
+ * exact value over, so the switch never changes the price (TC-INV-024); the line schema uses it to recognise such a
+ * carried-over total, the only one that may have more than 2 decimals.
+ */
+export function calculatedMeasurementText(
+  pricingMethodId: InvoiceTypeId,
+  dimensions: Pick<PricingMeasurements, 'length' | 'width' | 'height'>,
+): string | null {
+  if (!usesSeparateTotalMeasurement(pricingMethodId)) {
+    return null;
+  }
+  const factors = pricingQuantityFactors(pricingMethodId, {
+    quantity: null,
+    weight: null,
+    length: dimensions.length,
+    width: dimensions.width,
+    height: dimensions.height,
+    measurementMode: 'calculate',
+  });
+  if (!factors.every((factor) => Number.isFinite(factor) && factor > 0)) {
+    return null;
+  }
+  return decimalToText(multiplyDecimals(factors.map(decimalFromNumber)));
 }
 
 /**

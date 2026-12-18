@@ -1,40 +1,39 @@
-import { MEASURE_DISPLAY_DECIMALS } from './numericLimits';
+import { decimalFromNumber, decimalToText } from './exactDecimal';
 
 /**
- * Display-only formatting for invoice quantities and measurements (QA BUG-03).
- *
- * Lines are priced from the full-precision value, so the number printed beside
- * the price must carry that same precision. Rounding it to 2 decimals made a
- * correct invoice look wrong: "10.5 ft × 8.25 ft = 86.63 ft² × $3.99 = $345.63",
- * when 86.63 × 3.99 = $345.65 (the priced 86.625 ft² gives $345.63).
- *
- * Shows up to `MEASURE_DISPLAY_DECIMALS` (6) places, the most any saved measurement
- * can have, without trailing zeros ("2.5", not "2.50"), and with
- * thousands separators like money ("60,000"). It never changes a stored or
- * priced value. A calculated area/volume can have more than 6 decimals; it is
- * shown rounded to 6, which can only matter for unit prices above
- * ~10,000 per unit.
+ * The app's one display rule for numbers (TC-INV-024): at most 2 decimal places, and any further digits are cut
+ * off, never rounded (7.875 → "7.87", 10.999 → "10.99"). Display only: lines are still priced, and values still
+ * stored, at full precision.
  */
+export const DISPLAY_DECIMALS = 2;
+
+/** A quantity, measurement or percentage for display: "7.87", "2.5" (no trailing zeros), "60,000". */
 export function formatMeasure(value: number): string {
-  if (!Number.isFinite(value)) {
-    return String(value);
-  }
-  return formatTrimmed(value, MEASURE_DISPLAY_DECIMALS, 0);
+  return Number.isFinite(value) ? formatTruncated(value, 0) : String(value);
 }
 
 /**
- * `amount` with at least `minDecimals` and at most `maxDecimals` places (extra trailing zeros
- * trimmed) and thousands separators; negatives get a leading "-". Shared by
- * `formatMeasure` and the unit-price formatter in `domain/business/currency.ts`.
+ * `value` cut to `DISPLAY_DECIMALS` places, with at least `minDecimals` of them shown and thousands separators.
+ * Negatives get a leading "-", except when nothing is left to show (-0.001 → "0.00", never "-0.00").
  */
-export function formatTrimmed(amount: number, maxDecimals: number, minDecimals: number): string {
-  const fixed = Math.abs(amount).toFixed(maxDecimals);
-  const [whole, fraction = ''] = fixed.split('.');
-  let digits = fraction.replace(/0+$/, '');
-  if (digits.length < minDecimals) {
-    digits = digits.padEnd(minDecimals, '0');
-  }
+export function formatTruncated(value: number, minDecimals: number): string {
+  const [whole, fraction] = truncateToFixed(value, minDecimals).split('.');
   const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  const isZero = /^0*$/.test(whole) && /^0*$/.test(fraction);
-  return `${amount < 0 && !isZero ? '-' : ''}${grouped}${digits ? `.${digits}` : ''}`;
+  return fraction ? `${grouped}.${fraction}` : grouped;
+}
+
+/**
+ * Like `toFixed(2)` but truncating, with no thousands separators: 7.899 → "7.89". Works on the number's decimal
+ * text, because `Math.trunc(x * 100) / 100` would turn 1.15 into 1.14 (1.15 × 100 is 114.99999999999999).
+ */
+export function truncateToFixed(value: number, minDecimals: number = DISPLAY_DECIMALS): string {
+  if (!Number.isFinite(value)) {
+    return String(value);
+  }
+  // 15 significant digits is what a double reliably holds. Dropping the rest removes binary noise first, so
+  // 4.35 × 100 = 434.99999999999994 shows as 435 rather than 434.99.
+  const clean = Number(value.toPrecision(15));
+  const [whole, fraction = ''] = decimalToText(decimalFromNumber(clean), DISPLAY_DECIMALS).split('.');
+  const digits = fraction.padEnd(minDecimals, '0');
+  return digits ? `${whole}.${digits}` : whole;
 }

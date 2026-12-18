@@ -18,11 +18,10 @@ import {
   MAX_CALCULATED_QUANTITY,
   MEASURE_LIMIT,
   PRICE_LIMIT,
-  roundMeasure,
 } from '@/domain/shared/numericLimits';
 import type { InvoiceLineFormOutput, InvoiceLineFormValues } from '@/domain/invoice/validation';
 import {
-  derivePricingQuantity,
+  calculatedMeasurementText,
   describeCalculatedQuantity,
   describeLineMeasurement,
   getMeasurementFieldKeys,
@@ -33,7 +32,7 @@ import { getFieldDefinition, type FieldKey } from '@/domain/invoiceType/fieldCat
 import { PRICING_METHOD_OPTIONS, getInvoiceTypeDefinition, type InvoiceTypeId } from '@/domain/invoiceType/invoiceTypeRegistry';
 import { getFieldLabel, type InvoiceFieldConfig } from '@/domain/invoiceType/types';
 import { formatUnitPrice } from '@/domain/business/currency';
-import { formatMeasure } from '@/domain/shared/numberDisplay';
+import { DISPLAY_DECIMALS, formatMeasure, truncateToFixed } from '@/domain/shared/numberDisplay';
 import { useCurrencyCode, useCurrencySymbol, useFormatMoney } from '@/state/currencyContext';
 import { CurrencyIcon } from '@/components/shared/CurrencyIcon';
 import { DictationButton } from '@/components/shared/dictation/DictationButton';
@@ -188,13 +187,7 @@ export function InvoiceLineFormFields({
           <MeasurementModeField control={control} fieldConfig={fieldConfig} />
           {measurementMode === 'total' && separateTotal ? (
             <>
-              <Field
-                name="totalMeasurement"
-                label={`${totalLabel} *`}
-                control={control}
-                errors={errors}
-                keyboardType="decimal-pad"
-              />
+              <TotalMeasurementField label={`${totalLabel} *`} control={control} errors={errors} fieldConfig={fieldConfig} />
               {measurementUnitKey && (
                 <SelectField name={measurementUnitKey} fieldKey={measurementUnitKey} control={control} labelSuffix={unitSuffix} errors={errors} />
               )}
@@ -346,9 +339,14 @@ function LineTotalPreview({ control, fieldConfig }: { control: InvoiceLineFormCo
     measurementMode === 'total' && usesSeparateTotalMeasurement(fieldConfig.invoiceTypeId)
       ? [values.quantity, values.weight]
       : [values.quantity, values.weight, values.length, values.width, values.height];
+  // A total carried over from the dimensions keeps its exact decimals (7.875), so only its size is checked.
+  const totalLimit =
+    values.totalMeasurement && values.totalMeasurement === calculatedMeasurementTotal(fieldConfig.invoiceTypeId, values)
+      ? { ...MEASURE_LIMIT, decimals: Infinity }
+      : MEASURE_LIMIT;
   const outOfRange =
     activeMeasureTexts.some((v) => textOverLimit(v, MEASURE_LIMIT)) ||
-    (measurementMode === 'total' && textOverLimit(values.totalMeasurement, MEASURE_LIMIT)) ||
+    (measurementMode === 'total' && textOverLimit(values.totalMeasurement, totalLimit)) ||
     [values.unitPrice, values.totalPrice].some((v) => textOverLimit(v, PRICE_LIMIT)) ||
     !(calc.calculatedQuantity <= MAX_CALCULATED_QUANTITY) ||
     !isMoneyWithinLimit(calc.subtotal) ||
@@ -429,7 +427,7 @@ function LineTotalPreview({ control, fieldConfig }: { control: InvoiceLineFormCo
 
 /**
  * Per-line Calculate / Enter Total switch — writes the real `measurementMode`
- * form field. Switching to Enter Total prefills the total from the current
+ * form field. Switching to Enter Total prefills the total with the exact
  * calculated measurement when it's valid (AREA/VOLUME — the other methods
  * reuse their single input, which already holds the total). Switching back
  * never derives dimensions from a total: the earlier inputs are simply still
@@ -446,13 +444,51 @@ function MeasurementModeField({ control, fieldConfig }: { control: InvoiceLineFo
       const calculated = calculatedMeasurementTotal(fieldConfig.invoiceTypeId, { length, width, height });
       if (calculated != null) {
         // A calculated area/volume may exceed what a total can be typed as; start empty then, never on an older total.
-        totalField.onChange(calculated <= MEASURE_LIMIT.max ? String(calculated) : '');
+        totalField.onChange(Number(calculated) <= MEASURE_LIMIT.max ? calculated : '');
       }
     }
     field.onChange(next);
   };
 
   return <MeasurementModeToggle value={value} onChange={handleChange} testID="field-measurementMode" />;
+}
+
+/**
+ * The Enter Total input. A total carried over from the dimensions is *shown* with 2 decimals (7.875 → "7.87") like
+ * every other number, while the form keeps the exact value, so switching modes never changes the price
+ * (TC-INV-024). Once the user edits the field, what they typed is the total.
+ */
+function TotalMeasurementField({
+  label,
+  control,
+  errors,
+  fieldConfig,
+}: {
+  label: string;
+  control: InvoiceLineFormControl;
+  errors: Record<string, { message?: string } | undefined>;
+  fieldConfig: InvoiceFieldConfig;
+}) {
+  const { field } = useController({ control, name: 'totalMeasurement' });
+  const [length, width, height] = useWatch({ control, name: ['length', 'width', 'height'] });
+  const exact = field.value ?? '';
+  const carriedOver = exact !== '' && exact === calculatedMeasurementTotal(fieldConfig.invoiceTypeId, { length, width, height });
+  const shown = carriedOver ? truncateToFixed(Number(exact), 0) : exact;
+  return (
+    <FormField
+      label={label}
+      placeholder="0"
+      keyboardType="decimal-pad"
+      value={shown}
+      // An ignored keystroke (a third decimal) comes back as the shown text: not an edit, so the exact value stays.
+      onChangeText={(next) => {
+        if (next !== shown) field.onChange(next);
+      }}
+      onBlur={field.onBlur}
+      error={errors.totalMeasurement?.message}
+      testID="field-totalMeasurement"
+    />
+  );
 }
 
 /** "Calculated area: 144 m²" under the Calculate-mode dimensions — shown once every dimension is a valid number. */
@@ -482,13 +518,14 @@ function CalculatedMeasurement({ control, fieldConfig }: { control: InvoiceLineF
 /**
  * The calculated AREA/VOLUME measurement from the current dimension text, or
  * `null` when it isn't usable yet (a dimension missing, malformed, ≤ 0 or out
- * of range) — rounded to the precision a total may be entered with. It can be
- * above `MEASURE_LIMIT.max`, so check that before prefilling Enter Total.
+ * of range, or a result below 0.01, which would show as 0) — as exact decimal
+ * text, never rounded. It can be above `MEASURE_LIMIT.max`, so check that
+ * before prefilling Enter Total.
  */
 function calculatedMeasurementTotal(
   pricingMethodId: InvoiceFieldConfig['invoiceTypeId'],
   text: { length?: string | null; width?: string | null; height?: string | null },
-): number | null {
+): string | null {
   if (!usesSeparateTotalMeasurement(pricingMethodId)) {
     return null;
   }
@@ -497,15 +534,12 @@ function calculatedMeasurementTotal(
   if (!required.every((value) => isValidDecimalText(value, MEASURE_LIMIT) && (parseDecimalText(value) ?? 0) > 0)) {
     return null;
   }
-  const total = derivePricingQuantity(pricingMethodId, {
-    quantity: null,
-    weight: null,
-    length: parseDecimalText(text.length) ?? 0,
-    width: parseDecimalText(text.width) ?? 0,
+  const total = calculatedMeasurementText(pricingMethodId, {
+    length: parseDecimalText(text.length),
+    width: parseDecimalText(text.width),
     height: parseDecimalText(text.height),
   });
-  const rounded = roundMeasure(total);
-  return rounded > 0 && rounded <= MAX_CALCULATED_QUANTITY ? rounded : null;
+  return total !== null && Number(total) >= 10 ** -DISPLAY_DECIMALS && Number(total) <= MAX_CALCULATED_QUANTITY ? total : null;
 }
 
 /** Per-line Unit Price / Total Item Price switch — writes the real `priceMode` form field. Both prices stay in form state, so toggling never loses what was typed. */

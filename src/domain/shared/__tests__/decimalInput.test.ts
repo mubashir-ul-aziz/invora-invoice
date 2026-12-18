@@ -42,11 +42,18 @@ describe('decimal input rules (M-09)', () => {
     expect(percentTextMessage('101', 'range')).toBe('range');
   });
 
-  it('ignores a typed third decimal digit but lets a paste through for the schema to explain', () => {
+  it('ignores a typed third decimal digit and drops the extra digits of a paste, without rounding', () => {
     expect(acceptDecimalKeystroke('1.23', '1.234')).toBe('1.23');
     expect(acceptDecimalKeystroke('1,23', '1,234')).toBe('1,234'); // reads as a thousands separator: reported, not cut
     expect(acceptDecimalKeystroke('1.2', '1.23')).toBe('1.23');
-    expect(acceptDecimalKeystroke('', '1.2345')).toBe('1.2345');
+    expect(acceptDecimalKeystroke('', '1.2345')).toBe('1.23');
+    expect(acceptDecimalKeystroke('100000', '7.899')).toBe('7.89');
+    expect(acceptDecimalKeystroke('', '7,899.5')).toBe('7,899.5'); // thousands separator: reported, not cut
+    expect(acceptDecimalKeystroke('', '12,3456')).toBe('12,34');
+    expect(acceptDecimalKeystroke('1.23', '1.423')).toBe('1.23'); // typed between the decimals
+    expect(acceptDecimalKeystroke('1.1234', '1.123')).toBe('1.12'); // editing an older 4-decimal price
+    expect(acceptDecimalKeystroke('1.23', '1.2')).toBe('1.2');
+    expect(acceptDecimalKeystroke('', '-5.678')).toBe('-5.67'); // still reported as negative by the schema
     expect(acceptDecimalKeystroke('12', '123')).toBe('123');
   });
 });

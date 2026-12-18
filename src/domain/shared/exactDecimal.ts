@@ -49,6 +49,22 @@ export function multiplyDecimals(values: Decimal[]): Decimal {
   return values.reduce((product, value) => ({ units: product.units * value.units, scale: product.scale + value.scale }), ONE);
 }
 
+/**
+ * An exact decimal as plain text: no exponent, no trailing zeros (7875/10^3 → "7.875", 1440/10 → "144").
+ * With `maxDecimals`, further digits are cut off, never rounded (7.875 → "7.87").
+ */
+export function decimalToText(value: Decimal, maxDecimals = value.scale): string {
+  const negative = value.units < 0n;
+  const digits = String(negative ? -value.units : value.units).padStart(value.scale + 1, '0');
+  const whole = digits.slice(0, digits.length - value.scale);
+  const fraction = digits
+    .slice(digits.length - value.scale)
+    .slice(0, maxDecimals)
+    .replace(/0+$/, '');
+  const text = fraction ? `${whole}.${fraction}` : whole;
+  return negative && text !== '0' ? `-${text}` : text;
+}
+
 /** Rounds an exact decimal to whole cents, half-up (half away from zero for a negative value). */
 export function decimalToCents(value: Decimal): bigint {
   // cents = units × 100 / 10^scale

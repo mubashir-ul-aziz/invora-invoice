@@ -1,9 +1,11 @@
 import { z } from 'zod';
 
-import { usesSeparateTotalMeasurement } from '@/domain/invoiceType/calculators';
+import { calculatedMeasurementText, usesSeparateTotalMeasurement } from '@/domain/invoiceType/calculators';
 import { getInvoiceTypeDefinition, type InvoiceTypeId } from '@/domain/invoiceType/invoiceTypeRegistry';
 import { resolveInvoiceFieldConfig, type InvoiceFieldConfig } from '@/domain/invoiceType/types';
+import { decimalFromNumber } from '@/domain/shared/exactDecimal';
 import {
+  DECIMAL_PLACES_MESSAGE,
   decimalLimitMessage,
   formatLimit,
   isMoneyWithinLimit,
@@ -131,7 +133,8 @@ const buildBaseInvoiceLineFormSchema = (quantityLabel: string, totalMeasurementL
       .optional()
       .transform((value) => value ?? 'calculate'),
     /** The AREA/VOLUME "Enter Total" value — only required (and only priced) in that mode. */
-    totalMeasurement: optionalDecimalField(totalMeasurementLabel, MEASURE_LIMIT),
+    // Its 2-decimal rule needs the line's dimensions, so it's checked in `totalMeasurementDecimalsRule`.
+    totalMeasurement: optionalDecimalField(totalMeasurementLabel, { ...MEASURE_LIMIT, decimals: Infinity }),
     /** Absent/blank reads as `'unit'`, so every form/test that predates the Total Item Price toggle validates as before. */
     priceMode: z
       .enum(['unit', 'total'])
@@ -164,6 +167,28 @@ const priceModeRules = (
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['unitPrice'], message: 'Enter a valid unit price.' });
   }
 };
+
+/**
+ * A typed total has at most 2 decimals like every other input. The one exception is the exact area/volume carried
+ * over from the line's own dimensions when it was switched to Enter Total (3.5 × 2.25 = 7.875): rejecting or
+ * rounding that would change the price (TC-INV-024).
+ */
+const totalMeasurementDecimalsRule =
+  (pricingMethodId: InvoiceTypeId) =>
+  (
+    values: Record<'totalMeasurement' | 'length' | 'width' | 'height', number | null>,
+    ctx: z.RefinementCtx,
+  ) => {
+    const total = values.totalMeasurement;
+    // Text that failed its own format check is still a string here, and already has its error.
+    if (typeof total !== 'number' || decimalFromNumber(total).scale <= MEASURE_LIMIT.decimals) {
+      return;
+    }
+    const calculated = calculatedMeasurementText(pricingMethodId, values);
+    if (calculated === null || Number(calculated) !== total) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['totalMeasurement'], message: DECIMAL_PLACES_MESSAGE });
+    }
+  };
 
 /** Every unit picker a line can show — one per pricing method (Custom can only add the generic `unit`). */
 export const LINE_UNIT_FIELD_KEYS = ['unit', 'weightUnit', 'lengthUnit', 'timeUnit'] as const;
@@ -242,6 +267,7 @@ const calculatedLimitRules =
 /** The base schema with only the price-mode rules (and calculated limits, as a General line) layered on — used where the method isn't known/relevant (e.g. some existing tests). */
 export const invoiceLineFormSchema = baseInvoiceLineFormSchema
   .superRefine(priceModeRules)
+  .superRefine(totalMeasurementDecimalsRule('general'))
   .superRefine(calculatedLimitRules('general'));
 
 /**
@@ -268,6 +294,7 @@ export function invoiceLineFormSchemaForPricingMethod(pricingMethodId: InvoiceTy
   const directTotal = usesSeparateTotalMeasurement(pricingMethodId);
   const schema = buildBaseInvoiceLineFormSchema(quantityLabel, definition.totalMeasurementLabel.toLowerCase())
     .superRefine(priceModeRules)
+    .superRefine(totalMeasurementDecimalsRule(pricingMethodId))
     .superRefine(requiredUnitRules(fields))
     .superRefine((values, ctx) => {
     const positive = (value: number | null, field: keyof typeof values, message: string) => {

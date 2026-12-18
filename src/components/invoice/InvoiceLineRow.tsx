@@ -69,7 +69,6 @@ export function InvoiceLineRow({
   const { colors } = useTheme();
   const styles = useStyles();
   const formatMoney = useFormatMoney();
-  // A unit price keeps its up-to-4 decimals ("× $1.1234"), so the row multiplies out to its total (QA BUG-03).
   const currencyCode = useCurrencyCode();
   const formatPrice = (amount: number) => formatUnitPrice(amount, currencyCode);
   const quantityLabel = measurementLabel ?? (quantity != null ? `${formatNumber(quantity)}${unit ? ` ${unit}` : ''}` : null);
@@ -154,7 +153,7 @@ export function describeLineAdjustments(
   return parts.length > 0 ? parts.join(' · ') : null;
 }
 
-/** Full precision (QA BUG-03) — the line is priced from this exact quantity, so it must be shown as such. */
+/** At most 2 decimals, truncated; the line is still priced from the exact quantity. */
 function formatNumber(value: number): string {
   return formatMeasure(value);
 }

@@ -233,6 +233,16 @@ describe('validation', () => {
     }
   });
 
+  it('only a total that equals the line\'s own length × width may have more than 2 decimals (TC-INV-024)', () => {
+    const total = (totalMeasurement: string, dimensions: Record<string, string> = {}) =>
+      schema.safeParse(form({ measurementMode: 'total', totalMeasurement, ...dimensions }));
+    const carriedOver = total('7.875', { length: '3.5', width: '2.25' });
+    expect(carriedOver.success && carriedOver.data.totalMeasurement).toBe(7.875);
+    for (const typed of [total('7.875'), total('7.874', { length: '3.5', width: '2.25' }), total('7.875', { length: '3.5', width: 'abc' })]) {
+      expect(typed.success ? [] : typed.error.issues.map((issue) => issue.message)).toEqual(['Use at most 2 decimal places']);
+    }
+  });
+
   it('Calculate mode may still multiply to more than 99,999,999 (P3-09)', () => {
     expect(schema.safeParse(form({ length: '20000', width: '10000', unitPrice: '1' })).success).toBe(true);
   });

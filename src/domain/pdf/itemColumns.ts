@@ -110,7 +110,6 @@ const UNIT_PRICE_COLUMN: PdfItemColumn = {
   align: 'right',
   // A Total Item Price line has no unit price (stored as 0). Printing "$0.00" would mislead (QA BUG-07), and a bare
   // "Total price" label hid what the line was charged: show the entered price, with a "Total price" note under it.
-  // A unit price keeps its up-to-4 decimals so the printed line multiplies out to its total (QA BUG-03).
   render: (item, currency) =>
     item.priceMode === 'total'
       ? formatMoney(item.totalPrice ?? item.subtotal, currency)

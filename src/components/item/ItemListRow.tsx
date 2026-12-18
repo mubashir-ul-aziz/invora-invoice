@@ -46,8 +46,6 @@ export function ItemListRow({ item, onPress, onEdit, onDelete, testID }: Props) 
   const methodStyle = useMethodStyles()[item.invoiceTypeId];
   const formatMoney = useFormatMoney();
   const currencyCode = useCurrencyCode();
-  // M-07: a unit price keeps the up-to-4 decimals it was saved with (1.1234 → "$1.1234", not "$1.12"), as the line
-  // editor shows it. A "Total price" item's price is a money total, so it stays at 2 decimals.
   const priceText =
     item.priceMode === 'total' ? formatMoney(item.defaultPrice) : formatUnitPrice(item.defaultPrice, currencyCode);
 

@@ -2,7 +2,8 @@
  * The app's defined numeric limits (BUG-06) — the single source every form
  * schema, calculated-total check and store guard uses, so a value is either
  * accepted exactly as typed or rejected with a clear message. Nothing is ever
- * clamped, truncated or silently rounded to fit.
+ * clamped or silently rounded to fit; the inputs themselves ignore decimals
+ * past the second (`acceptDecimalKeystroke`).
  *
  * Why these numbers: amounts are stored as IEEE-754 doubles and rounded to
  * the cent with `Math.round(x * 100) / 100`, which is exact while
@@ -18,10 +19,9 @@
  *   9,999,999,999.99, 2 decimal places — the app's money is cent-based.
  * - **Price** (unit price, total item price, catalog default price): same
  *   maximum, 2 decimal places. Older saved prices with up to 4 places still
- *   load and display (`PRICE_DISPLAY_DECIMALS`).
+ *   load and price in full; they display truncated (`numberDisplay.ts`).
  * - **Measure** (quantity, duration, weight, length, width, height): up to
- *   99,999,999, 2 decimal places (saved values display up to
- *   `MEASURE_DISPLAY_DECIMALS`).
+ *   99,999,999, 2 decimal places.
  * - **Calculated quantity** (length × width [× height] for area/volume):
  *   up to 999,999,999,999.
  */
@@ -43,10 +43,6 @@ export const PRICE_LIMIT: DecimalLimit = { max: 9_999_999_999.99, decimals: INPU
 export const MEASURE_LIMIT: DecimalLimit = { max: 99_999_999, decimals: INPUT_DECIMALS };
 /** A percentage (tax rate, discount): 0–100, 2 decimal places. */
 export const PERCENT_LIMIT: DecimalLimit = { max: 100, decimals: INPUT_DECIMALS };
-/** Display only — prices saved before M-09 may have up to 4 decimal places and must still show in full. */
-export const PRICE_DISPLAY_DECIMALS = 4;
-/** Display only — measurements saved before M-09 may have up to 6 decimal places and must still show in full. */
-export const MEASURE_DISPLAY_DECIMALS = 6;
 /** The most a calculated area/volume (length × width × height) may reach. A typed total uses `MEASURE_LIMIT`. */
 export const MAX_CALCULATED_QUANTITY = 999_999_999_999;
 
@@ -97,17 +93,17 @@ export function percentTextMessage(text: string, rangeMessage: string): string |
 }
 
 /**
- * Keystroke filter for decimal inputs (M-09): typing a third decimal digit is ignored, so the field keeps
- * the previous text. Only a single-character addition is filtered — a paste goes through unchanged and the
- * schema explains what's wrong, rather than the value being silently cut.
+ * Input filter for decimal fields (M-09, TC-INV-024): a field never holds more than 2 decimal digits. A typed
+ * third digit is ignored, so the field keeps the previous text; in pasted text the extra digits are dropped, not
+ * rounded ("7.875" → "7.87"). Text with thousands separators is left for the schema to explain.
  */
 export function acceptDecimalKeystroke(previous: string, next: string): string {
-  if (next.length !== previous.length + 1) return next;
-  const match = /[.,](\d*)$/.exec(next);
-  if (match && match[1].length > INPUT_DECIMALS && !usesThousandsSeparator(next)) {
-    return previous;
-  }
-  return next;
+  const match = /^(.*[.,])(\d*)(\s*)$/.exec(next);
+  if (!match || match[2].length <= INPUT_DECIMALS || usesThousandsSeparator(next)) return next;
+  const cut = match[1] + match[2].slice(0, INPUT_DECIMALS);
+  // A digit typed between the decimals ("1.23" → "1.423") is ignored too, rather than pushing the last one out.
+  const typedOneDigit = next.length === previous.length + 1;
+  return typedOneDigit && acceptDecimalKeystroke('', previous) === previous ? previous : cut;
 }
 
 /** Whether `text` is well-formed decimal text within `limit` — the same rule the form schemas apply, for code that must decide whether a value is usable without raising a field error. */
@@ -115,17 +111,6 @@ export function isValidDecimalText(text: string | null | undefined, limit: Decim
   if (typeof text !== 'string') return false;
   const normalized = normalizeDecimalText(text);
   return DECIMAL_PATTERN.test(normalized) && decimalLimitMessage(normalized, limit, 'Value') === null;
-}
-
-/**
- * Rounds a calculated measurement to the precision a measurement may be
- * entered with (`MEASURE_LIMIT.decimals`) — used to prefill the "Enter Total"
- * field from a calculated area/volume, so the prefilled text always passes
- * that field's own validation (e.g. 1.25 × 2.5 = 3.125 → "3.13").
- */
-export function roundMeasure(value: number): number {
-  const factor = 10 ** MEASURE_LIMIT.decimals;
-  return Math.round((value + Number.EPSILON) * factor) / factor;
 }
 
 /** `9999999999.99` → `"9,999,999,999.99"`; `99999999` → `"99,999,999"` — for messages only. */

@@ -1,5 +1,4 @@
-import { formatTrimmed } from '@/domain/shared/numberDisplay';
-import { PRICE_DISPLAY_DECIMALS } from '@/domain/shared/numericLimits';
+import { DISPLAY_DECIMALS, formatTruncated } from '@/domain/shared/numberDisplay';
 
 /**
  * Maps a business's stored 3-letter currency code (`BusinessProfile.currency`
@@ -45,25 +44,26 @@ export function getCurrencySymbol(currency: string | null | undefined): string {
  * negatives as `"-€42.50"`. Plain string math rather than `Intl.NumberFormat`
  * for the same reason as `domain/pdf/money.ts`: Hermes' bundled ICU data
  * doesn't reliably cover every currency, and the same amount must read the
- * same on every device. Only formats — never rounds a stored amount.
+ * same on every device. Only formats: decimals past the second are cut off,
+ * never rounded (`domain/shared/numberDisplay.ts`), and the stored amount is
+ * untouched.
  */
 export function formatCurrency(amount: number, currency: string | null | undefined): string {
-  return `${amount < 0 ? '-' : ''}${getCurrencySymbol(currency)}${formatAmount(amount)}`;
+  const digits = formatAmount(amount);
+  // Nothing left after truncation (-0.001) reads as plain zero, not "-$0.00".
+  const sign = amount < 0 && digits !== '0.00' ? '-' : '';
+  return `${sign}${getCurrencySymbol(currency)}${digits}`;
 }
 
 /**
- * A **unit price** for display — like `formatCurrency`, but keeping the up-to-4 decimals a unit price may have been saved
- * with (`PRICE_DISPLAY_DECIMALS`; new input allows 2 since M-09): `1.1234` → `"$1.1234"`, `33.333` → `"€33.333"`, `3.99` → `"$3.99"`, `5` → `"$5.00"`.
- * A line is priced from the full unit price, so showing it rounded to cents made "3 × $1.12 = $3.37" look wrong
- * (QA BUG-03). Totals and every other money amount stay at 2 decimals (`formatCurrency`).
+ * A **unit price** for display. Same 2-decimal, truncated format as every other amount (TC-INV-024): a price saved
+ * before M-09 with up to 4 decimals shows as `1.1234` → `"$1.12"`, while its line is still priced from 1.1234.
  */
 export function formatUnitPrice(amount: number, currency: string | null | undefined): string {
-  return `${amount < 0 ? '-' : ''}${getCurrencySymbol(currency)}${formatTrimmed(Math.abs(amount), PRICE_DISPLAY_DECIMALS, 2)}`;
+  return formatCurrency(amount, currency);
 }
 
 /** `3000` → `"3,000.00"` — the unsigned, symbol-less half of `formatCurrency`, for layouts that render the symbol separately. */
 export function formatAmount(amount: number): string {
-  return Math.abs(amount)
-    .toFixed(2)
-    .replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return formatTruncated(Math.abs(amount), DISPLAY_DECIMALS);
 }
