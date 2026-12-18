@@ -74,7 +74,7 @@ describe('CustomerDetailScreen navigation', () => {
     // Edit lives in the header's ☰ menu; Customer History stays on screen.
     await waitFor(() => expect(view.getByTestId('action-create-invoice')).toBeTruthy());
     expect(view.getByTestId('action-record-payment')).toBeTruthy();
-    expect(contextualMenuItems(navigation).map((item) => item.label)).toEqual(['Edit Customer']);
+    expect(contextualMenuItems(navigation).map((item) => item.label)).toEqual(['Edit Customer', 'Delete Customer']);
     await pressContextualAction(navigation, 'action-edit-customer');
     expect(navigation.navigate).toHaveBeenCalledWith('EditCustomer', { customerId: created.id });
 

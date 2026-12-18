@@ -1,9 +1,10 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/shared/ScaledText';
 
+import { guardBusinessWrite } from '@/components/account/guardBusinessWrite';
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { CustomerActivityRow } from '@/components/customer/CustomerActivityRow';
 import { avatarStyleFor, initialsFor } from '@/components/customer/CustomerListRow';
@@ -11,6 +12,7 @@ import { useContextualMenu } from '@/components/shared/ContextualMenu';
 import { useInvoiceLimitGuard } from '@/components/subscription/useInvoiceLimitGuard';
 import { InvoiceStatusBadge, useStatusColors } from '@/components/invoice/InvoiceStatusBadge';
 import { PAYMENT_TERMS_OPTIONS } from '@/domain/business/types';
+import { CustomerHasBillingHistoryError, customerHasBillingHistoryMessage } from '@/domain/customer/errors';
 import type { Customer } from '@/domain/customer/types';
 import { addDaysIso, todayIsoDate } from '@/domain/invoice/formMapping';
 import type { InvoiceStatus } from '@/domain/invoice/types';
@@ -25,6 +27,7 @@ import { useInvoiceDraftStore } from '@/state/invoiceDraftStore';
 import { useInvoiceSettingsStore } from '@/state/invoiceSettingsStore';
 import { useInvoiceStore, type InvoiceWithStatus } from '@/state/invoiceStore';
 import { useInvoiceTypeStore } from '@/state/invoiceTypeStore';
+import { toast } from '@/state/toastStore';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CustomerDetail'>;
@@ -56,7 +59,7 @@ export function CustomerDetailScreen({ navigation, route }: Props) {
   const { colors } = useTheme();
   const styles = useStyles();
   const { customerId } = route.params;
-  const { getById } = useCustomerStore();
+  const { getById, remove } = useCustomerStore();
   const { summary, history, load: loadActivity } = useCustomerActivityStore();
   const { listForCustomer } = useInvoiceStore();
   const { selection: invoiceTypeSelection, load: loadInvoiceType } = useInvoiceTypeStore();
@@ -116,6 +119,34 @@ export function CustomerDetailScreen({ navigation, route }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [customerId, currency, navigation]);
 
+  // Same flow as the Customer List's delete: confirm, remove, toast. On success there is nothing left to show, so go back.
+  const handleDeleteCustomer = (target: Customer) => {
+    if (!guardBusinessWrite()) {
+      return;
+    }
+    Alert.alert('Delete customer', `Delete "${target.name}"? This cannot be undone.`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await remove(target.id);
+            toast.success(`Customer "${target.name}" deleted`);
+            navigation.goBack();
+          } catch (error) {
+            if (error instanceof CustomerHasBillingHistoryError) {
+              // Can never succeed, so explain why rather than suggesting a retry (BUG-07).
+              toast.error({ title: "Can't delete this customer", message: customerHasBillingHistoryMessage(target.name) });
+              return;
+            }
+            toast.error({ title: "Couldn't delete", message: 'This customer could not be deleted. Please try again.' });
+          }
+        },
+      },
+    ]);
+  };
+
   // Secondary actions live in the header's ☰ menu; Create Invoice / Record Payment stay on the screen.
   useContextualMenu(
     navigation,
@@ -127,6 +158,14 @@ export function CustomerDetailScreen({ navigation, route }: Props) {
             icon: 'edit-2',
             onPress: () => navigation.navigate('EditCustomer', { customerId }),
             testID: 'action-edit-customer',
+          },
+          {
+            key: 'delete',
+            label: 'Delete Customer',
+            icon: 'trash-2',
+            onPress: () => handleDeleteCustomer(customer),
+            destructive: true,
+            testID: 'action-delete-customer',
           },
         ]
       : [],
