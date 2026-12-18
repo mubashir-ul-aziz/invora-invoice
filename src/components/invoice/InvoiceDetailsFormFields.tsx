@@ -3,6 +3,7 @@ import { Controller, useWatch, type Control } from 'react-hook-form';
 
 import { FormField } from '@/components/businessCard/FormField';
 import { DateField, parseIsoDateLocal } from '@/components/shared/DateField';
+import { DictatableFormField } from '@/components/shared/dictation/DictatableFormField';
 import type { InvoiceDetailsFormOutput, InvoiceDetailsFormValues } from '@/domain/invoice/validation';
 
 type InvoiceDetailsFormControl = Control<InvoiceDetailsFormValues, unknown, InvoiceDetailsFormOutput>;
@@ -67,8 +68,8 @@ export function InvoiceDetailsFormFields({ control, errors, section = 'all' }: P
       )}
       {showNotes && (
         <>
-          <Field name="notes" label="Notes" control={control} errors={errors} multiline />
-          <Field name="terms" label="Terms" control={control} errors={errors} multiline />
+          <Field name="notes" label="Notes" control={control} errors={errors} multiline dictation />
+          <Field name="terms" label="Terms" control={control} errors={errors} multiline dictation />
         </>
       )}
     </>
@@ -80,28 +81,32 @@ function Field({
   label,
   control,
   errors,
+  dictation = false,
   ...inputProps
 }: {
   name: keyof InvoiceDetailsFormValues;
   label: string;
   control: InvoiceDetailsFormControl;
   errors: Record<string, { message?: string } | undefined>;
+  /** Show a mic beside the label that appends dictated text through the same `onChange`. */
+  dictation?: boolean;
 } & React.ComponentProps<typeof FormField>) {
   return (
     <Controller
       control={control}
       name={name}
-      render={({ field: { value, onChange, onBlur } }) => (
-        <FormField
-          {...inputProps}
-          label={label}
-          value={value ?? ''}
-          onChangeText={onChange}
-          onBlur={onBlur}
-          error={errors[name]?.message}
-          testID={`field-${name}`}
-        />
-      )}
+      render={({ field: { value, onChange, onBlur } }) => {
+        const fieldProps = {
+          ...inputProps,
+          label,
+          value: value ?? '',
+          onChangeText: onChange,
+          onBlur,
+          error: errors[name]?.message,
+          testID: `field-${name}`,
+        };
+        return dictation ? <DictatableFormField {...fieldProps} /> : <FormField {...fieldProps} />;
+      }}
     />
   );
 }

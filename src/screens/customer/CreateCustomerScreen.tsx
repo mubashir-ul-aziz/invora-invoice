@@ -6,7 +6,8 @@ import { Controller, useForm } from 'react-hook-form';
 import { View } from 'react-native';
 import { Text } from '@/components/shared/ScaledText';
 
-import { FormField, hiddenFromScreenReader } from '@/components/businessCard/FormField';
+import { FormField } from '@/components/businessCard/FormField';
+import { DictatableFormField } from '@/components/shared/dictation/DictatableFormField';
 import { BottomActionBar } from '@/components/shared/BottomActionBar';
 import { KeyboardAvoidingScreen } from '@/components/shared/KeyboardAvoidingScreen';
 import { customerToFormDefaults, formValuesToCustomerInput } from '@/domain/customer/formMapping';
@@ -287,29 +288,24 @@ export function CreateCustomerScreen({ navigation, route }: Props) {
           render={({ field: { value, onChange, onBlur } }) => {
             const text = typeof value === 'string' ? value : String(value ?? '');
             return (
-              <View style={styles.fieldGroup}>
-                <View style={styles.notesHeaderRow}>
-                  <Text style={styles.label} {...hiddenFromScreenReader}>
-                    Operational Instructions
-                  </Text>
+              <DictatableFormField
+                label="Operational Instructions"
+                accessibilityLabel="Operational instructions"
+                labelAccessory={
                   <Text style={styles.notesCount}>
                     {text.length}/{NOTES_MAX_LENGTH}
                   </Text>
-                </View>
-                <FormField
-                  label=""
-                  accessibilityLabel="Operational instructions"
-                  value={text}
-                  onChangeText={onChange}
-                  onBlur={onBlur}
-                  placeholder="Payment terms, preferred contact hours, site gate codes, or VAT exemption notes..."
-                  error={errors.notes?.message}
-                  testID="field-notes"
-                  multiline
-                  numberOfLines={3}
-                  maxLength={NOTES_MAX_LENGTH}
-                />
-              </View>
+                }
+                value={text}
+                onChangeText={onChange}
+                onBlur={onBlur}
+                placeholder="Payment terms, preferred contact hours, site gate codes, or VAT exemption notes..."
+                error={errors.notes?.message}
+                testID="field-notes"
+                multiline
+                numberOfLines={3}
+                maxLength={NOTES_MAX_LENGTH}
+              />
             );
           }}
         />
@@ -367,13 +363,11 @@ const useStyles = makeStyles((colors) => ({
   cardHeaderCaption: { fontSize: 12, color: colors.textMuted },
 
   fieldGroup: { gap: 6 },
-  label: { fontSize: 13, fontWeight: '600', color: colors.text },
   helperRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   helperText: { fontSize: 11, color: colors.textMuted, flexShrink: 1 },
 
   rowTwoCol: { flexDirection: 'row', gap: 10 },
   colHalf: { flex: 1, minWidth: 0 },
 
-  notesHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   notesCount: { fontSize: 11, color: colors.textMuted, fontVariant: ['tabular-nums'] },
 }));

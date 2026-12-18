@@ -7,6 +7,7 @@ import { Text } from '@/components/shared/ScaledText';
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { accessibleFieldName, FormField, hiddenFromScreenReader } from '@/components/businessCard/FormField';
 import { DateField, parseIsoDateLocal } from '@/components/shared/DateField';
+import { DictatableFormField } from '@/components/shared/dictation/DictatableFormField';
 import { usePaymentMethodStyles } from '@/components/payment/PaymentListRow';
 import { Glyph } from '@/components/shared/CurrencyIcon';
 import { PAYMENT_METHOD_LABELS, PAYMENT_METHOD_OPTIONS, type PaymentMethod } from '@/domain/payment/types';
@@ -119,7 +120,7 @@ export function PaymentFormFields({ control, errors, minPaymentDate, onFullPay, 
           )}
         />
         <Field name="reference" label="Reference / Transaction ID" control={control} errors={errors} placeholder="e.g. BACS-98421 or Cheque #" />
-        <Field name="notes" label="Internal Notes" control={control} errors={errors} multiline placeholder="Remittance info, e.g. Paid via HSBC business banking" />
+        <Field name="notes" label="Internal Notes" control={control} errors={errors} multiline dictation placeholder="Remittance info, e.g. Paid via HSBC business banking" />
       </View>
     </>
   );
@@ -224,28 +225,32 @@ function Field({
   label,
   control,
   errors,
+  dictation = false,
   ...inputProps
 }: {
   name: keyof PaymentFormValues;
   label: string;
   control: PaymentFormControl;
   errors: Record<string, { message?: string } | undefined>;
+  /** Show a mic beside the label that appends dictated text through the same `onChange`. */
+  dictation?: boolean;
 } & React.ComponentProps<typeof FormField>) {
   return (
     <Controller
       control={control}
       name={name}
-      render={({ field: { value, onChange, onBlur } }) => (
-        <FormField
-          {...inputProps}
-          label={label}
-          value={typeof value === 'string' ? value : String(value ?? '')}
-          onChangeText={onChange}
-          onBlur={onBlur}
-          error={errors[name]?.message}
-          testID={`field-${name}`}
-        />
-      )}
+      render={({ field: { value, onChange, onBlur } }) => {
+        const fieldProps = {
+          ...inputProps,
+          label,
+          value: typeof value === 'string' ? value : String(value ?? ''),
+          onChangeText: onChange,
+          onBlur,
+          error: errors[name]?.message,
+          testID: `field-${name}`,
+        };
+        return dictation ? <DictatableFormField {...fieldProps} /> : <FormField {...fieldProps} />;
+      }}
     />
   );
 }
