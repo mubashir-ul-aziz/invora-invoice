@@ -66,22 +66,22 @@ describe('two decimals at most, never rounded (TC-INV-024)', () => {
     await waitFor(() => expect(view.getByTestId('field-totalPrice').props.value).toBe('10.99'));
   });
 
-  it('Area: switching 3.5 × 2.25 to Enter Total shows 7.87 and keeps the $78.75 price', async () => {
+  it('Area: 3.5 × 2.25 shows the exact 7.875, also after switching to Enter Total, and keeps the $78.75 price', async () => {
     const view = await renderLine('area');
     await fireEvent.changeText(view.getByTestId('field-length'), '3.5');
     await fireEvent.changeText(view.getByTestId('field-width'), '2.25');
     await fireEvent.changeText(view.getByTestId('field-unitPrice'), '10');
     await waitFor(() => expect(view.getByTestId('invoice-line-preview-subtotal')).toHaveTextContent('$78.75'));
-    expect(view.getByTestId('measurement-calculated')).toHaveTextContent('Calculated area: 7.87 m²');
+    expect(view.getByTestId('measurement-calculated')).toHaveTextContent('Calculated area: 7.875 m²');
 
     await fireEvent.press(view.getByTestId('field-measurementMode-total'));
-    await waitFor(() => expect(view.getByTestId('field-totalMeasurement').props.value).toBe('7.87'));
-    expect(view.getByTestId('invoice-line-preview-quantity')).toHaveTextContent(/^7.87 m²$/);
+    await waitFor(() => expect(view.getByTestId('field-totalMeasurement').props.value).toBe('7.875'));
+    expect(view.getByTestId('invoice-line-preview-quantity')).toHaveTextContent(/^7\.875 m²$/);
     expect(view.getByTestId('invoice-line-preview-subtotal')).toHaveTextContent('$78.75');
 
-    // A third decimal is ignored, so it isn't an edit: the exact total is still priced.
-    await fireEvent.changeText(view.getByTestId('field-totalMeasurement'), '7.875');
-    expect(view.getByTestId('field-totalMeasurement').props.value).toBe('7.87');
+    // A digit typed into its decimals is ignored, so it isn't an edit: the exact total is still priced.
+    await fireEvent.changeText(view.getByTestId('field-totalMeasurement'), '7.8755');
+    expect(view.getByTestId('field-totalMeasurement').props.value).toBe('7.875');
     expect(view.getByTestId('invoice-line-preview-subtotal')).toHaveTextContent('$78.75');
 
     // Once edited, the typed total is what's priced.
@@ -91,15 +91,16 @@ describe('two decimals at most, never rounded (TC-INV-024)', () => {
     await waitFor(() => expect(view.getByTestId('invoice-line-preview-subtotal')).toHaveTextContent('$78.70'));
   });
 
-  it('Volume: 1.15 × 1.15 × 1.15 (1.520875) shows 1.52 and keeps its price', async () => {
+  it('Volume: 1.15 × 1.15 × 1.15 shows the exact 1.520875 and keeps its price', async () => {
     const view = await renderLine('volume');
     for (const key of ['length', 'width', 'height']) {
       await fireEvent.changeText(view.getByTestId(`field-${key}`), '1.15');
     }
     await fireEvent.changeText(view.getByTestId('field-unitPrice'), '1000');
     await waitFor(() => expect(view.getByTestId('invoice-line-preview-subtotal')).toHaveTextContent('$1,520.88'));
+    expect(view.getByTestId('measurement-calculated')).toHaveTextContent('Calculated volume: 1.520875 m³');
     await fireEvent.press(view.getByTestId('field-measurementMode-total'));
-    await waitFor(() => expect(view.getByTestId('field-totalMeasurement').props.value).toBe('1.52'));
+    await waitFor(() => expect(view.getByTestId('field-totalMeasurement').props.value).toBe('1.520875'));
     expect(view.getByTestId('invoice-line-preview-subtotal')).toHaveTextContent('$1,520.88');
   });
 });

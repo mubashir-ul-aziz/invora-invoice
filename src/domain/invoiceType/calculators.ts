@@ -1,6 +1,6 @@
 import type { MeasurementMode } from '@/domain/invoice/types';
 import { decimalFromNumber, decimalToText, multiplyDecimals } from '@/domain/shared/exactDecimal';
-import { formatMeasure } from '@/domain/shared/numberDisplay';
+import { formatExactDecimal, formatMeasure } from '@/domain/shared/numberDisplay';
 
 import type { FieldKey } from './fieldCatalog';
 import { getInvoiceTypeDefinition, type InvoiceTypeId } from './invoiceTypeRegistry';
@@ -14,6 +14,19 @@ function fmt(value: number | null): string {
 /** `"12 m"` — or just `"12"` when no unit is set. */
 function withUnit(value: number | null, unit: string | null | undefined): string {
   return unit ? `${fmt(value)} ${unit}` : fmt(value);
+}
+
+/**
+ * An AREA/VOLUME line's billable measurement exactly as `calculateLineTotal` prices it — the exact product of its
+ * factors (`3.5 × 2.25` → "7.875"), or the entered total in Enter Total mode — never cut to 2 decimals, so the
+ * shown measurement × unit price is the shown subtotal. Not-yet-valid preview input falls back to `fmt`.
+ */
+function exactMeasurement(pricingMethodId: InvoiceTypeId, measurements: PricingMeasurements): string {
+  const factors = pricingQuantityFactors(pricingMethodId, measurements);
+  if (!factors.every(Number.isFinite)) {
+    return fmt(derivePricingQuantity(pricingMethodId, measurements));
+  }
+  return formatExactDecimal(multiplyDecimals(factors.map(decimalFromNumber)));
 }
 
 /** The unit suffix of an AREA/VOLUME measurement: the length unit squared/cubed (`m` → `m²`), or `''` when none is set. */
@@ -78,6 +91,8 @@ export function getMeasurementFieldKeys(pricingMethodId: InvoiceTypeId): {
  * calculation itself is visible, not just the resulting total. A directly
  * entered total shows only that total: never its (possibly stale) dimensions.
  * Falls back to a plain "quantity unit" reading for the quantity-priced methods.
+ * The AREA/VOLUME result is exact ("3.5 m × 2.25 m = 7.875 m²"); the
+ * dimensions and every other measurement keep the 2-decimal display.
  */
 export function describeLineMeasurement(
   pricingMethodId: InvoiceTypeId,
@@ -93,16 +108,20 @@ export function describeLineMeasurement(
     case 'volume': {
       const unit = measurements.lengthUnit ?? '';
       const resultUnit = poweredUnit(unit, calculationKind);
+      // The result is shown exactly (7.875 m², not 7.87 m²): it is what the line is priced from.
+      const result = () => {
+        const text = exactMeasurement(pricingMethodId, measurements);
+        return resultUnit ? `${text} ${resultUnit}` : text;
+      };
       if (isDirectTotalMeasurement(pricingMethodId, measurements)) {
-        return measurements.totalMeasurement != null ? withUnit(measurements.totalMeasurement, resultUnit) : null;
+        return measurements.totalMeasurement != null ? result() : null;
       }
       const dims =
         calculationKind === 'area'
           ? [measurements.length, measurements.width]
           : [measurements.length, measurements.width, measurements.height];
       if (dims.some((value) => value == null)) return null;
-      const result = derivePricingQuantity(pricingMethodId, measurements);
-      return `${dims.map((value) => withUnit(value, unit)).join(' × ')} = ${withUnit(result, resultUnit)}`;
+      return `${dims.map((value) => withUnit(value, unit)).join(' × ')} = ${result()}`;
     }
     case 'time':
       return measurements.quantity != null ? withUnit(measurements.quantity, measurements.timeUnit) : null;
@@ -117,6 +136,7 @@ export function describeLineMeasurement(
  * for AREA (length × width), "25 kg" for WEIGHT, "8 hour" for TIME. Shown
  * beside the price so the calculation is visible in both price modes; in
  * Total Item Price mode it is display-only (never part of the line total).
+ * AREA/VOLUME show the exact result ("7.875 m²"), like `describeLineMeasurement`.
  */
 export function describeCalculatedQuantity(
   pricingMethodId: InvoiceTypeId,
@@ -147,7 +167,10 @@ export function describeCalculatedQuantity(
       suffix = measurements.unit ?? '';
       break;
   }
-  return `${fmt(quantity)}${suffix ? ` ${suffix}` : ''}`;
+  // AREA/VOLUME: exact, as priced (see `exactMeasurement`); every other method's input already has ≤ 2 decimals.
+  const text =
+    calculationKind === 'area' || calculationKind === 'volume' ? exactMeasurement(pricingMethodId, measurements) : fmt(quantity);
+  return `${text}${suffix ? ` ${suffix}` : ''}`;
 }
 
 /**

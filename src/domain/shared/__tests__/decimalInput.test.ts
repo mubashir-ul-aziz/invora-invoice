@@ -56,4 +56,11 @@ describe('decimal input rules (M-09)', () => {
     expect(acceptDecimalKeystroke('', '-5.678')).toBe('-5.67'); // still reported as negative by the schema
     expect(acceptDecimalKeystroke('12', '123')).toBe('123');
   });
+
+  it('keeps an exact carried-over area when a digit is typed into its decimals', () => {
+    expect(acceptDecimalKeystroke('7.875', '7.8755')).toBe('7.875'); // ignored: never silently 7.87
+    expect(acceptDecimalKeystroke('7.875', '7.8575')).toBe('7.875');
+    expect(acceptDecimalKeystroke('7.875', '7.87')).toBe('7.87'); // deleting is an edit
+    expect(acceptDecimalKeystroke('7.875', '17.875')).toBe('17.87'); // a new whole number is an edit, cut to 2
+  });
 });

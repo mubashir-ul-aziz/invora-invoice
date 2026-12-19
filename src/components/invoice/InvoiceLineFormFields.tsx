@@ -32,7 +32,7 @@ import { getFieldDefinition, type FieldKey } from '@/domain/invoiceType/fieldCat
 import { PRICING_METHOD_OPTIONS, getInvoiceTypeDefinition, type InvoiceTypeId } from '@/domain/invoiceType/invoiceTypeRegistry';
 import { getFieldLabel, type InvoiceFieldConfig } from '@/domain/invoiceType/types';
 import { formatUnitPrice } from '@/domain/business/currency';
-import { DISPLAY_DECIMALS, formatMeasure, truncateToFixed } from '@/domain/shared/numberDisplay';
+import { DISPLAY_DECIMALS, formatMeasure } from '@/domain/shared/numberDisplay';
 import { useCurrencyCode, useCurrencySymbol, useFormatMoney } from '@/state/currencyContext';
 import { CurrencyIcon } from '@/components/shared/CurrencyIcon';
 import { DictationButton } from '@/components/shared/dictation/DictationButton';
@@ -187,7 +187,7 @@ export function InvoiceLineFormFields({
           <MeasurementModeField control={control} fieldConfig={fieldConfig} />
           {measurementMode === 'total' && separateTotal ? (
             <>
-              <TotalMeasurementField label={`${totalLabel} *`} control={control} errors={errors} fieldConfig={fieldConfig} />
+              <TotalMeasurementField label={`${totalLabel} *`} control={control} errors={errors} />
               {measurementUnitKey && (
                 <SelectField name={measurementUnitKey} fieldKey={measurementUnitKey} control={control} labelSuffix={unitSuffix} errors={errors} />
               )}
@@ -454,26 +454,22 @@ function MeasurementModeField({ control, fieldConfig }: { control: InvoiceLineFo
 }
 
 /**
- * The Enter Total input. A total carried over from the dimensions is *shown* with 2 decimals (7.875 → "7.87") like
- * every other number, while the form keeps the exact value, so switching modes never changes the price
- * (TC-INV-024). Once the user edits the field, what they typed is the total.
+ * The Enter Total input. A total carried over from the dimensions is shown exactly (3.5 × 2.25 → "7.875"), matching
+ * the line summary and the PDF, so switching modes never changes the price (TC-INV-024). Typing a further decimal
+ * onto it is ignored; once the user otherwise edits the field, what they typed (at most 2 decimals) is the total.
  */
 function TotalMeasurementField({
   label,
   control,
   errors,
-  fieldConfig,
 }: {
   label: string;
   control: InvoiceLineFormControl;
   errors: Record<string, { message?: string } | undefined>;
-  fieldConfig: InvoiceFieldConfig;
 }) {
   const { field } = useController({ control, name: 'totalMeasurement' });
-  const [length, width, height] = useWatch({ control, name: ['length', 'width', 'height'] });
-  const exact = field.value ?? '';
-  const carriedOver = exact !== '' && exact === calculatedMeasurementTotal(fieldConfig.invoiceTypeId, { length, width, height });
-  const shown = carriedOver ? truncateToFixed(Number(exact), 0) : exact;
+  // A carried-over total is already exact decimal text ("7.875"), so the field shows it as-is.
+  const shown = field.value ?? '';
   return (
     <FormField
       label={label}

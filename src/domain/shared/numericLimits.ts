@@ -96,6 +96,9 @@ export function percentTextMessage(text: string, rangeMessage: string): string |
  * Input filter for decimal fields (M-09, TC-INV-024): a field never holds more than 2 decimal digits. A typed
  * third digit is ignored, so the field keeps the previous text; in pasted text the extra digits are dropped, not
  * rounded ("7.875" → "7.87"). Text with thousands separators is left for the schema to explain.
+ *
+ * The one field that can already hold more decimals is an exact AREA/VOLUME total carried over to Enter Total
+ * ("7.875"): a digit typed into its decimals is ignored too, so it never silently becomes "7.87".
  */
 export function acceptDecimalKeystroke(previous: string, next: string): string {
   const match = /^(.*[.,])(\d*)(\s*)$/.exec(next);
@@ -103,7 +106,8 @@ export function acceptDecimalKeystroke(previous: string, next: string): string {
   const cut = match[1] + match[2].slice(0, INPUT_DECIMALS);
   // A digit typed between the decimals ("1.23" → "1.423") is ignored too, rather than pushing the last one out.
   const typedOneDigit = next.length === previous.length + 1;
-  return typedOneDigit && acceptDecimalKeystroke('', previous) === previous ? previous : cut;
+  const typedIntoDecimals = previous.startsWith(match[1]);
+  return typedOneDigit && (acceptDecimalKeystroke('', previous) === previous || typedIntoDecimals) ? previous : cut;
 }
 
 /** Whether `text` is well-formed decimal text within `limit` — the same rule the form schemas apply, for code that must decide whether a value is usable without raising a field error. */

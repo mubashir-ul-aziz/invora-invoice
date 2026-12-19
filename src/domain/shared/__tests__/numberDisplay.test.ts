@@ -5,7 +5,8 @@ import { getPdfItemColumns } from '@/domain/pdf/itemColumns';
 import { resolveInvoiceFieldConfig } from '@/domain/invoiceType/types';
 import type { InvoiceItemSnapshot } from '@/domain/invoice/types';
 
-import { formatMeasure, truncateToFixed } from '../numberDisplay';
+import { describeCalculatedQuantity } from '@/domain/invoiceType/calculators';
+import { formatExactMeasure, formatMeasure, truncateToFixed } from '../numberDisplay';
 
 describe('formatMeasure', () => {
   it.each([
@@ -114,9 +115,9 @@ describe('truncated display, full-precision pricing (QA D-01/D-02/D-03)', () => 
     } as InvoiceItemSnapshot;
   }
 
-  it('D-01 area: 86.625 ft² shows as 86.62 ft² and is priced as 86.625 × $3.99 = $345.63', () => {
+  it('D-01 area: 86.625 ft² is shown exactly and priced as 86.625 × $3.99 = $345.63', () => {
     const measurements = { quantity: null, weight: null, length: 10.5, width: 8.25, height: null, lengthUnit: 'ft' };
-    expect(describeLineMeasurement('area', measurements)).toBe('10.5 ft × 8.25 ft = 86.62 ft²');
+    expect(describeLineMeasurement('area', measurements)).toBe('10.5 ft × 8.25 ft = 86.625 ft²');
     const calc = calculateLineTotal({ ...measurements, unitPrice: 3.99, discountPercent: null, taxPercent: null }, 'area');
     expect(calc.lineTotal).toBe(345.63); // 86.625 × 3.99 = 345.63375
     expect(formatUnitPrice(3.99, 'USD')).toBe('$3.99');
@@ -136,11 +137,11 @@ describe('truncated display, full-precision pricing (QA D-01/D-02/D-03)', () => 
     expect(calculateLineTotal({ quantity: 1.5, unitPrice: 33.333, discountPercent: null, taxPercent: null }).lineTotal).toBe(50);
   });
 
-  it('PDF columns print the measurement and unit price truncated to 2 decimals', () => {
+  it('PDF columns print the exact area, and the unit price truncated to 2 decimals', () => {
     const areaColumns = getPdfItemColumns(resolveInvoiceFieldConfig({ invoiceTypeId: 'area', customFieldKeys: [] }));
     const item = snapshot({ pricingMethodId: 'area', length: 10.5, width: 8.25, lengthUnit: 'ft', unitPrice: 3.99, lineTotal: 345.63 } as Partial<InvoiceItemSnapshot>);
     const rendered = Object.fromEntries(areaColumns.map((column) => [column.key, column.render(item, 'USD')]));
-    expect(rendered.measurement).toBe('10.5 ft × 8.25 ft = 86.62 ft²');
+    expect(rendered.measurement).toBe('10.5 ft × 8.25 ft = 86.625 ft²');
     expect(rendered.unitPrice).toBe('$3.99');
     expect(rendered.total).toBe('$345.63');
 
@@ -159,5 +160,67 @@ describe('truncated display, full-precision pricing (QA D-01/D-02/D-03)', () => 
     expect(
       describeLineMeasurement('volume', { quantity: null, weight: null, length: 50, width: 40, height: 30, lengthUnit: 'cm' }),
     ).toBe('50 cm × 40 cm × 30 cm = 60,000 cm³');
+  });
+});
+
+describe('formatExactMeasure (the AREA/VOLUME exception)', () => {
+  it.each([
+    [7.875, '7.875'],
+    [1.5625, '1.5625'],
+    [1.953125, '1.953125'],
+    [20, '20'],
+    [7.5, '7.5'],
+    [1234.5625, '1,234.5625'],
+    [1.1 * 1.1, '1.21'], // 1.2100000000000002: binary noise is not shown
+    [0.0001, '0.0001'],
+  ])('%p → %p', (value, expected) => {
+    expect(formatExactMeasure(value)).toBe(expected);
+  });
+});
+
+describe('AREA/VOLUME results are shown exactly, everything else keeps 2 decimals', () => {
+  const none = { quantity: null, weight: null, length: null, width: null, height: null };
+
+  it('the reported case: 3.5 m × 2.25 m = 7.875 m² at $10 is $78.75', () => {
+    const area = { ...none, length: 3.5, width: 2.25, lengthUnit: 'm' };
+    expect(describeLineMeasurement('area', area)).toBe('3.5 m × 2.25 m = 7.875 m²');
+    expect(describeCalculatedQuantity('area', area)).toBe('7.875 m²');
+    expect(calculateLineTotal({ ...area, unitPrice: 10, discountPercent: null, taxPercent: null }, 'area').lineTotal).toBe(78.75);
+  });
+
+  it('a 4-decimal area and a 6-decimal volume are shown in full', () => {
+    expect(describeLineMeasurement('area', { ...none, length: 1.25, width: 1.25, lengthUnit: 'm' })).toBe('1.25 m × 1.25 m = 1.5625 m²');
+    expect(describeLineMeasurement('volume', { ...none, length: 1.25, width: 1.25, height: 1.25, lengthUnit: 'm' })).toBe(
+      '1.25 m × 1.25 m × 1.25 m = 1.953125 m³',
+    );
+    expect(describeCalculatedQuantity('volume', { ...none, length: 1.15, width: 1.15, height: 1.15, lengthUnit: 'm' })).toBe('1.520875 m³');
+  });
+
+  it('whole and large results get no trailing zeros, and keep thousands separators', () => {
+    expect(describeLineMeasurement('area', { ...none, length: 5, width: 4, lengthUnit: 'm' })).toBe('5 m × 4 m = 20 m²');
+    expect(describeLineMeasurement('area', { ...none, length: 1234.5, width: 1.25 })).toBe('1,234.5 × 1.25 = 1,543.125');
+  });
+
+  it('a huge volume is exact, not limited by floating point (9,999.99³)', () => {
+    expect(describeCalculatedQuantity('volume', { ...none, length: 9999.99, width: 9999.99, height: 9999.99 })).toBe(
+      '999,997,000,002.999999',
+    );
+  });
+
+  it('an Enter Total area carried over with its exact value is shown exactly', () => {
+    const area = { ...none, length: 3.5, width: 2.25, lengthUnit: 'm', measurementMode: 'total' as const, totalMeasurement: 7.875 };
+    expect(describeLineMeasurement('area', area)).toBe('7.875 m²');
+    expect(describeCalculatedQuantity('area', area)).toBe('7.875 m²');
+  });
+
+  it('other methods still cut to 2 decimals (old data saved before the input limit)', () => {
+    expect(describeLineMeasurement('weight', { ...none, weight: 7.875, weightUnit: 'kg' })).toBe('7.87 kg');
+    expect(describeLineMeasurement('length', { ...none, length: 7.875, lengthUnit: 'm' })).toBe('7.87 m');
+    expect(describeLineMeasurement('general', { ...none, quantity: 7.875 })).toBe('7.87');
+    expect(describeCalculatedQuantity('time', { ...none, quantity: 7.875, timeUnit: 'hour' })).toBe('7.87 hour');
+  });
+
+  it('the dimensions themselves keep the 2-decimal display', () => {
+    expect(describeLineMeasurement('area', { ...none, length: 3.505, width: 2, lengthUnit: 'm' })).toBe('3.5 m × 2 m = 7.01 m²');
   });
 });

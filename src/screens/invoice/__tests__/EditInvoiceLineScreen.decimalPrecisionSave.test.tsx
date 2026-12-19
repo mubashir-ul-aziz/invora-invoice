@@ -26,7 +26,7 @@ const renderScreen = (lineIndex: number | null) =>
 
 /** One submitting test per file — see the codebase-wide note on react-hook-form's async resolver. */
 describe('EditInvoiceLineScreen save (TC-INV-024)', () => {
-  it('saves the exact carried-over area, and reopening the line shows it truncated at the same price', async () => {
+  it('saves the exact carried-over area, and reopening the line shows it exactly at the same price', async () => {
     mockInvoiceTypeStore = createInvoiceTypeStore(new InMemoryBusinessRepository());
     useInvoiceDraftStore.getState().reset();
     useInvoiceDraftStore.getState().startCreate({ invoiceTypeId: 'area' });
@@ -38,7 +38,7 @@ describe('EditInvoiceLineScreen save (TC-INV-024)', () => {
     await fireEvent.changeText(view.getByTestId('field-width'), '2.25');
     await fireEvent.changeText(view.getByTestId('field-unitPrice'), '10');
     await fireEvent.press(view.getByTestId('field-measurementMode-total'));
-    await waitFor(() => expect(view.getByTestId('field-totalMeasurement').props.value).toBe('7.87'));
+    await waitFor(() => expect(view.getByTestId('field-totalMeasurement').props.value).toBe('7.875'));
     await fireEvent.press(view.getByTestId('save-invoice-line'));
 
     await waitFor(() => expect(navigation.goBack).toHaveBeenCalled());
@@ -48,7 +48,7 @@ describe('EditInvoiceLineScreen save (TC-INV-024)', () => {
     await view.unmount();
 
     const reopened = await renderScreen(0);
-    await waitFor(() => expect(reopened.getByTestId('field-totalMeasurement').props.value).toBe('7.87'));
+    await waitFor(() => expect(reopened.getByTestId('field-totalMeasurement').props.value).toBe('7.875'));
     expect(reopened.getByTestId('invoice-line-preview-subtotal')).toHaveTextContent('$78.75');
   });
 });
