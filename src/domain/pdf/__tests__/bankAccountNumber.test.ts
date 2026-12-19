@@ -66,7 +66,7 @@ describe('bank account number on the invoice PDF', () => {
         '<div class="muted header-contact"><span class="contact-item">555-0000</span><span class="contact-sep">|</span><span class="contact-item"><a href="mailto:a@b.test">a@b.test</a></span><span class="contact-sep">|</span><span class="contact-item"><a href="https://acme.test">https://acme.test</a></span></div>\n      <div class="muted header-bank">Bank account: <span class="contact-value">PK36 SCBL 0000 0011 2345 6702</span></div>',
       );
       // Not under the invoice number.
-      expect(html).toContain('<div class="invoice-number">INV-01</div><div class="muted header-tax-id">Tax ID: TAX-9</div>\n      <div style="margin-top:6px"');
+      expect(html).toContain('<div class="invoice-number">INV-01</div>\n      <div style="margin-top:6px"');
     },
   );
 

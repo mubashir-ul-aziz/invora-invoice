@@ -62,7 +62,7 @@ const bank = (html: string) => /<div class="muted header-bank">.*?<\/div>/.exec(
 
 describe('invoice PDF header layout', () => {
   it.each<InvoiceTemplate>(['classic', 'modern', 'compact'])(
-    'left column: logo | name + address, then phone | email | website, bank account; right: invoice, number, Tax ID, status (%s)',
+    'left column: logo | name + address, then phone | email | website, bank account; right: invoice, number, status (%s)',
     (template) => {
       const h = header(render({ taxId: 'TAX-9' }, template, 'data:image/png;base64,AAAA'));
       const order = [
@@ -73,11 +73,12 @@ describe('invoice PDF header layout', () => {
         '<div class="muted header-bank">',
         '<div class="header-invoice">',
         '<div class="invoice-title">Invoice</div>',
-        '<div class="invoice-number">INV-01</div><div class="muted header-tax-id">Tax ID: TAX-9</div>',
-        'class="status-badge"',
+        '<div class="invoice-number">INV-01</div>\n      <div style="margin-top:6px" class="status-badge">',
       ].map((marker) => h.indexOf(marker));
       expect(order.every((index) => index >= 0)).toBe(true);
       expect([...order].sort((a, b) => a - b)).toEqual(order);
+      // The Tax ID is no longer in the header.
+      expect(h).not.toContain('Tax ID');
       // The address is inside the name block, beside the logo.
       expect(h).toMatch(/<div class="header-business">\s*<div class="business-name">Acme<\/div>\s*<div class="muted header-address">/);
     },
@@ -107,9 +108,61 @@ describe('invoice PDF header layout', () => {
     );
     expect(contact(render({ website: null })).match(/contact-sep/g)).toHaveLength(1);
     const h = header(render({ phone: null, email: null, website: null, bankAccountNumber: null, address: null, taxId: null }));
-    for (const cls of ['header-contact"', 'header-bank"', 'header-address"', 'header-tax-id"', 'Bank account', 'Tax ID']) {
+    for (const cls of ['header-contact"', 'header-bank"', 'header-address"', 'Bank account', 'Tax ID']) {
       expect(h).not.toContain(cls);
     }
+  });
+
+  describe('business Tax ID in the Details column', () => {
+    const details = (html: string) => html.slice(html.indexOf('<div class="bill-details"'), html.indexOf('<table class="items'));
+    const renderWithDue = (dueDate: string | null, taxId: string | null, template: InvoiceTemplate = 'classic') =>
+      renderInvoiceHtml(
+        buildInvoicePdfData({
+          template,
+          invoice: { ...invoice, dueDate },
+          totals: { subtotal: 0, discountTotal: 0, taxTotal: 0, grandTotal: 0 },
+          status: 'unpaid',
+          payments: [],
+          business: { ...business, taxId },
+          customer: null,
+          fieldConfig: resolveInvoiceFieldConfig({ invoiceTypeId: 'general', customFieldKeys: [] }),
+          logoDataUri: null,
+        }),
+      );
+
+    it.each<InvoiceTemplate>(['classic', 'modern', 'compact'])('sits directly below the Due date, styled like the date rows (%s)', (template) => {
+      const html = renderWithDue('2026-02-01', 'TAX-9', template);
+      expect(details(html)).toMatch(
+        /<div class="details-row">Due date: [^<]*<\/div>\s*<div class="details-row">Tax ID: TAX-9<\/div>\s*<\/div>/,
+      );
+      expect(header(html)).not.toContain('Tax ID');
+    });
+
+    it('sits directly below the Invoice date when there is no due date', () => {
+      const d = details(renderWithDue(null, 'TAX-9'));
+      expect(d).not.toContain('Due date');
+      expect(d).toMatch(/<div class="details-row">Invoice date: [^<]*<\/div>\s*<div class="details-row">Tax ID: TAX-9<\/div>/);
+    });
+
+    it('adds no row when the business has no Tax ID', () => {
+      for (const taxId of [null, '']) {
+        const d = details(renderWithDue('2026-02-01', taxId));
+        expect(d).not.toContain('Tax ID');
+        expect(d.match(/class="details-row"/g)).toHaveLength(2);
+      }
+    });
+  });
+
+  it('shows the logo in a fixed 48×48 box, scaled to fit without stretching or cropping', () => {
+    const html = render({}, 'classic', 'data:image/png;base64,AAAA');
+    const logoRule = /\.logo \{[^}]*\}/.exec(html)?.[0] ?? '';
+    expect(logoRule).toContain('width: 48px;');
+    expect(logoRule).toContain('height: 48px;');
+    expect(logoRule).toContain('object-fit: contain;');
+    expect(logoRule).not.toContain('max-width');
+    expect(logoRule).not.toContain('max-height');
+    // The wrapper keeps its 20px gap before the business name.
+    expect(html).toContain('.header-logo { flex: 0 0 auto; margin-right: 20px; }');
   });
 
   it('leaves out the logo box when there is no logo', () => {

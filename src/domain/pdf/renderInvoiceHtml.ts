@@ -53,18 +53,17 @@ const BASE_CSS = `
   /* Top: 2px + the 24px @page top margin (PDF_PAGE_TOP_MARGIN) = the 26px page 1 always had. */
   body { margin: 2px 30px 26px; font-family: Arial, Helvetica, sans-serif; font-size: 10pt; line-height: 1.4; color: #1a1a1a; }
   /* Header: two columns. Left = business info (logo | name + address, then
-     phone | email | website, then bank account), wrapping inside its own column; right = invoice title/number/Tax ID/status. */
+     phone | email | website, then bank account), wrapping inside its own column; right = invoice title/number/status. */
   .header { display: flex; align-items: flex-start; margin-bottom: 18px; }
   .header-info { flex: 1 1 auto; min-width: 0; margin-right: 14px; }
   .header-brand { display: flex; align-items: center; }
   .header-logo { flex: 0 0 auto; margin-right: 20px; }
-  .logo { display: block; max-height: 48px; max-width: 140px; object-fit: contain; }
+  .logo { display: block; width: 48px; height: 48px; object-fit: contain; }
   .header-business { flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; }
   .header-business .header-address { margin-top: 3px; }
   /* Never squeezed by a long business name: its own width, up to 45%; only a single over-long word (invoice number) breaks. */
   .header-invoice { flex: 0 0 auto; max-width: 45%; text-align: right; overflow-wrap: break-word; }
   .header-address { overflow-wrap: anywhere; }
-  .header-tax-id { margin-top: 2px; }
   .header-contact, .header-bank { margin-top: 5px; }
   /* An item that doesn't fit the rest of the line moves whole to the next line; it only breaks if it's wider than the column. */
   .contact-item { display: inline-block; max-width: 100%; overflow-wrap: anywhere; vertical-align: top; }
@@ -266,8 +265,9 @@ export function renderInvoiceHtml(data: InvoicePdfData): string {
   const headerAddress = data.business.address
     ? `<div class="muted header-address">${escapeHtmlMultiline(data.business.address)}</div>`
     : '';
-  const headerTaxId = data.business.taxId
-    ? `<div class="muted header-tax-id">${escapeHtml(`Tax ID: ${data.business.taxId}`)}</div>`
+  // The business Tax ID sits in the Details column, below the dates.
+  const detailsTaxId = data.business.taxId
+    ? `<div class="details-row">${escapeHtml(`Tax ID: ${data.business.taxId}`)}</div>`
     : '';
 
   return `<!doctype html>
@@ -291,7 +291,7 @@ export function renderInvoiceHtml(data: InvoicePdfData): string {
     </div>
     <div class="header-invoice">
       <div class="invoice-title">Invoice</div>
-      <div class="invoice-number">${escapeHtml(data.invoiceNumber)}</div>${headerTaxId}
+      <div class="invoice-number">${escapeHtml(data.invoiceNumber)}</div>
       <div style="margin-top:6px" class="status-badge">${escapeHtml(data.statusLabel)}</div>
     </div>
   </div>
@@ -306,6 +306,7 @@ export function renderInvoiceHtml(data: InvoicePdfData): string {
       <div class="section-title">Details</div>
       <div class="details-row">Invoice date: ${escapeHtml(formatDate(data.issueDate))}</div>
       ${data.dueDate ? `<div class="details-row">Due date: ${escapeHtml(formatDate(data.dueDate))}</div>` : ''}
+      ${detailsTaxId}
     </div>
   </div>
 
