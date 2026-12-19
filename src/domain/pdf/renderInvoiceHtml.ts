@@ -52,8 +52,26 @@ const BASE_CSS = `
   * { box-sizing: border-box; }
   /* Top: 2px + the 24px @page top margin (PDF_PAGE_TOP_MARGIN) = the 26px page 1 always had. */
   body { margin: 2px 30px 26px; font-family: Arial, Helvetica, sans-serif; font-size: 10pt; line-height: 1.4; color: #1a1a1a; }
-  .header { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; margin-bottom: 14px; }
-  .logo { max-height: 48px; max-width: 140px; object-fit: contain; margin-bottom: 6px; }
+  /* Header: two columns. Left = business info (logo | name + address, then
+     phone | email | website, then bank account), wrapping inside its own column; right = invoice title/number/Tax ID/status. */
+  .header { display: flex; align-items: flex-start; margin-bottom: 18px; }
+  .header-info { flex: 1 1 auto; min-width: 0; margin-right: 14px; }
+  .header-brand { display: flex; align-items: center; }
+  .header-logo { flex: 0 0 auto; margin-right: 20px; }
+  .logo { display: block; max-height: 48px; max-width: 140px; object-fit: contain; }
+  .header-business { flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; }
+  .header-business .header-address { margin-top: 3px; }
+  /* Never squeezed by a long business name: its own width, up to 45%; only a single over-long word (invoice number) breaks. */
+  .header-invoice { flex: 0 0 auto; max-width: 45%; text-align: right; overflow-wrap: break-word; }
+  .header-address { overflow-wrap: anywhere; }
+  .header-tax-id { margin-top: 2px; }
+  .header-contact, .header-bank { margin-top: 5px; }
+  /* An item that doesn't fit the rest of the line moves whole to the next line; it only breaks if it's wider than the column. */
+  .contact-item { display: inline-block; max-width: 100%; overflow-wrap: anywhere; vertical-align: top; }
+  /* The bank number moves to the next line in full rather than splitting after part of it. */
+  .contact-value { display: inline-block; max-width: 100%; overflow-wrap: anywhere; vertical-align: top; }
+  .contact-sep { display: inline-block; margin: 0 6px; }
+  .header a, .bill-to-contact a { color: inherit; text-decoration: none; }
   .business-name { font-size: 15pt; font-weight: 700; }
   .invoice-title { font-size: 16pt; font-weight: 700; }
   .invoice-number { font-size: 10pt; font-weight: 600; color: #444; margin-top: 2px; }
@@ -107,6 +125,9 @@ const BASE_CSS = `
   .notes-terms { display: flex; gap: 20px; margin-top: 14px; page-break-inside: avoid; break-inside: avoid; }
   .notes-terms > div { flex: 1; font-size: 9.5pt; line-height: 1.4; }
   .two-col { display: flex; justify-content: space-between; gap: 20px; }
+  /* Bill To wraps inside its own column; the Details column keeps its width, so the dates never break. */
+  .bill-to { flex: 1 1 auto; min-width: 0; }
+  .bill-details { flex: 0 0 auto; max-width: 45%; }
 `;
 
 function addressBlock(lines: (string | null)[]): string {
@@ -114,6 +135,61 @@ function addressBlock(lines: (string | null)[]): string {
     .filter((line): line is string => !!line)
     .map((line) => `<div>${escapeHtml(line)}</div>`)
     .join('');
+}
+
+/** A `mailto:` link for an email that is one unbroken word, otherwise null (printed as plain text). */
+function emailHref(email: string): string | null {
+  const trimmed = email.trim();
+  return /^[^\s@]+@[^\s@]+$/.test(trimmed) ? `mailto:${trimmed}` : null;
+}
+
+/** A web link for a website value: kept as is with http(s)://, `https://` added to a bare domain; null when it has spaces. */
+function websiteHref(website: string): string | null {
+  const trimmed = website.trim();
+  if (!trimmed || /\s/.test(trimmed)) {
+    return null;
+  }
+  return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+}
+
+function contactItem(text: string, href: string | null): string {
+  const label = escapeHtml(text);
+  return `<span class="contact-item">${href ? `<a href="${escapeHtml(href)}">${label}</a>` : label}</span>`;
+}
+
+/** Phone | Email | Website in one row, wrapping when it doesn't fit; only filled fields and the separators between them. */
+function contactRow(business: InvoicePdfData['business']): string {
+  const items = [
+    business.phone ? contactItem(business.phone, null) : null,
+    business.email ? contactItem(business.email, emailHref(business.email)) : null,
+    business.website ? contactItem(business.website, websiteHref(business.website)) : null,
+  ];
+  return joinContactItems(items, 'muted header-contact');
+}
+
+/** The bank account on its own line, always below the contact row; the number moves to the next line whole if it doesn't fit after the label. */
+function bankAccountLine(business: InvoicePdfData['business']): string {
+  return business.bankAccountNumber
+    ? `<div class="muted header-bank">Bank account: <span class="contact-value">${escapeHtml(business.bankAccountNumber)}</span></div>`
+    : '';
+}
+
+/** Bill To: Phone | Email | Website in one row, laid out like the business contact row. */
+function customerContactRow(customer: InvoicePdfData['customer']): string {
+  return joinContactItems(
+    [
+      customer.phone ? contactItem(customer.phone, null) : null,
+      customer.email ? contactItem(customer.email, emailHref(customer.email)) : null,
+      customer.website ? contactItem(customer.website, websiteHref(customer.website)) : null,
+    ],
+    'bill-to-contact',
+  );
+}
+
+/** The filled items joined by a small "|" separator, in one wrapping row; nothing at all when every item is empty. */
+function joinContactItems(items: (string | null)[], className: string): string {
+  const filled = items.filter((item): item is string => !!item);
+  return filled.length ? `<div class="${className}">${filled.join('<span class="contact-sep">|</span>')}</div>` : '';
 }
 
 /** Unambiguous day-month-year display (BUG-19) — see `formatDisplayDate`. */
@@ -186,6 +262,14 @@ export function renderInvoiceHtml(data: InvoicePdfData): string {
       ? `<tr><td>Overpaid</td><td>${escapeHtml(formatMoney(data.payment.overpaid, data.currency))}</td></tr>`
       : `<tr><td>Remaining</td><td>${escapeHtml(formatMoney(data.payment.remaining, data.currency))}</td></tr>`;
 
+  // The address sits under the business name and keeps the line breaks typed into the multi-line Business Address field.
+  const headerAddress = data.business.address
+    ? `<div class="muted header-address">${escapeHtmlMultiline(data.business.address)}</div>`
+    : '';
+  const headerTaxId = data.business.taxId
+    ? `<div class="muted header-tax-id">${escapeHtml(`Tax ID: ${data.business.taxId}`)}</div>`
+    : '';
+
   return `<!doctype html>
 <html>
 <head>
@@ -194,32 +278,31 @@ export function renderInvoiceHtml(data: InvoicePdfData): string {
 </head>
 <body class="tpl-${data.template}">
   <div class="header">
-    <div>
-      ${data.logoDataUri ? `<img class="logo" src="${data.logoDataUri}" />` : ''}
-      <div class="business-name">${escapeHtml(data.business.businessName)}</div>
-      <div class="muted">${addressBlock([
-        data.business.address,
-        data.business.phone,
-        data.business.email,
-        data.business.website,
-        data.business.bankAccountNumber ? `Bank account: ${data.business.bankAccountNumber}` : null,
-        data.business.taxId ? `Tax ID: ${data.business.taxId}` : null,
-      ])}</div>
+    <div class="header-info">
+      <div class="header-brand">
+        ${data.logoDataUri ? `<div class="header-logo"><img class="logo" src="${data.logoDataUri}" /></div>` : ''}
+        <div class="header-business">
+          <div class="business-name">${escapeHtml(data.business.businessName)}</div>
+          ${headerAddress}
+        </div>
+      </div>
+      ${contactRow(data.business)}
+      ${bankAccountLine(data.business)}
     </div>
-    <div style="text-align:right">
+    <div class="header-invoice">
       <div class="invoice-title">Invoice</div>
-      <div class="invoice-number">${escapeHtml(data.invoiceNumber)}</div>
+      <div class="invoice-number">${escapeHtml(data.invoiceNumber)}</div>${headerTaxId}
       <div style="margin-top:6px" class="status-badge">${escapeHtml(data.statusLabel)}</div>
     </div>
   </div>
 
   <div class="section two-col">
-    <div>
+    <div class="bill-to">
       <div class="section-title">Bill to</div>
       <div class="customer-name">${escapeHtml(data.customer.name)}</div>
-      <div class="muted">${addressBlock([data.customer.address, data.customer.phone, data.customer.email, data.customer.website])}</div>
+      <div class="muted">${addressBlock([data.customer.address])}${customerContactRow(data.customer)}</div>
     </div>
-    <div style="text-align:right">
+    <div class="bill-details" style="text-align:right">
       <div class="section-title">Details</div>
       <div class="details-row">Invoice date: ${escapeHtml(formatDate(data.issueDate))}</div>
       ${data.dueDate ? `<div class="details-row">Due date: ${escapeHtml(formatDate(data.dueDate))}</div>` : ''}

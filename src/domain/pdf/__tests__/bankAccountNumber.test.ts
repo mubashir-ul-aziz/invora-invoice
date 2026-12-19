@@ -56,17 +56,17 @@ function build(profile: BusinessProfile | null, template: InvoiceTemplate = 'cla
 
 describe('bank account number on the invoice PDF', () => {
   it.each<InvoiceTemplate>(['classic', 'modern', 'compact'])(
-    'prints it on the left, right under the website, in the same style as the email (%s)',
+    'prints it on its own line below the phone | email | website row, in the same style (%s)',
     (template) => {
       const html = renderInvoiceHtml(
         build({ ...business, email: 'a@b.test', website: 'https://acme.test', taxId: 'TAX-9' }, template),
       );
-      // Same `muted` block as phone/email/website, one plain line each, between website and Tax ID.
+      // Phone | email | website row, then the bank account line below it, the full number kept.
       expect(html).toContain(
-        '<div>a@b.test</div><div>https://acme.test</div><div>Bank account: PK36 SCBL 0000 0011 2345 6702</div><div>Tax ID: TAX-9</div>',
+        '<div class="muted header-contact"><span class="contact-item">555-0000</span><span class="contact-sep">|</span><span class="contact-item"><a href="mailto:a@b.test">a@b.test</a></span><span class="contact-sep">|</span><span class="contact-item"><a href="https://acme.test">https://acme.test</a></span></div>\n      <div class="muted header-bank">Bank account: <span class="contact-value">PK36 SCBL 0000 0011 2345 6702</span></div>',
       );
-      // No longer under the invoice number.
-      expect(html).toContain('<div class="invoice-number">INV-01</div>\n      <div style="margin-top:6px"');
+      // Not under the invoice number.
+      expect(html).toContain('<div class="invoice-number">INV-01</div><div class="muted header-tax-id">Tax ID: TAX-9</div>\n      <div style="margin-top:6px"');
     },
   );
 
@@ -80,7 +80,7 @@ describe('bank account number on the invoice PDF', () => {
 
   it('escapes it', () => {
     const html = renderInvoiceHtml(build({ ...business, bankAccountNumber: '<b>12</b>' }));
-    expect(html).toContain('Bank account: &lt;b&gt;12&lt;/b&gt;');
+    expect(html).toContain('Bank account: <span class="contact-value">&lt;b&gt;12&lt;/b&gt;</span>');
   });
 
   it('uses the current business profile even for an invoice with a frozen business snapshot', () => {

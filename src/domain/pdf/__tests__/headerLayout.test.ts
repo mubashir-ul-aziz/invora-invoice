@@ -1,0 +1,146 @@
+import type { BusinessProfile } from '@/domain/business/types';
+import { resolveInvoiceFieldConfig } from '@/domain/invoiceType/types';
+import type { Invoice } from '@/domain/invoice/types';
+
+import { buildInvoicePdfData } from '../buildInvoicePdfData';
+import { renderInvoiceHtml } from '../renderInvoiceHtml';
+import type { InvoiceTemplate } from '../types';
+
+const business: BusinessProfile = {
+  id: 'default',
+  businessName: 'Acme',
+  logoUri: null,
+  address: '1 Main St',
+  phone: '555-0000',
+  email: 'info@example.com',
+  website: 'www.example.com',
+  currency: 'USD',
+  taxId: null,
+  bankAccountNumber: 'GB82WEST12345698765432',
+  businessCode: '483920',
+  invoicePrefix: 'INV-',
+  nextInvoiceNumber: 2,
+  updatedAt: '',
+};
+
+const invoice: Invoice = {
+  id: 'inv-1',
+  invoiceNumber: 'INV-01',
+  customerId: 'c1',
+  customerName: 'Customer',
+  invoiceTypeId: 'general',
+  issueDate: '2026-01-01',
+  dueDate: null,
+  notes: null,
+  terms: null,
+  items: [],
+  createdAt: '',
+  updatedAt: '',
+};
+
+function render(profile: Partial<BusinessProfile>, template: InvoiceTemplate = 'classic', logoDataUri: string | null = null) {
+  return renderInvoiceHtml(
+    buildInvoicePdfData({
+      template,
+      invoice,
+      totals: { subtotal: 0, discountTotal: 0, taxTotal: 0, grandTotal: 0 },
+      status: 'unpaid',
+      payments: [],
+      business: { ...business, ...profile },
+      customer: null,
+      fieldConfig: resolveInvoiceFieldConfig({ invoiceTypeId: 'general', customFieldKeys: [] }),
+      logoDataUri,
+    }),
+  );
+}
+
+/** The header markup only, so customer/table content can't satisfy an assertion. */
+const header = (html: string) => html.slice(html.indexOf('<div class="header">'), html.indexOf('<div class="section two-col">'));
+const contact = (html: string) => /<div class="muted header-contact">.*?<\/div>/.exec(html)?.[0] ?? '';
+
+const bank = (html: string) => /<div class="muted header-bank">.*?<\/div>/.exec(html)?.[0] ?? '';
+
+describe('invoice PDF header layout', () => {
+  it.each<InvoiceTemplate>(['classic', 'modern', 'compact'])(
+    'left column: logo | name + address, then phone | email | website, bank account; right: invoice, number, Tax ID, status (%s)',
+    (template) => {
+      const h = header(render({ taxId: 'TAX-9' }, template, 'data:image/png;base64,AAAA'));
+      const order = [
+        '<div class="header-logo"><img class="logo"',
+        '<div class="business-name">Acme</div>',
+        '<div class="muted header-address">1 Main St</div>',
+        '<div class="muted header-contact">',
+        '<div class="muted header-bank">',
+        '<div class="header-invoice">',
+        '<div class="invoice-title">Invoice</div>',
+        '<div class="invoice-number">INV-01</div><div class="muted header-tax-id">Tax ID: TAX-9</div>',
+        'class="status-badge"',
+      ].map((marker) => h.indexOf(marker));
+      expect(order.every((index) => index >= 0)).toBe(true);
+      expect([...order].sort((a, b) => a - b)).toEqual(order);
+      // The address is inside the name block, beside the logo.
+      expect(h).toMatch(/<div class="header-business">\s*<div class="business-name">Acme<\/div>\s*<div class="muted header-address">/);
+    },
+  );
+
+  it('puts phone, email and website in that order with a separator between each', () => {
+    expect(contact(render({}))).toBe(
+      '<div class="muted header-contact">'
+        + '<span class="contact-item">555-0000</span><span class="contact-sep">|</span>'
+        + '<span class="contact-item"><a href="mailto:info@example.com">info@example.com</a></span><span class="contact-sep">|</span>'
+        + '<span class="contact-item"><a href="https://www.example.com">www.example.com</a></span></div>',
+    );
+  });
+
+  it('always prints the bank account on its own line below the contact row', () => {
+    expect(bank(render({}))).toBe(
+      '<div class="muted header-bank">Bank account: <span class="contact-value">GB82WEST12345698765432</span></div>',
+    );
+    expect(contact(render({}))).not.toContain('Bank account');
+    // Still printed when the contact row is empty.
+    expect(bank(render({ phone: null, email: null, website: null }))).toContain('GB82WEST12345698765432');
+  });
+
+  it('shows only the filled fields, with no empty labels or stray separators', () => {
+    expect(contact(render({ phone: null, email: null }))).toBe(
+      '<div class="muted header-contact"><span class="contact-item"><a href="https://www.example.com">www.example.com</a></span></div>',
+    );
+    expect(contact(render({ website: null })).match(/contact-sep/g)).toHaveLength(1);
+    const h = header(render({ phone: null, email: null, website: null, bankAccountNumber: null, address: null, taxId: null }));
+    for (const cls of ['header-contact"', 'header-bank"', 'header-address"', 'header-tax-id"', 'Bank account', 'Tax ID']) {
+      expect(h).not.toContain(cls);
+    }
+  });
+
+  it('leaves out the logo box when there is no logo', () => {
+    expect(header(render({}))).not.toContain('header-logo"');
+  });
+
+  it('keeps the line breaks of a multi-line address', () => {
+    const h = header(render({ address: 'Unit 4, Block B\nIndustrial Estate\nKarachi' }));
+    expect(h).toContain('<div class="muted header-address">Unit 4, Block B<br>Industrial Estate<br>Karachi</div>');
+  });
+
+  it('prints long values in full: a 35-character bank account, long email, website, name and address', () => {
+    const long = {
+      businessName: 'The Very Long Business Name Trading And General Supplies Company International',
+      email: 'accounts.receivable.department@very-long-business-domain-name.example.com',
+      website: 'https://www.very-long-business-domain-name.example.com/invoices/and/more/path',
+      bankAccountNumber: 'LC55HEMM000100010012001200023015AB9',
+      address: 'Office 1204, 12th Floor, Some Very Long Tower Name, Plot 45-C, Main Boulevard, Phase 6, City, Country',
+    };
+    expect(long.bankAccountNumber).toHaveLength(35);
+    const h = header(render(long));
+    expect(h).toContain(`Bank account: <span class="contact-value">${long.bankAccountNumber}</span>`);
+    expect(h).toContain(`>${long.email}</a>`);
+    expect(h).toContain(`<a href="${long.website}">${long.website}</a>`);
+    expect(h).toContain(long.address);
+    expect(h).toContain(long.businessName);
+  });
+
+  it('escapes link targets and prints values that are not valid links as plain text', () => {
+    const h = contact(render({ email: 'a"b@x.test', website: 'not a url' }));
+    expect(h).toContain('<a href="mailto:a&quot;b@x.test">a&quot;b@x.test</a>');
+    expect(h).toContain('<span class="contact-item">not a url</span>');
+  });
+});
