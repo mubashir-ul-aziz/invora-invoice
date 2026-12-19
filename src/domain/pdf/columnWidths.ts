@@ -1,6 +1,6 @@
 import type { InvoiceItemSnapshot } from '@/domain/invoice/types';
 
-import type { PdfItemColumn } from './itemColumns';
+import type { PdfTableColumn } from './itemColumns';
 import type { PdfPageSize } from './pageSize';
 
 /** CSS px per pt (the print engine lays the page out at 96 px per inch). */
@@ -21,18 +21,12 @@ const CELL_PADDING_PX = 12;
 
 /**
  * Text is measured with approximate glyph widths, not a real font engine, so every estimate is padded: a little
- * too wide only costs the Item column a few px; too narrow would wrap an amount.
+ * too wide only costs the Item column a few px; too narrow would push a no-wrap amount over its cell's edge.
  */
 const SAFETY_FACTOR = 1.12;
 
 /** Bold header text is a bit wider than regular body text. */
 const BOLD_FACTOR = 1.08;
-
-/** The Item column never gets squeezed below this share of the table: it carries the name and description. */
-const ITEM_COLUMN_MIN_SHARE = 0.22;
-
-/** Free-text columns (SKU, Unit, a measurement formula) wrap rather than grow past this. */
-const WRAPPING_COLUMN_MAX_PX = 110;
 
 /** Approximate advance width of one character, in em, wide enough for Arial, Helvetica and Georgia. */
 function charWidthEm(char: string): number {
@@ -40,7 +34,7 @@ function charWidthEm(char: string): number {
   if (/[.,:;'!|il ]/.test(char)) return 0.3;
   if (char === '-') return 0.36;
   if (char === '—' || /[mwMW]/.test(char)) return 0.9;
-  if (/[A-Z$€£¥₹]/.test(char)) return 0.7;
+  if (/[A-Z$€£¥₹#]/.test(char)) return 0.7;
   return 0.56;
 }
 
@@ -51,27 +45,24 @@ export function estimateTextWidthPx(text: string, fontPx: number): number {
   return em * fontPx * SAFETY_FACTOR;
 }
 
-/** The width one column needs so its header and every value fit, padding included. */
-function neededWidthPx(column: PdfItemColumn, items: InvoiceItemSnapshot[], currency: string): number {
+/** The width one column needs so its header and every value (and note) fit on one line, padding included. */
+function neededWidthPx(column: PdfTableColumn, items: InvoiceItemSnapshot[], currency: string): number {
   let widest = estimateTextWidthPx(column.label, SMALL_FONT_PX) * BOLD_FACTOR;
-  for (const item of items) {
-    widest = Math.max(widest, estimateTextWidthPx(column.render(item, currency), CELL_FONT_PX));
+  items.forEach((item, index) => {
+    widest = Math.max(widest, estimateTextWidthPx(column.render(item, currency, index), CELL_FONT_PX));
     const note = column.renderNote?.(item);
     if (note) widest = Math.max(widest, estimateTextWidthPx(note, SMALL_FONT_PX));
-  }
-  const needed = widest + CELL_PADDING_PX;
-  return column.wraps ? Math.min(needed, WRAPPING_COLUMN_MAX_PX) : needed;
+  });
+  return widest + CELL_PADDING_PX;
 }
 
 /**
- * Percentage width of every item-table column, summing to 100. Each column other than Item gets the width its
- * own longest value needs, so a large amount like "-$51,394,820.00" is never squeezed into a fixed slot and
- * drawn over its neighbour; the Item column takes all the remaining width. On an invoice with so many wide
- * columns that the Item column would drop below `ITEM_COLUMN_MIN_SHARE`, the other columns shrink in proportion,
- * and their values wrap inside their own cell (at a thousands separator first) rather than overlap.
+ * Percentage width of every line-items column, summing to 100. #, Rate and Amount each get exactly the width their
+ * header or longest value needs, whichever is wider — they never wrap (`white-space: nowrap`), so "$3,086.25" is
+ * never split; the Item column takes all the remaining width, and its text wraps inside it.
  */
 export function computeItemColumnWidths(
-  columns: PdfItemColumn[],
+  columns: readonly PdfTableColumn[],
   items: InvoiceItemSnapshot[],
   currency: string,
   pageSize: PdfPageSize,
@@ -80,8 +71,6 @@ export function computeItemColumnWidths(
   const shares = columns.map((column) =>
     column.key === 'itemName' ? 0 : neededWidthPx(column, items, currency) / contentWidth,
   );
-  const othersTotal = shares.reduce((sum, share) => sum + share, 0);
-  const scale = othersTotal > 1 - ITEM_COLUMN_MIN_SHARE ? (1 - ITEM_COLUMN_MIN_SHARE) / othersTotal : 1;
-  const itemShare = 1 - othersTotal * scale;
-  return columns.map((column, index) => (column.key === 'itemName' ? itemShare : shares[index] * scale) * 100);
+  const itemShare = 1 - shares.reduce((sum, share) => sum + share, 0);
+  return columns.map((column, index) => (column.key === 'itemName' ? itemShare : shares[index]) * 100);
 }

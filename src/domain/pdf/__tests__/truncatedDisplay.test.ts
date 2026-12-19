@@ -74,9 +74,9 @@ describe('PDF numbers are truncated to 2 decimals, totals priced from the exact 
  */
 describe('PDF prints the exact AREA/VOLUME result it priced', () => {
   it.each([
-    ['area', { length: 3.5, width: 2.25, lengthUnit: 'm' }, '3.5 m × 2.25 m = 7.875 m²'],
-    ['area', { length: 3.5, width: 2.25, lengthUnit: 'm', measurementMode: 'total', totalMeasurement: 7.875 }, '7.875 m²'],
-    ['volume', { length: 3.5, width: 2.25, height: 1, lengthUnit: 'm' }, '3.5 m × 2.25 m × 1 m = 7.875 m³'],
+    ['area', { length: 3.5, width: 2.25, lengthUnit: 'm' }, 'Area: 3.5 × 2.25 = 7.875 m²'],
+    ['area', { length: 3.5, width: 2.25, lengthUnit: 'm', measurementMode: 'total', totalMeasurement: 7.875 }, 'Area: 7.875 m²'],
+    ['volume', { length: 3.5, width: 2.25, height: 1, lengthUnit: 'm' }, 'Volume: 3.5 × 2.25 × 1 = 7.875 m³'],
   ] as [InvoiceTypeId, Partial<InvoiceItemInput>, string][])('%s %p', (method, overrides, measurement) => {
     const { text, totals } = pdf(method, overrides);
     expect(totals).toEqual({ subtotal: 78.82, discountTotal: 7.88, taxTotal: 14.19, grandTotal: 85.13 });
@@ -90,14 +90,14 @@ describe('PDF prints the exact AREA/VOLUME result it priced', () => {
 
   it('the reported case: 3.5 m × 2.25 m at $10 prints 7.875 m² and $78.75', () => {
     const { text } = pdf('area', { length: 3.5, width: 2.25, lengthUnit: 'm', unitPrice: 10, discountPercent: null, taxPercent: null });
-    expect(text).toContain('3.5 m × 2.25 m = 7.875 m²');
+    expect(text).toContain('Area: 3.5 × 2.25 = 7.875 m²');
     expect(text).toContain('$78.75');
     expect(text).not.toContain('7.87 m²');
   });
 
-  it('a 6-decimal volume prints in full: 1.25 m × 1.25 m × 1.25 m = 1.953125 m³', () => {
+  it('a 6-decimal volume prints in full: Volume: 1.25 × 1.25 × 1.25 = 1.953125 m³', () => {
     const { text, totals } = pdf('volume', { length: 1.25, width: 1.25, height: 1.25, lengthUnit: 'm', unitPrice: 100, discountPercent: null, taxPercent: null });
-    expect(text).toContain('1.25 m × 1.25 m × 1.25 m = 1.953125 m³');
+    expect(text).toContain('Volume: 1.25 × 1.25 × 1.25 = 1.953125 m³');
     expect(totals.grandTotal).toBe(195.31); // 1.953125 × 100 = 195.3125
   });
 });

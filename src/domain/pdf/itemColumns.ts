@@ -211,9 +211,10 @@ function withMeasureLabel(column: PdfItemColumn, items: InvoiceItemSnapshot[]): 
 }
 
 /**
- * The columns one actual invoice prints: `getPdfItemColumns` for its pricing method, minus every optional column
- * no line has a value for (e.g. no line has a SKU, a discount or tax), so the Item column gets that room. Item,
- * Unit price and Total are always kept.
+ * The per-field columns one actual invoice has: `getPdfItemColumns` for its pricing method, minus every optional
+ * column no line has a value for (e.g. no line has a SKU, a discount or tax). Item, Unit price and Total are always
+ * kept. The in-app PDF preview prints these as its columns; the generated PDF prints only `PDF_ITEM_TABLE_COLUMNS`
+ * and puts these fields' values inside its Item cell (`getPdfItemDetailLines`).
  */
 export function getPdfItemColumnsForItems(
   fieldConfig: InvoiceFieldConfig,
@@ -223,4 +224,101 @@ export function getPdfItemColumnsForItems(
   return getPdfItemColumns(fieldConfig)
     .filter((column) => ALWAYS_SHOWN_KEYS.has(column.key) || items.some((item) => columnHasValue(column, item, currency)))
     .map((column) => withMeasureLabel(column, items));
+}
+
+/** One column of the generated PDF's line-items table. */
+export interface PdfTableColumn {
+  key: 'serial' | 'itemName' | 'rate' | 'amount';
+  label: string;
+  align: 'left' | 'center' | 'right';
+  /** The cell's (first-line) text for the line printed at position `index` (0-based). */
+  render: (item: InvoiceItemSnapshot, currency: string, index: number) => string;
+  /** Optional small second line under the value, e.g. "Total price" under a Total Item Price line's rate. */
+  renderNote?: (item: InvoiceItemSnapshot) => string | null;
+}
+
+/**
+ * The generated PDF's line-items table: always exactly #, Item, Rate, Amount, for every invoice type and both price
+ * modes. Every other field (SKU, Qty, measurements, Discount, Tax) is printed inside the Item cell instead — see
+ * `getPdfItemDetailLines`.
+ */
+export const PDF_ITEM_TABLE_COLUMNS: readonly PdfTableColumn[] = [
+  // One table for the whole invoice, so the numbering carries on across pages.
+  { key: 'serial', label: '#', align: 'center', render: (_item, _currency, index) => String(index + 1) },
+  { key: 'itemName', label: 'Item', align: 'left', render: (item) => item.itemName },
+  { key: 'rate', label: 'Rate', align: 'right', render: UNIT_PRICE_COLUMN.render, renderNote: UNIT_PRICE_COLUMN.renderNote },
+  { key: 'amount', label: 'Amount', align: 'right', render: TOTAL_COLUMN.render },
+];
+
+/** Field columns that are not printed on the Item cell's measurement line (they have a column or a line of their own). */
+const NOT_ON_MEASUREMENT_LINE = new Set<PdfItemColumn['key']>(['itemName', 'unitPrice', 'total', 'discount', 'tax']);
+
+/** Single-value measurement fields: entered as is, so printed "Label: value unit", never with "=". */
+const ENTERED_MEASUREMENT_KEYS = new Set<PdfItemColumn['key']>(['quantity', 'weight', 'length', 'width', 'height']);
+
+/**
+ * One field's part of the Item cell's measurement line. "=" appears only where a formula is applied:
+ * - AREA/VOLUME calculated from its dimensions: "Area: 3.5 × 2.25 = 7.875 m²" — the inputs without units, the
+ *   exact result from `describeLineMeasurement`;
+ * - a directly entered AREA/VOLUME total, and every other measurement: the value and unit only —
+ *   "Area: 7.875 m²", "Weight: 25 kg", "Qty: 5 hour", "Measure: 458 kg", "Qty: 5";
+ * - SKU and Unit are not measurements: "SKU ABC-12", "Unit pcs".
+ */
+function measurementPart(column: PdfItemColumn, item: InvoiceItemSnapshot, currency: string): string {
+  const value = column.render(item, currency);
+  if (column.key === 'measurement') {
+    const separator = value.lastIndexOf(' = ');
+    if (separator === -1) return `${column.label}: ${value}`;
+    // "3.5 m × 2.25 m = 7.875 m²": one input per "×"-separated factor, in length, width, height order.
+    const factorCount = value.slice(0, separator).split(' × ').length;
+    const inputs = [item.length, item.width, item.height].slice(0, factorCount).map((input) => formatMeasure(input ?? 0));
+    return `${column.label}: ${inputs.join(' × ')} = ${value.slice(separator + 3)}`;
+  }
+  return ENTERED_MEASUREMENT_KEYS.has(column.key) ? `${column.label}: ${value}` : `${column.label} ${value}`;
+}
+
+/** "Discount (20%)" — just "Discount" when the line has no percentage. */
+function withPercent(label: string, percent: number | null): string {
+  return percent != null ? `${label} (${formatMeasure(percent)}%)` : label;
+}
+
+/** "Discount (20%) −$7.88 · Tax (10%) +$14.17": only the parts the line has; '' when it has neither. */
+function discountTaxLine(item: InvoiceItemSnapshot, currency: string): string {
+  const parts: string[] = [];
+  if (item.discountAmount) parts.push(`${withPercent('Discount', item.discountPercent)} −${formatMoney(item.discountAmount, currency)}`);
+  if (item.taxAmount) parts.push(`${withPercent('Tax', item.taxPercent)} +${formatMoney(item.taxAmount, currency)}`);
+  return parts.join(' · ');
+}
+
+/**
+ * The lines printed under the item name in the PDF's Item cell, in order, each only when it has a value:
+ * 1. the description (when the invoice type has a description field);
+ * 2. the measurement line — every field the line has, joined with " · ", each measurement as
+ *    "Label: value", with "=" only where a formula is applied ("Area: 3.5 × 2.25 = 7.875 m²",
+ *    "SKU ABC-12 · Weight: 25 kg"); see `measurementPart`;
+ * 3. the Discount/Tax line.
+ *
+ * Returns a function of the line, so the invoice-wide work (which fields apply, the "Measure" label) is done once.
+ */
+export function getPdfItemDetailLines(
+  fieldConfig: InvoiceFieldConfig,
+  items: InvoiceItemSnapshot[],
+  currency: string,
+): (item: InvoiceItemSnapshot) => string[] {
+  const hasDescriptionField = fieldConfig.fields.some((field) => field.key === 'description');
+  const fieldColumns = getPdfItemColumnsForItems(fieldConfig, items, currency).filter(
+    (column) => !NOT_ON_MEASUREMENT_LINE.has(column.key),
+  );
+  return (item) => {
+    const lines: string[] = [];
+    if (hasDescriptionField && item.description) lines.push(item.description);
+    const measurement = fieldColumns
+      .filter((column) => columnHasValue(column, item, currency))
+      .map((column) => measurementPart(column, item, currency))
+      .join(' · ');
+    if (measurement) lines.push(measurement);
+    const adjustments = discountTaxLine(item, currency);
+    if (adjustments) lines.push(adjustments);
+    return lines;
+  };
 }

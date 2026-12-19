@@ -80,12 +80,11 @@ describe('renderInvoiceHtml', () => {
     expect(html).toContain('Nuts &amp; Bolts &lt;Ltd&gt;'); // customer, escaped
     expect(html).toContain('INV-42'); // invoice number
     expect(html).toContain('Copper Wire'); // item
-    expect(html).toContain('CW-2'); // sku
-    expect(html).toContain('kg'); // unit
-    expect(html).toContain('>5<'); // quantity and weight both render "5"
-    expect(html).toContain('$20.00'); // unit price
-    expect(html).toContain('-$10.00'); // discount
-    expect(html).toContain('$7.20'); // tax
+    // SKU, quantity, unit and weight, then discount and tax, inside the Item cell.
+    expect(html).toContain('<span class="item-desc">SKU CW-2 · Qty: 5 · Unit kg · Weight: 5</span>');
+    expect(html).toContain('<span class="item-desc">Discount (10%) −$10.00 · Tax (8%) +$7.20</span>');
+    expect(html).toContain('$20.00'); // rate
+    expect(html).toContain('-$10.00'); // totals discount
     expect(html).toContain('$97.20'); // grand total
     expect(html).toContain('Paid');
     expect(html).toContain('Remaining');
@@ -314,22 +313,85 @@ describe('renderInvoiceHtml word capitalization', () => {
 });
 
 describe('renderInvoiceHtml item table layout', () => {
-  const headers = (html: string) =>
-    [...html.matchAll(/<th[^>]*>([^<]*)<\/th>/g)].map((m) => m[1]).filter((h) => !['Date', 'Method', 'Reference', 'Amount'].includes(h));
+  /** The line-items table's header labels and its body rows. */
+  const table = (html: string) => {
+    const match = html.match(/<table class="items line-items">[\s\S]*?<thead>([\s\S]*?)<\/thead>[\s\S]*?<tbody>([\s\S]*?)<\/tbody>/);
+    if (!match) throw new Error('line-items table not found');
+    return {
+      headers: [...match[1].matchAll(/<th[^>]*>([^<]*)<\/th>/g)].map((m) => m[1]),
+      rows: [...match[2].matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map((m) => m[1]),
+      body: match[2],
+    };
+  };
+  const cells = (row: string) => [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((m) => m[1]);
 
-  it('leaves out columns no line filled in, so Item gets their room', () => {
-    const data = buildData('classic');
-    data.items = [{ ...weightLine, sku: null, unit: null, discountAmount: 0, taxAmount: 0, discountPercent: null, taxPercent: null }];
-    const html = renderInvoiceHtml(data);
-    expect(headers(html)).toEqual(['Item', 'Qty', 'Weight', 'Unit price', 'Total']);
+  it('has exactly the columns #, Item, Rate, Amount in unit-price mode', () => {
+    const html = renderInvoiceHtml(buildData('classic'));
+    expect(table(html).headers).toEqual(['#', 'Item', 'Rate', 'Amount']);
+    expect(html.match(/<col style/g)).toHaveLength(4);
   });
 
-  it('lets a large amount wrap at a thousands separator instead of drawing over the next cell', () => {
+  it('has exactly the columns #, Item, Rate, Amount in total-price mode', () => {
     const data = buildData('modern');
-    data.items = [{ ...weightLine, discountAmount: 51394820, taxAmount: 12384.32, lineTotal: 1419384.96 }];
+    data.items = [{ ...weightLine, priceMode: 'total', unitPrice: 0, totalPrice: 900, subtotal: 900 }];
+    expect(table(renderInvoiceHtml(data)).headers).toEqual(['#', 'Item', 'Rate', 'Amount']);
+  });
+
+  it('numbers the lines 1..n in the # column', () => {
+    const data = buildData('compact');
+    data.items = [1, 2, 3, 4].map((n) => ({ ...weightLine, id: `line-${n}`, itemName: `Item ${n}` }));
+    const { rows } = table(renderInvoiceHtml(data));
+    expect(rows.map((row) => cells(row)[0])).toEqual(['1', '2', '3', '4']);
+    expect(rows[0]).toMatch(/^<td class="serial">1<\/td>/);
+  });
+
+  it('prints the item name in bold, then description, measurement and discount/tax lines', () => {
+    const data = buildData('classic');
+    data.fieldConfig = resolveInvoiceFieldConfig({
+      invoiceTypeId: 'custom',
+      customFieldKeys: ['itemName', 'description', 'sku', 'quantity', 'unit', 'weight', 'unitPrice', 'discount', 'tax'],
+    });
+    const { rows } = table(renderInvoiceHtml(data));
+    expect(cells(rows[0])[1]).toBe(
+      '<span class="item-name">Copper Wire</span>'
+        + '<span class="item-desc">High-grade copper wire, 2mm</span>'
+        + '<span class="item-desc">SKU CW-2 · Qty: 5 · Unit kg · Weight: 5</span>'
+        + '<span class="item-desc">Discount (10%) −$10.00 · Tax (8%) +$7.20</span>',
+    );
+    expect(cells(rows[0]).slice(2)).toEqual(['$20.00', '$97.20']);
+  });
+
+  it('adds no discount/tax line when the line has neither', () => {
+    const data = buildData('classic');
+    data.items = [{ ...weightLine, discountAmount: 0, taxAmount: 0, discountPercent: null, taxPercent: null, lineTotal: 100 }];
+    const { body } = table(renderInvoiceHtml(data));
+    expect(body).not.toContain('Discount');
+    expect(body).not.toContain('Tax');
+  });
+
+  it('puts no <wbr> in money cells, and never wraps #, Rate or Amount', () => {
+    const data = buildData('modern');
+    data.items = [{ ...weightLine, unitPrice: 1000, discountAmount: 51394820, taxAmount: 12384.32, lineTotal: 1419384.96 }];
     const html = renderInvoiceHtml(data);
-    expect(html).toContain('-$51,<wbr>394,<wbr>820.00');
-    expect(html).not.toMatch(/td\.num\s*\{\s*white-space:\s*nowrap/);
+    expect(html).not.toContain('<wbr>');
+    expect(html).toContain('<td class="num">$1,000.00</td>');
+    expect(html).toContain('<td class="num">$1,419,384.96</td>');
+    expect(html).toContain(
+      'table.line-items th.num, table.line-items td.num, table.line-items th.serial, table.line-items td.serial { white-space: nowrap;',
+    );
+  });
+
+  it.each(['a4', 'letter'] as const)('keeps a 4-digit amount on one line, in a column wide enough for it (%s)', (pageSize) => {
+    const data = { ...buildData('classic'), pageSize };
+    data.items = [{ ...weightLine, unitPrice: 1000, lineTotal: 3086.25 }];
+    const html = renderInvoiceHtml(data);
+    expect(html).toContain('<td class="num">$3,086.25</td>');
+    const widths = [...html.matchAll(/<col style="width:([\d.]+)%" \/>/g)].map((m) => Number(m[1]));
+    expect(widths).toHaveLength(4);
+    const contentPx = pageSize === 'a4' ? (210 / 25.4) * 96 - 60 : 8.5 * 96 - 60;
+    // "$3,086.25" at 9.5pt Arial is ~60px wide; with 12px padding the Amount column needs ~72px.
+    expect((widths[3] / 100) * contentPx).toBeGreaterThan(72);
+    expect(widths.reduce((a, b) => a + b, 0)).toBeCloseTo(100, 1);
   });
 
   it('prints a Total Item Price line\'s price with a "Total price" note under it', () => {

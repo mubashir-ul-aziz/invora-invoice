@@ -3,7 +3,7 @@ import { formatDisplayDate } from '@/domain/shared/dateDisplay';
 
 import { escapeHtml, escapeHtmlMultiline } from './escapeHtml';
 import { computeItemColumnWidths } from './columnWidths';
-import { getPdfItemColumnsForItems } from './itemColumns';
+import { getPdfItemDetailLines, PDF_ITEM_TABLE_COLUMNS, type PdfTableColumn } from './itemColumns';
 import { formatMoney } from './money';
 import { PDF_FOOTER_RESERVE, PDF_PAGE_TOP_MARGIN } from './pageFooter';
 import type { InvoicePdfData } from './types';
@@ -89,17 +89,20 @@ const BASE_CSS = `
   .customer-name { font-size: 11pt; font-weight: 700; }
   .details-row { font-size: 10pt; margin-top: 2px; }
 
-  /* Item table: a <colgroup> gives every column a percentage of the content
-     width sized from its own longest value (see columnWidths.ts), the Item
-     column taking the rest — so with table-layout: fixed the table always
-     fits the page. Text and numbers wrap inside their own cell (numbers at a
-     thousands separator first) and never draw over the next cell. */
+  /* Line items: always # | Item | Rate | Amount. A <colgroup> gives #, Rate
+     and Amount the width of their own longest value or header (see
+     columnWidths.ts) and the Item column the rest, so with table-layout:
+     fixed the table always fits the page. #, Rate and Amount never wrap;
+     the Item cell's text (name, description, measurement, discount/tax)
+     wraps inside it. Every cell starts at the top, beside the item name. */
   table.items { width: 100%; margin-top: 8px; border-collapse: collapse; table-layout: fixed; }
   table.items th { text-align: left; font-size: 9pt; font-weight: 700; padding: 5px 6px; vertical-align: bottom; }
   table.items td { font-size: 9.5pt; padding: 5px 6px; vertical-align: middle; }
   table.items td.num, table.items th.num { text-align: right; }
   table.line-items th, table.line-items td { white-space: normal; word-break: break-word; }
-  table.line-items td.num { overflow-wrap: anywhere; }
+  table.line-items td { vertical-align: top; }
+  table.line-items th.num, table.line-items td.num, table.line-items th.serial, table.line-items td.serial { white-space: nowrap; word-break: normal; }
+  table.line-items th.serial, table.line-items td.serial { text-align: center; }
   table.line-items tbody tr { page-break-inside: avoid; break-inside: avoid; }
   table.line-items thead { display: table-header-group; }
   .item-name { font-size: 10pt; font-weight: 600; }
@@ -196,42 +199,39 @@ function formatDate(isoDate: string): string {
   return formatDisplayDate(isoDate);
 }
 
-/** A number cell's escaped value, with a line-break opportunity after each thousands separator: if its column ever has to shrink, "-$51,394,820.00" wraps as "-$51,394," / "820.00", never mid-digit or over the next cell. */
-function numberCellHtml(value: string): string {
-  return escapeHtml(value).replace(/,/g, ',<wbr>');
+/** A line-items cell's class: `num` for Rate/Amount, `serial` for #. */
+function tableCellClass(column: PdfTableColumn): string {
+  if (column.align === 'right') return 'num';
+  return column.key === 'serial' ? 'serial' : '';
 }
 
 /** The only place invoice PDF HTML is generated — see the module doc comment for why one shared builder serves all three templates. */
 export function renderInvoiceHtml(data: InvoicePdfData): string {
-  const columns = getPdfItemColumnsForItems(data.fieldConfig, data.items, data.currency);
-  const hasDescriptionField = data.fieldConfig.fields.some((field) => field.key === 'description');
-  // Every column but Item gets the width its longest value needs; Item takes the rest (see columnWidths.ts).
+  const columns = PDF_ITEM_TABLE_COLUMNS;
+  const detailLines = getPdfItemDetailLines(data.fieldConfig, data.items, data.currency);
+  // #, Rate and Amount get the width their longest value needs; Item takes the rest (see columnWidths.ts).
   const columnWidths = computeItemColumnWidths(columns, data.items, data.currency, data.pageSize ?? 'a4');
 
   const colgroup = columnWidths.map((pct) => `<col style="width:${pct.toFixed(2)}%" />`).join('');
 
   const headerRow = columns
-    .map((col) => `<th class="${col.align === 'right' ? 'num' : ''}">${escapeHtml(col.label)}</th>`)
+    .map((col) => `<th class="${tableCellClass(col)}">${escapeHtml(col.label)}</th>`)
     .join('');
 
   const bodyRows = data.items
-    .map((item) => {
+    .map((item, index) => {
       const cells = columns
         .map((col) => {
-          const value = col.render(item, data.currency);
-          const isNameColumn = col.key === 'itemName';
-          const isNumber = col.align === 'right';
-          const cellValue = isNameColumn
-            ? `<span class="item-name">${escapeHtml(value)}</span>`
-            : isNumber
-              ? numberCellHtml(value)
-              : escapeHtml(value);
-          const description = isNameColumn && hasDescriptionField && item.description
-            ? `<span class="item-desc">${escapeHtml(item.description)}</span>`
-            : '';
+          const value = escapeHtml(col.render(item, data.currency, index));
+          if (col.key === 'itemName') {
+            const details = detailLines(item)
+              .map((line) => `<span class="item-desc">${escapeHtml(line)}</span>`)
+              .join('');
+            return `<td><span class="item-name">${value}</span>${details}</td>`;
+          }
           const noteText = col.renderNote?.(item);
           const note = noteText ? `<span class="item-desc">${escapeHtml(noteText)}</span>` : '';
-          return `<td class="${isNumber ? 'num' : ''}">${cellValue}${description}${note}</td>`;
+          return `<td class="${tableCellClass(col)}">${value}${note}</td>`;
         })
         .join('');
       return `<tr>${cells}</tr>`;

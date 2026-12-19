@@ -83,8 +83,8 @@ describe.each(['classic', 'modern', 'compact'] as const)('%s PDF template', (tem
   it('shows an Area line’s breakdown when calculated, and only the total when entered directly', () => {
     const out = html(template, 'area', AREA_LINES);
     const rows = itemRows(out);
-    expect(rows).toContain('12 m × 12 m = 144 m²');
-    expect(rows).toContain('>144 m²<');
+    expect(rows).toContain('>Area: 12 × 12 = 144 m²<');
+    expect(rows).toContain('>Area: 144 m²<');
     // Never the direct line's stale/hidden dimensions, and no empty dimension cells.
     expect(rows).not.toMatch(/77|88/);
     expect(out).not.toMatch(/<th[^>]*>(Length|Width)<\/th>/);
@@ -99,14 +99,14 @@ describe.each(['classic', 'modern', 'compact'] as const)('%s PDF template', (tem
   it('shows a Volume line’s breakdown when calculated, and only the total when entered directly', () => {
     const out = html(template, 'volume', VOLUME_LINES);
     const rows = itemRows(out);
-    expect(rows).toContain('2 m × 3 m × 4 m = 24 m³');
-    expect(rows).toContain('>24 m³<');
+    expect(rows).toContain('>Volume: 2 × 3 × 4 = 24 m³<');
+    expect(rows).toContain('>Volume: 24 m³<');
     expect(rows).not.toMatch(/55|66|33/);
   });
 
   it('keeps single-measurement methods exactly as before (e.g. Weight "25 kg")', () => {
     const weight = line({ pricingMethodId: 'weight', weight: 25, weightUnit: 'kg', lengthUnit: null, measurementMode: 'total' });
-    expect(html(template, 'weight', [weight])).toContain('25 kg');
+    expect(html(template, 'weight', [weight])).toContain('>Weight: 25 kg<');
   });
 });
 
