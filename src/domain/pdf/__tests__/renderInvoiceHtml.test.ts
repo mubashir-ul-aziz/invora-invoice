@@ -160,6 +160,8 @@ describe('renderInvoiceHtml', () => {
     expect(html).toContain('Bank transfer');
     expect(html).toContain('TXN-9981');
     expect(html).toContain('$40.00');
+    // Date, Method and Amount sit level with the first line of a long, wrapped Reference, not its middle.
+    expect(html).toContain('table.payments td { font-size: 9pt; vertical-align: top; }');
   });
 
   it('omits the Payment History section entirely when no payments were recorded', () => {

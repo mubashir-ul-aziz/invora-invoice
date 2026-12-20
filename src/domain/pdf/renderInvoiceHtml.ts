@@ -139,7 +139,8 @@ const BASE_CSS = `
   table.payments tbody tr { page-break-inside: avoid; break-inside: avoid; }
   table.payments thead { display: table-header-group; }
   table.payments th { font-size: 9pt; font-weight: 700; }
-  table.payments td { font-size: 9pt; }
+  /* Every cell starts at the top of its row, level with the first line of a long, wrapped Reference. */
+  table.payments td { font-size: 9pt; vertical-align: top; }
   table.payments td.num, table.payments th.num { white-space: nowrap; }
   table.payments td:first-child, table.payments th:first-child { white-space: nowrap; }
   table.payments td:nth-child(2), table.payments th:nth-child(2) { white-space: nowrap; }
