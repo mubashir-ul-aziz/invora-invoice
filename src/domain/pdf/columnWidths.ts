@@ -22,12 +22,14 @@ const CELL_PADDING_PX = 12;
 
 /**
  * Text is measured with approximate glyph widths, not a real font engine, so every estimate is padded: a little
- * too wide only costs the Item column a few px; too narrow would push a no-wrap amount over its cell's edge.
+ * too wide only costs the Item column a few px; too narrow would push a no-wrap amount over its cell's edge, or drop a
+ * Rate's unit under its price. 1.12 proved too tight on Android's serif font (Classic): "$10.00 / m²" and
+ * "$1.00 / hour" wrapped and "$458.00" touched the border, so it is 1.3.
  */
-const SAFETY_FACTOR = 1.12;
+const SAFETY_FACTOR = 1.3;
 
-/** Bold header text is a bit wider than regular body text. */
-const BOLD_FACTOR = 1.08;
+/** Bold header text is wider than regular body text: at 1.08 the "Amount" header ran over the table's right border. */
+const BOLD_FACTOR = 1.2;
 
 /** Approximate advance width of one character, in em, wide enough for Arial, Helvetica and Georgia. */
 function charWidthEm(char: string): number {

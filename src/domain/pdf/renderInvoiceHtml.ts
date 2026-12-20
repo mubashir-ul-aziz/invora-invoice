@@ -57,8 +57,9 @@ const BASE_CSS = `
      phone | email | website, then bank account), wrapping inside its own column; right = invoice title/number/status. */
   .header { display: flex; align-items: flex-start; margin-bottom: 18px; }
   .header-info { flex: 1 1 auto; min-width: 0; margin-right: 14px; }
-  .header-brand { display: flex; align-items: center; }
-  .header-logo { flex: 0 0 auto; margin-right: 20px; }
+  /* The logo's top lines up with the business name's, however many lines the name and address take. */
+  .header-brand { display: flex; align-items: flex-start; }
+  .header-logo { flex: 0 0 auto; margin-right: 20px; margin-top: 3px; }
   .logo { display: block; width: 48px; height: 48px; object-fit: contain; }
   .header-business { flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; }
   .header-business .header-address { margin-top: 3px; }
@@ -66,11 +67,17 @@ const BASE_CSS = `
   .header-invoice { flex: 0 0 auto; max-width: 45%; text-align: right; overflow-wrap: break-word; }
   .header-address { overflow-wrap: anywhere; }
   .header-contact, .header-bank { margin-top: 5px; }
-  /* An item that doesn't fit the rest of the line moves whole to the next line; it only breaks if it's wider than the column. */
-  .contact-item { display: inline-block; max-width: 100%; overflow-wrap: anywhere; vertical-align: top; }
+  /* Phone | Email | Website: every item carries its own leading "|", and the row is pulled left by one separator's
+     width inside a clipping box, so the "|" of whichever item starts a line is hidden — a wrapped row never starts or
+     ends with a dangling separator. An item that doesn't fit the rest of the line moves whole to the next line; it
+     only breaks (inside its own text, beside its separator) if it's wider than the column. */
+  .header-contact, .bill-to-contact { overflow: hidden; }
+  .contact-row { margin-left: -13px; }
+  .contact-item { display: inline-flex; max-width: 100%; vertical-align: top; }
+  .contact-item .contact-sep { flex: 0 0 13px; text-align: center; }
+  .contact-text { min-width: 0; overflow-wrap: anywhere; }
   /* The bank number moves to the next line in full rather than splitting after part of it. */
   .contact-value { display: inline-block; max-width: 100%; overflow-wrap: anywhere; vertical-align: top; }
-  .contact-sep { display: inline-block; margin: 0 6px; }
   .header a, .bill-to-contact a { color: inherit; text-decoration: none; }
   .business-name { font-size: 15pt; font-weight: 700; }
   .invoice-title { font-size: 16pt; font-weight: 700; }
@@ -187,7 +194,9 @@ function websiteHref(website: string): string | null {
 
 function contactItem(text: string, href: string | null): string {
   const label = escapeHtml(text);
-  return `<span class="contact-item">${href ? `<a href="${escapeHtml(href)}">${label}</a>` : label}</span>`;
+  const content = href ? `<a href="${escapeHtml(href)}">${label}</a>` : label;
+  // The leading "|" is hidden when this item starts a line (see .contact-row in BASE_CSS).
+  return `<span class="contact-item"><span class="contact-sep">|</span><span class="contact-text">${content}</span></span>`;
 }
 
 /** Phone | Email | Website in one row, wrapping when it doesn't fit; only filled fields and the separators between them. */
@@ -243,10 +252,10 @@ function customerContactRow(customer: InvoicePdfData['customer']): string {
   );
 }
 
-/** The filled items joined by a small "|" separator, in one wrapping row; nothing at all when every item is empty. */
+/** The filled items, each with its own "|", in one wrapping row; nothing at all when every item is empty. */
 function joinContactItems(items: (string | null)[], className: string): string {
   const filled = items.filter((item): item is string => !!item);
-  return filled.length ? `<div class="${className}">${filled.join('<span class="contact-sep">|</span>')}</div>` : '';
+  return filled.length ? `<div class="${className}"><div class="contact-row">${filled.join('')}</div></div>` : '';
 }
 
 /** Unambiguous day-month-year display (BUG-19) — see `formatDisplayDate`. */

@@ -86,10 +86,10 @@ describe('invoice PDF header layout', () => {
 
   it('puts phone, email and website in that order with a separator between each', () => {
     expect(contact(render({}))).toBe(
-      '<div class="muted header-contact">'
-        + '<span class="contact-item">555-0000</span><span class="contact-sep">|</span>'
-        + '<span class="contact-item"><a href="mailto:info@example.com">info@example.com</a></span><span class="contact-sep">|</span>'
-        + '<span class="contact-item"><a href="https://www.example.com">www.example.com</a></span></div>',
+      '<div class="muted header-contact"><div class="contact-row">'
+        + '<span class="contact-item"><span class="contact-sep">|</span><span class="contact-text">555-0000</span></span>'
+        + '<span class="contact-item"><span class="contact-sep">|</span><span class="contact-text"><a href="mailto:info@example.com">info@example.com</a></span></span>'
+        + '<span class="contact-item"><span class="contact-sep">|</span><span class="contact-text"><a href="https://www.example.com">www.example.com</a></span></span></div>',
     );
   });
 
@@ -104,9 +104,10 @@ describe('invoice PDF header layout', () => {
 
   it('shows only the filled fields, with no empty labels or stray separators', () => {
     expect(contact(render({ phone: null, email: null }))).toBe(
-      '<div class="muted header-contact"><span class="contact-item"><a href="https://www.example.com">www.example.com</a></span></div>',
+      '<div class="muted header-contact"><div class="contact-row"><span class="contact-item"><span class="contact-sep">|</span><span class="contact-text"><a href="https://www.example.com">www.example.com</a></span></span></div>',
     );
-    expect(contact(render({ website: null })).match(/contact-sep/g)).toHaveLength(1);
+    // One "|" per item; the one starting a line is clipped by the row's CSS, so it never shows at a line's edge.
+    expect(contact(render({ website: null })).match(/contact-sep/g)).toHaveLength(2);
     const h = header(render({ phone: null, email: null, website: null, bankAccountNumber: null, address: null, taxId: null }));
     for (const cls of ['header-contact"', 'header-bank"', 'header-address"', 'Bank account', 'Tax ID']) {
       expect(h).not.toContain(cls);
@@ -161,8 +162,9 @@ describe('invoice PDF header layout', () => {
     expect(logoRule).toContain('object-fit: contain;');
     expect(logoRule).not.toContain('max-width');
     expect(logoRule).not.toContain('max-height');
-    // The wrapper keeps its 20px gap before the business name.
-    expect(html).toContain('.header-logo { flex: 0 0 auto; margin-right: 20px; }');
+    // The wrapper keeps its 20px gap before the business name, and its top lines up with the name's.
+    expect(html).toContain('.header-logo { flex: 0 0 auto; margin-right: 20px; margin-top: 3px; }');
+    expect(html).toContain('.header-brand { display: flex; align-items: flex-start; }');
   });
 
   it('leaves out the logo box when there is no logo', () => {
@@ -194,6 +196,6 @@ describe('invoice PDF header layout', () => {
   it('escapes link targets and prints values that are not valid links as plain text', () => {
     const h = contact(render({ email: 'a"b@x.test', website: 'not a url' }));
     expect(h).toContain('<a href="mailto:a&quot;b@x.test">a&quot;b@x.test</a>');
-    expect(h).toContain('<span class="contact-item">not a url</span>');
+    expect(h).toContain('<span class="contact-item"><span class="contact-sep">|</span><span class="contact-text">not a url</span></span>');
   });
 });

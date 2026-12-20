@@ -63,7 +63,7 @@ describe('bank account number on the invoice PDF', () => {
       );
       // Phone | email | website row, then the bank account line below it, the full number kept.
       expect(html).toContain(
-        '<div class="muted header-contact"><span class="contact-item">555-0000</span><span class="contact-sep">|</span><span class="contact-item"><a href="mailto:a@b.test">a@b.test</a></span><span class="contact-sep">|</span><span class="contact-item"><a href="https://acme.test">https://acme.test</a></span></div>\n      <div class="muted header-bank">Bank account: <span class="contact-value">PK36 SCBL 0000 0011 2345 6702</span></div>',
+        '<div class="muted header-contact"><div class="contact-row"><span class="contact-item"><span class="contact-sep">|</span><span class="contact-text">555-0000</span></span><span class="contact-item"><span class="contact-sep">|</span><span class="contact-text"><a href="mailto:a@b.test">a@b.test</a></span></span><span class="contact-item"><span class="contact-sep">|</span><span class="contact-text"><a href="https://acme.test">https://acme.test</a></span></span></div></div>\n      <div class="muted header-bank">Bank account: <span class="contact-value">PK36 SCBL 0000 0011 2345 6702</span></div>',
       );
       // Not under the invoice number.
       expect(html).toContain('<div class="invoice-number">INV-01</div>\n      <div style="margin-top:6px"');

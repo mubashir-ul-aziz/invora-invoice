@@ -216,15 +216,15 @@ describe('renderInvoiceHtml', () => {
     expect(html).toContain('https://nutsandbolts.test');
     // Address on its own line, then Phone | Email | Website in one row.
     expect(html).toContain(
-      '<div class="muted"><div>9 Side St</div><div class="bill-to-contact">'
-        + '<span class="contact-item">555-1111</span><span class="contact-sep">|</span>'
-        + '<span class="contact-item"><a href="mailto:buyer@nutsandbolts.test">buyer@nutsandbolts.test</a></span><span class="contact-sep">|</span>'
-        + '<span class="contact-item"><a href="https://nutsandbolts.test">https://nutsandbolts.test</a></span></div></div>',
+      '<div class="muted"><div>9 Side St</div><div class="bill-to-contact"><div class="contact-row">'
+        + '<span class="contact-item"><span class="contact-sep">|</span><span class="contact-text">555-1111</span></span>'
+        + '<span class="contact-item"><span class="contact-sep">|</span><span class="contact-text"><a href="mailto:buyer@nutsandbolts.test">buyer@nutsandbolts.test</a></span></span>'
+        + '<span class="contact-item"><span class="contact-sep">|</span><span class="contact-text"><a href="https://nutsandbolts.test">https://nutsandbolts.test</a></span></span></div></div></div>',
     );
 
     // Only filled fields, no stray separators.
     const phoneOnly = renderInvoiceHtml({ ...data, customer: { ...data.customer, email: null, website: null } });
-    expect(phoneOnly).toContain('<div class="bill-to-contact"><span class="contact-item">555-1111</span></div>');
+    expect(phoneOnly).toContain('<div class="bill-to-contact"><div class="contact-row"><span class="contact-item"><span class="contact-sep">|</span><span class="contact-text">555-1111</span></span></div></div>');
     const none = renderInvoiceHtml({ ...data, customer: { ...data.customer, phone: null, email: null, website: null } });
     expect(none).not.toContain('bill-to-contact"');
   });
@@ -303,7 +303,7 @@ describe('renderInvoiceHtml word capitalization', () => {
     // Untouched: contact details, invoice number, description, notes.
     expect(html).toContain('<a href="mailto:sales@metriqo.test">sales@metriqo.test</a>');
     expect(html).toContain('<a href="https://www.metriqo.test">www.metriqo.test</a>');
-    expect(html).toContain('<span class="contact-item">+92 300 1234567</span>');
+    expect(html).toContain('<span class="contact-item"><span class="contact-sep">|</span><span class="contact-text">+92 300 1234567</span></span>');
     expect(html).toContain('<div class="invoice-number">inv-42</div>');
     expect(html).toContain('<div class="customer-name">Nuts &amp; Bolts</div>');
     expect(html).toContain('keep as typed');

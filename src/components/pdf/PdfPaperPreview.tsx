@@ -37,8 +37,8 @@ export function PdfPaperPreview({ data }: Props) {
   const styles = useStyles();
   const money = (amount: number) => formatMoney(amount, data.currency);
   const detailLines = getPdfItemDetailLines(data.fieldConfig, data.items, data.currency);
-  const businessContact = [data.business.phone, data.business.email, data.business.website].filter(Boolean).join('  |  ');
-  const customerContact = [data.customer.phone, data.customer.email, data.customer.website].filter(Boolean).join('  |  ');
+  const businessContact = [data.business.phone, data.business.email, data.business.website].filter((v): v is string => !!v);
+  const customerContact = [data.customer.phone, data.customer.email, data.customer.website].filter((v): v is string => !!v);
 
   return (
     <View style={styles.paper} testID="pdf-preview-paper">
@@ -52,7 +52,7 @@ export function PdfPaperPreview({ data }: Props) {
               {!!data.business.address && <Text style={styles.muted}>{data.business.address}</Text>}
             </View>
           </View>
-          {!!businessContact && <Text style={styles.muted}>{businessContact}</Text>}
+          <ContactRow items={businessContact} testID="pdf-preview-business-contact" />
           {!!data.business.bankAccountNumber && (
             <Text style={styles.muted} testID="pdf-preview-bank-account">
               Bank account: {data.business.bankAccountNumber}
@@ -75,7 +75,7 @@ export function PdfPaperPreview({ data }: Props) {
           <Text style={styles.sectionTitle}>Bill to</Text>
           <Text style={styles.customerName}>{data.customer.name}</Text>
           {!!data.customer.address && <Text style={styles.muted}>{data.customer.address}</Text>}
-          {!!customerContact && <Text style={styles.muted}>{customerContact}</Text>}
+          <ContactRow items={customerContact} testID="pdf-preview-customer-contact" />
         </View>
         <View style={styles.details}>
           <Text style={[styles.sectionTitle, styles.right]}>Details</Text>
@@ -199,7 +199,7 @@ function ItemRow({
               <Text style={styles.itemName}>{value}</Text>
               {details.map((line, lineIndex) => (
                 <Text key={lineIndex} style={styles.itemDetail}>
-                  {line}
+                  {keepSignsWithAmounts(line)}
                 </Text>
               ))}
             </View>
@@ -218,6 +218,42 @@ function ItemRow({
       })}
     </View>
   );
+}
+
+/** Width of one "|" separator in a contact row; the row is pulled left by exactly this much (see `ContactRow`). */
+const CONTACT_SEP_WIDTH = 17;
+
+/**
+ * Phone | Email | Website, wrapping like the PDF's row: every item carries its own leading "|", and the row is pulled
+ * left by one separator's width inside a clipping box, so whichever item starts a line has its "|" hidden — a wrapped
+ * row never starts or ends with a dangling separator. Nothing at all when every item is empty.
+ */
+function ContactRow({ items, testID }: { items: string[]; testID: string }) {
+  const styles = useStyles();
+  if (!items.length) return null;
+  return (
+    <View style={styles.contactClip} testID={testID}>
+      <View style={styles.contactRow}>
+        {items.map((item) => (
+          <View key={item} style={styles.contactItem}>
+            <Text style={[styles.muted, styles.contactSep]}>|</Text>
+            <Text style={[styles.muted, styles.flexShrink]}>{item}</Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/** An invisible character that forbids a line break on either side of it. */
+const WORD_JOINER = '\u2060';
+
+/**
+ * Glues a sign to its amount — "+$4.50", "-$10.00" — so Android never wraps between the "+" and the "$" (it did:
+ * "Tax (5%) +" on one line, "$4.50" on the next). Only a sign that starts a word is glued, never a hyphen inside one.
+ */
+export function keepSignsWithAmounts(line: string): string {
+  return line.replace(/(^|\s)([+-])(?=\S)/g, `$1$2${WORD_JOINER}`);
 }
 
 function TotalRow({ label, value, emphasis, testID }: { label: string; value: string; emphasis?: boolean; testID?: string }) {
@@ -265,8 +301,13 @@ const useStyles = makeStyles((colors) => ({
 
   headerRow: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   headerInfo: { flex: 1, minWidth: 0 },
-  brandRow: { flexDirection: 'row', gap: 10, alignItems: 'center' },
-  logo: { width: 40, height: 40 },
+  // The logo's top lines up with the business name's, however many lines the name and address take.
+  brandRow: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
+  logo: { width: 40, height: 40, marginTop: 2 },
+  contactClip: { overflow: 'hidden' },
+  contactRow: { flexDirection: 'row', flexWrap: 'wrap', marginLeft: -CONTACT_SEP_WIDTH },
+  contactItem: { flexDirection: 'row', maxWidth: '100%' },
+  contactSep: { width: CONTACT_SEP_WIDTH, textAlign: 'center' },
   businessName: { fontSize: 15, fontWeight: '700', color: colors.text },
   headerInvoice: { alignItems: 'flex-end', maxWidth: '45%' },
   invoiceTitle: { fontSize: 15, fontWeight: '700', letterSpacing: 1, color: colors.text },

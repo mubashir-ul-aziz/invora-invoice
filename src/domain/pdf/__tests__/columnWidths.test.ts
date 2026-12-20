@@ -55,6 +55,22 @@ describe('computeItemColumnWidths', () => {
     expect(widthPx(widths, 'amount', pageSize) - PADDING_PX).toBeGreaterThanOrEqual(estimateTextWidthPx('$1,419,384.96', BODY_FONT_PX) - 1e-6);
   });
 
+  // Device PDFs INV-07/INV-09 (Classic, A4): Rate got 85px of text room and "$10.00 / m²" and "$1.00 / hour" still
+  // dropped their unit to a second line; Amount's 57px left "Amount" and "$360.00" against the border. These are
+  // what those cells measured on paper, with a little room to spare.
+  it('leaves the room the real device font needs for "$10.00 / m²", "$1.00 / hour" and the Amount header', () => {
+    const area = [
+      line({ id: 'a', pricingMethodId: 'area', length: 3.5, width: 2.25, lengthUnit: 'm', unitPrice: 10, lineTotal: 78.75 }),
+      line({ id: 'b', pricingMethodId: 'area', measurementMode: 'total', totalMeasurement: 144, lengthUnit: 'm', unitPrice: 2.5, lineTotal: 360 }),
+    ];
+    const areaWidths = computeItemColumnWidths(columns, area, 'USD', 'a4', 'area');
+    expect(widthPx(areaWidths, 'rate', 'a4') - PADDING_PX).toBeGreaterThan(92);
+    expect(widthPx(areaWidths, 'amount', 'a4') - PADDING_PX).toBeGreaterThan(64);
+
+    const time = [line({ id: 't', pricingMethodId: 'time', quantity: 1, timeUnit: 'hour', unitPrice: 1, lineTotal: 1 })];
+    expect(widthPx(computeItemColumnWidths(columns, time, 'USD', 'a4', 'time'), 'rate', 'a4') - PADDING_PX).toBeGreaterThan(95);
+  });
+
   it('sizes Rate and Amount from their header when every value is shorter', () => {
     const widths = computeItemColumnWidths(columns, [line({ unitPrice: 1, lineTotal: 1 })], 'USD', 'a4');
     expect(widthPx(widths, 'amount', 'a4') - PADDING_PX).toBeGreaterThanOrEqual(estimateTextWidthPx('Amount', HEADER_FONT_PX));

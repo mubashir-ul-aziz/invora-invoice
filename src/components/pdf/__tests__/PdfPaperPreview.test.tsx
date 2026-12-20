@@ -1,7 +1,7 @@
 import { render, within } from '@testing-library/react-native';
 import React from 'react';
 
-import { PdfPaperPreview } from '@/components/pdf/PdfPaperPreview';
+import { keepSignsWithAmounts, PdfPaperPreview } from '@/components/pdf/PdfPaperPreview';
 import { calculateLineTotal, sumInvoiceTotals, toLineCalcInput } from '@/domain/invoice/calculations';
 import { EMPTY_INVOICE_ITEM_INPUT, type InvoiceItemInput, type InvoiceItemSnapshot } from '@/domain/invoice/types';
 import type { InvoiceTypeId } from '@/domain/invoiceType/invoiceTypeRegistry';
@@ -71,6 +71,13 @@ function pdfText(html: string): string {
     .replace(/\s+/g, ' ');
 }
 
+describe('keepSignsWithAmounts', () => {
+  it('glues a leading + or - to its amount, never a hyphen inside a word', () => {
+    expect(keepSignsWithAmounts('Discount (10%) -$10.00 · Tax (5%) +$4.50')).toBe('Discount (10%) -\u2060$10.00 · Tax (5%) +\u2060$4.50');
+    expect(keepSignsWithAmounts('SKU ABC-12 · Qty: 3')).toBe('SKU ABC-12 · Qty: 3');
+  });
+});
+
 describe('PdfPaperPreview matches the generated PDF', () => {
   it('prints the same four item columns, item details, rate (with unit) and amount as the PDF', async () => {
     const data = inv03();
@@ -85,7 +92,7 @@ describe('PdfPaperPreview matches the generated PDF', () => {
       expect(row.getByText(String(index + 1))).toBeTruthy();
       expect(row.getByText(item.itemName)).toBeTruthy();
       details(item).forEach((text) => {
-        expect(row.getByText(text)).toBeTruthy();
+        expect(row.getByText(keepSignsWithAmounts(text))).toBeTruthy();
         expect(html).toContain(text);
       });
       const rate = rateText(item, data.currency, 'area');
@@ -99,7 +106,7 @@ describe('PdfPaperPreview matches the generated PDF', () => {
     expect(view.getByTestId('pdf-preview-amount-l1').props.children).toBe('$3,086.25');
     expect(view.getByTestId('pdf-preview-rate-l2').props.children).toBe('$3.99 / ft²');
     expect(view.getByTestId('pdf-preview-rate-l4').props.children).toBe('$10.00 / mm²');
-    expect(within(view.getByTestId('pdf-preview-line-l3')).getByText('Discount (10%) -$7.88 · Tax (20%) +$14.17')).toBeTruthy();
+    expect(within(view.getByTestId('pdf-preview-line-l3')).getByText('Discount (10%) -\u2060$7.88 · Tax (20%) +\u2060$14.17')).toBeTruthy();
   });
 
   it('shows every header, Bill To and Details field the PDF prints', async () => {
@@ -110,8 +117,13 @@ describe('PdfPaperPreview matches the generated PDF', () => {
       expect(view.getByText(text)).toBeTruthy();
       expect(html).toContain(text);
     }
-    expect(view.getByText('7412508963  |  email@g.com  |  websites.co')).toBeTruthy();
-    expect(view.getByText('1470856392  |  billing@c.com')).toBeTruthy();
+    const business = within(view.getByTestId('pdf-preview-business-contact'));
+    for (const text of ['7412508963', 'email@g.com', 'websites.co']) expect(business.getByText(text)).toBeTruthy();
+    // One "|" per item: the one starting each line is clipped away, so none dangles at a line's start or end.
+    expect(business.getAllByText('|')).toHaveLength(3);
+    const customer = within(view.getByTestId('pdf-preview-customer-contact'));
+    for (const text of ['1470856392', 'billing@c.com']) expect(customer.getByText(text)).toBeTruthy();
+    expect(customer.getAllByText('|')).toHaveLength(2);
     expect(view.getByTestId('pdf-preview-tax-id').props.children).toEqual(['Tax ID: ', 'VAT 1234567890']);
     expect(html).toContain('Tax ID: VAT 1234567890');
     expect(view.getByTestId('pdf-preview-bank-account').props.children).toEqual(['Bank account: ', 'IBAN 5778999']);
