@@ -7,6 +7,7 @@ import { View } from 'react-native';
 import { Text } from '@/components/shared/ScaledText';
 
 import { CurrencyField } from '@/components/business/CurrencyField';
+import { SignatureStampSection } from '@/components/business/SignatureStampSection';
 import { FormField } from '@/components/businessCard/FormField';
 import { LogoPicker } from '@/components/businessCard/LogoPicker';
 import { BottomActionBar } from '@/components/shared/BottomActionBar';
@@ -19,6 +20,7 @@ import {
   type BusinessFormOutput,
   type BusinessFormValues,
 } from '@/domain/business/combinedForm';
+import { SIGNATORY_TEXT_MAX_LENGTH } from '@/domain/business/signature';
 import { previewNextInvoiceNumber } from '@/domain/business/types';
 import type { RootStackParamList } from '@/navigation/types';
 import { useBusinessCardStore } from '@/state/businessCardStore';
@@ -220,6 +222,43 @@ export function EditBusinessScreen({ navigation, route }: Props) {
           </Text>
         </View>
       </View>
+
+      {/* Signature & Stamp (printed at the bottom of invoice PDFs) */}
+      <Controller
+        control={control}
+        name="signatureUri"
+        render={({ field: signature }) => (
+          <Controller
+            control={control}
+            name="stampUri"
+            render={({ field: stamp }) => (
+              <SignatureStampSection
+                signatureUri={signature.value || null}
+                stampUri={stamp.value || null}
+                onChangeSignature={(uri) => signature.onChange(uri ?? '')}
+                onChangeStamp={(uri) => stamp.onChange(uri ?? '')}
+              >
+                <Field
+                  name="signatoryName"
+                  label="Name under signature"
+                  control={control}
+                  errors={errors}
+                  maxLength={SIGNATORY_TEXT_MAX_LENGTH}
+                  placeholder="e.g. Ali Khan"
+                />
+                <Field
+                  name="signatoryTitle"
+                  label="Title under signature"
+                  control={control}
+                  errors={errors}
+                  maxLength={SIGNATORY_TEXT_MAX_LENGTH}
+                  placeholder="Default: Authorized Signature"
+                />
+              </SignatureStampSection>
+            )}
+          />
+        )}
+      />
 
       {/* Social Links & Maps */}
       <View style={styles.card}>

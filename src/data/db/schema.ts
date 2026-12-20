@@ -21,6 +21,16 @@ export const business = sqliteTable('business', {
   taxId: text('tax_id'),
   /** Bank account number, printed on the invoice PDF under the business website; null = not set. See `BUSINESS_COLUMN_UPGRADES`. */
   bankAccountNumber: text('bank_account_number'),
+  /**
+   * The owner's signature and the company stamp printed at the end of invoice PDFs (`domain/business/signature.ts`).
+   * Image uris like `logo_uri`: a file in the app's own storage (a drawn signature is an `.svg`), or a `data:` uri on
+   * web, which has no file storage. Null = not set. See `BUSINESS_COLUMN_UPGRADES`.
+   */
+  signatureUri: text('signature_uri'),
+  stampUri: text('stamp_uri'),
+  /** Printed under the signature line, e.g. "Ali Khan" / "Owner"; null = not set. */
+  signatoryName: text('signatory_name'),
+  signatoryTitle: text('signatory_title'),
   /** Stable random slug used to build the local share-link / QR payload. */
   shareSlug: text('share_slug').notNull(),
   /**
@@ -645,6 +655,10 @@ export const CREATE_TABLES_SQL = `
     currency TEXT NOT NULL DEFAULT 'USD',
     tax_id TEXT,
     bank_account_number TEXT,
+    signature_uri TEXT,
+    stamp_uri TEXT,
+    signatory_name TEXT,
+    signatory_title TEXT,
     share_slug TEXT NOT NULL,
     business_code TEXT,
     invoice_prefix TEXT NOT NULL DEFAULT 'INV-',
@@ -873,6 +887,10 @@ export const BUSINESS_COLUMN_UPGRADES: { column: string; definition: string }[] 
   { column: 'custom_units', definition: 'TEXT' },
   { column: 'pdf_page_size', definition: 'TEXT' },
   { column: 'bank_account_number', definition: 'TEXT' },
+  { column: 'signature_uri', definition: 'TEXT' },
+  { column: 'stamp_uri', definition: 'TEXT' },
+  { column: 'signatory_name', definition: 'TEXT' },
+  { column: 'signatory_title', definition: 'TEXT' },
 ];
 
 /**

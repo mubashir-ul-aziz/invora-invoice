@@ -4,6 +4,8 @@ import { currencyCodeField } from '@/domain/business/currencies';
 import { isValidPhone, isValidUrl, normalizeUrl } from '@/domain/businessCard/validation';
 import { normalizeDecimalText, percentTextMessage } from '@/domain/shared/numericLimits';
 
+import { SIGNATORY_TEXT_MAX_LENGTH } from './signature';
+
 /**
  * Phone/URL normalization and validation are shared with the Digital
  * Business Card form (`domain/businessCard/validation.ts`) rather than
@@ -48,6 +50,15 @@ export const bankAccountNumberField = optionalTrimmed().refine(
   (value) => value === null || value.length <= 35,
   { message: 'Keep the bank account number to 35 characters or fewer.' },
 );
+
+/** A signature/stamp image uri (file or `data:`), set by the pickers rather than typed. Empty = not set. */
+export const brandImageUriField = optionalTrimmed();
+
+/** Name or title printed under the signature line. Empty = not set. */
+export const signatoryTextField = (label: string) =>
+  optionalTrimmed().refine((value) => value === null || value.length <= SIGNATORY_TEXT_MAX_LENGTH, {
+    message: `Keep the ${label} to ${SIGNATORY_TEXT_MAX_LENGTH} characters or fewer.`,
+  });
 
 export const nextInvoiceNumberField = z.coerce
   .number({ message: 'Enter a whole number.' })

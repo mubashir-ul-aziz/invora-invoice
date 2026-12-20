@@ -1,18 +1,21 @@
 import * as FileSystem from 'expo-file-system/legacy';
 
-import { MAX_LOGO_BYTES, type BackupImageAsset, type BackupImageMimeType } from '@/domain/backup/types';
+import { BACKUP_SIGNATURE_MIME_TYPES, MAX_LOGO_BYTES, type BackupImageAsset, type BackupImageMimeType } from '@/domain/backup/types';
+import { parseDataUri } from '@/domain/shared/dataUri';
 
-import type { BackupAssetStore } from './BackupAssetStore';
+import type { BackupAssetStore, BrandImageKind } from './BackupAssetStore';
 
 const EXTENSION_BY_MIME: Record<BackupImageMimeType, string> = {
   'image/png': 'png',
   'image/jpeg': 'jpg',
   'image/webp': 'webp',
   'image/gif': 'gif',
+  'image/svg+xml': 'svg',
 };
 
 function mimeTypeOf(uri: string): BackupImageMimeType {
   const lower = uri.toLowerCase().split('?')[0];
+  if (lower.endsWith('.svg')) return 'image/svg+xml';
   if (lower.endsWith('.png')) return 'image/png';
   if (lower.endsWith('.webp')) return 'image/webp';
   if (lower.endsWith('.gif')) return 'image/gif';
@@ -46,10 +49,10 @@ export class ExpoBackupAssetStore implements BackupAssetStore {
     }
   }
 
-  async writeLogo(asset: BackupImageAsset): Promise<string> {
+  async writeLogo(asset: BackupImageAsset, kind: BrandImageKind = 'logo'): Promise<string> {
     const dir = this.directory();
     await FileSystem.makeDirectoryAsync(dir, { intermediates: true }).catch(() => undefined);
-    const uri = `${dir}logo-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${EXTENSION_BY_MIME[asset.mimeType]}`;
+    const uri = `${dir}${kind}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${EXTENSION_BY_MIME[asset.mimeType]}`;
     await FileSystem.writeAsStringAsync(uri, asset.base64, { encoding: 'base64' });
     return uri;
   }
@@ -71,18 +74,34 @@ export class ExpoBackupAssetStore implements BackupAssetStore {
     return !!FileSystem.documentDirectory && uri.startsWith(this.directory());
   }
 
-  async importLogo(uri: string): Promise<string> {
+  async importLogo(uri: string, kind: BrandImageKind = 'logo'): Promise<string> {
     try {
       if (this.isManaged(uri)) return uri;
+      if (uri.startsWith('data:')) return await this.writeDataUri(uri, kind);
       const info = await FileSystem.getInfoAsync(uri);
       if (!info.exists || info.isDirectory) return uri;
       const dir = this.directory();
       await FileSystem.makeDirectoryAsync(dir, { intermediates: true }).catch(() => undefined);
-      const target = `${dir}logo-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${EXTENSION_BY_MIME[mimeTypeOf(uri)]}`;
+      const target = `${dir}${kind}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${EXTENSION_BY_MIME[mimeTypeOf(uri)]}`;
       await FileSystem.copyAsync({ from: uri, to: target });
       return target;
     } catch {
       return uri;
     }
+  }
+
+  /** A drawn signature (`data:image/svg+xml,…`) written out as a file; any non-image `data:` uri is kept as it is. */
+  private async writeDataUri(uri: string, kind: BrandImageKind): Promise<string> {
+    const parsed = parseDataUri(uri);
+    const mimeType = BACKUP_SIGNATURE_MIME_TYPES.find((type) => type === parsed?.mimeType);
+    if (!parsed || !mimeType) return uri;
+    if (parsed.encoding === 'base64') {
+      return this.writeLogo({ mimeType, base64: parsed.data }, kind);
+    }
+    const dir = this.directory();
+    await FileSystem.makeDirectoryAsync(dir, { intermediates: true }).catch(() => undefined);
+    const target = `${dir}${kind}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${EXTENSION_BY_MIME[mimeType]}`;
+    await FileSystem.writeAsStringAsync(target, parsed.data, { encoding: 'utf8' });
+    return target;
   }
 }

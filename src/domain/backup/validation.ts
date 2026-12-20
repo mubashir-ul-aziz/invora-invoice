@@ -7,12 +7,14 @@ import {
   BACKUP_APP_ID,
   BACKUP_FORMAT_VERSION,
   BACKUP_IMAGE_MIME_TYPES,
+  BACKUP_SIGNATURE_MIME_TYPES,
   BACKUP_TABLE_NAMES,
   MAX_BACKUP_FILE_BYTES,
   MAX_LOGO_BYTES,
   SUPPORTED_BACKUP_FORMAT_VERSIONS,
   countBackupTables,
   type BackupAssets,
+  type BackupImageAsset,
   type BackupPayload,
   type BackupPreview,
   type BackupTables,
@@ -60,6 +62,11 @@ const businessRow = z.object({
   taxId: optText,
   /** Absent in backups made before it existed (= not set). */
   bankAccountNumber: optText,
+  /** Absent in backups made before they existed (= not set). */
+  signatureUri: optText,
+  stampUri: optText,
+  signatoryName: optText,
+  signatoryTitle: optText,
   shareSlug: id,
   businessCode: optText,
   invoicePrefix: z.string().max(50).default('INV-'),
@@ -227,6 +234,11 @@ const v1Envelope = z.object({
   checksum: z.string().min(1),
 });
 
+const signatureAsset = z.object({
+  mimeType: z.enum(BACKUP_SIGNATURE_MIME_TYPES),
+  base64: z.string().min(4),
+});
+
 const logoAsset = z.object({
   mimeType: z.enum(BACKUP_IMAGE_MIME_TYPES),
   base64: z.string().min(4),
@@ -246,7 +258,8 @@ const v2Envelope = z.object({
     invoiceItems: anyRows,
     payments: anyRows,
   }),
-  assets: z.object({ logo: logoAsset.nullable() }),
+  // Signature/stamp are absent from backups made before they existed, and from backups without them.
+  assets: z.object({ logo: logoAsset.nullable(), signature: signatureAsset.nullable().optional(), stamp: logoAsset.nullable().optional() }),
   checksum: z.string().min(1),
 });
 
@@ -266,15 +279,15 @@ function checksumInput(formatVersion: number, tables: unknown, assets: unknown):
   return formatVersion === 1 ? JSON.stringify(tables) : JSON.stringify({ tables, assets });
 }
 
-function validateLogo(asset: BackupAssets['logo']): void {
+function validateImage(asset: BackupImageAsset | null | undefined, label: string): void {
   if (!asset) return;
   const { base64 } = asset;
   if (base64.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(base64)) {
-    throw invalid('the embedded logo image is damaged');
+    throw invalid(`the embedded ${label} image is damaged`);
   }
   const padding = base64.endsWith('==') ? 2 : base64.endsWith('=') ? 1 : 0;
   if ((base64.length / 4) * 3 - padding > MAX_LOGO_BYTES) {
-    throw invalid('the embedded logo image is too large');
+    throw invalid(`the embedded ${label} image is too large`);
   }
 }
 
@@ -452,7 +465,9 @@ export function validateBackupPayload(raw: string): BackupPayload {
     );
   }
 
-  validateLogo(envelope.assets.logo);
+  validateImage(envelope.assets.logo, 'logo');
+  validateImage(envelope.assets.signature, 'signature');
+  validateImage(envelope.assets.stamp, 'stamp');
   let tables = parseRows(envelope.tables);
   validateRelationships(tables);
   if (version === 1) {

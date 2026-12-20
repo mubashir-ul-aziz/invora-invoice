@@ -2,6 +2,8 @@ import React from 'react';
 import { Image, View } from 'react-native';
 import { Text } from '@/components/shared/ScaledText';
 
+import { BrandImage } from '@/components/business/BrandImage';
+import { DEFAULT_SIGNATURE_CAPTION } from '@/domain/business/signature';
 import type { InvoiceItemSnapshot } from '@/domain/invoice/types';
 import { getPdfItemDetailLines, PDF_ITEM_TABLE_COLUMNS } from '@/domain/pdf/itemColumns';
 import { formatDiscount, formatMoney } from '@/domain/pdf/money';
@@ -25,6 +27,7 @@ interface Props {
  * 4. Totals: Subtotal, Discount, Tax, Total, Paid, Remaining (or Overpaid).
  * 5. Payment History.
  * 6. Notes and Terms, only when the invoice has them.
+ * 7. Signature and/or stamp above a line, with the signatory's name and title, only when the business set them.
  *
  * Only the arrangement differs where a phone is too narrow for the paper's: the totals and Payment History, side by
  * side on the PDF, are stacked here. It shows the layout, not each template's fonts and colours; "Preview PDF" opens
@@ -151,6 +154,24 @@ export function PdfPaperPreview({ data }: Props) {
           <Text style={styles.body}>{data.terms}</Text>
         </View>
       )}
+
+      {/* 7. Signature / Stamp */}
+      {!!data.signature && (data.signature.signatureDataUri || data.signature.stampDataUri) && (
+        <View style={styles.signatureBlock} testID="pdf-preview-signature">
+          <View style={styles.signatureMarks}>
+            {!!data.signature.stampDataUri && (
+              <BrandImage uri={data.signature.stampDataUri} style={styles.stampImage} testID="pdf-preview-stamp" />
+            )}
+            {!!data.signature.signatureDataUri && (
+              <BrandImage uri={data.signature.signatureDataUri} style={styles.signatureImage} testID="pdf-preview-signature-image" />
+            )}
+          </View>
+          <View style={styles.signatureLine}>
+            {!!data.signature.name && <Text style={styles.signatoryName}>{data.signature.name}</Text>}
+            <Text style={styles.muted}>{data.signature.title || DEFAULT_SIGNATURE_CAPTION}</Text>
+          </View>
+        </View>
+      )}
     </View>
   );
 }
@@ -260,6 +281,12 @@ const useStyles = makeStyles((colors) => ({
   sectionTitle: { fontSize: 11, fontWeight: '700', color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 4 },
   customerName: { fontSize: 13, fontWeight: '700', color: colors.text },
   section: { gap: 2 },
+  signatureBlock: { alignSelf: 'flex-end', width: 180, alignItems: 'center', marginTop: 8 },
+  signatureMarks: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 8 },
+  signatureImage: { width: 120, height: 44 },
+  stampImage: { width: 60, height: 60 },
+  signatureLine: { alignSelf: 'stretch', alignItems: 'center', borderTopWidth: 1, borderTopColor: '#333333', marginTop: 4, paddingTop: 2 },
+  signatoryName: { fontSize: 12, fontWeight: '700', color: colors.text },
 
   itemRow: { flexDirection: 'row', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.border, gap: 6 },
   itemHeaderRow: { paddingVertical: 6, borderBottomWidth: 1.5 },

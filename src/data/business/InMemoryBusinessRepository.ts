@@ -37,6 +37,10 @@ interface Row {
   currency: string;
   taxId: string | null;
   bankAccountNumber?: string | null;
+  signatureUri?: string | null;
+  stampUri?: string | null;
+  signatoryName?: string | null;
+  signatoryTitle?: string | null;
   /** Generated once (`generateBusinessCode()`) when the row is first created; carried through unchanged on every later save. */
   businessCode: string;
   invoicePrefix: string;
@@ -53,6 +57,16 @@ interface Row {
   updatedAt: string;
 }
 
+/** The signature fields as stored (null when not set), carried unchanged through every save that doesn't own them. */
+function keptSignature(row: Row | null | undefined) {
+  return {
+    signatureUri: row?.signatureUri ?? null,
+    stampUri: row?.stampUri ?? null,
+    signatoryName: row?.signatoryName ?? null,
+    signatoryTitle: row?.signatoryTitle ?? null,
+  };
+}
+
 function toProfile(row: Row): BusinessProfile {
   return {
     id: row.id,
@@ -65,6 +79,7 @@ function toProfile(row: Row): BusinessProfile {
     currency: row.currency,
     taxId: row.taxId,
     bankAccountNumber: row.bankAccountNumber ?? null,
+    ...keptSignature(row),
     businessCode: row.businessCode,
     invoicePrefix: row.invoicePrefix,
     nextInvoiceNumber: row.nextInvoiceNumber,
@@ -128,6 +143,10 @@ export class InMemoryBusinessRepository implements BusinessRepository {
       // Left out of the input = keep the stored value.
       bankAccountNumber:
         input.bankAccountNumber !== undefined ? input.bankAccountNumber : (this.row?.bankAccountNumber ?? null),
+      signatureUri: input.signatureUri !== undefined ? input.signatureUri : (this.row?.signatureUri ?? null),
+      stampUri: input.stampUri !== undefined ? input.stampUri : (this.row?.stampUri ?? null),
+      signatoryName: input.signatoryName !== undefined ? input.signatoryName : (this.row?.signatoryName ?? null),
+      signatoryTitle: input.signatoryTitle !== undefined ? input.signatoryTitle : (this.row?.signatoryTitle ?? null),
       // Only reserveNextInvoiceNumber() moves the counter (M-02).
       nextInvoiceNumber: this.row?.nextInvoiceNumber ?? 1,
       updatedAt: now,
@@ -152,6 +171,7 @@ export class InMemoryBusinessRepository implements BusinessRepository {
       website: this.row?.website ?? null,
       taxId: this.row?.taxId ?? null,
       bankAccountNumber: this.row?.bankAccountNumber ?? null,
+      ...keptSignature(this.row),
       customFieldKeys: this.row?.customFieldKeys ?? [],
       customUnits: this.row?.customUnits ?? { ...EMPTY_CUSTOM_UNITS },
       ...input,
@@ -181,6 +201,7 @@ export class InMemoryBusinessRepository implements BusinessRepository {
       website: this.row?.website ?? null,
       taxId: this.row?.taxId ?? null,
       bankAccountNumber: this.row?.bankAccountNumber ?? null,
+      ...keptSignature(this.row),
       currency: this.row?.currency ?? 'USD',
       invoicePrefix: this.row?.invoicePrefix ?? 'INV-',
       nextInvoiceNumber: this.row?.nextInvoiceNumber ?? 1,
@@ -219,6 +240,7 @@ export class InMemoryBusinessRepository implements BusinessRepository {
       website: this.row?.website ?? null,
       taxId: this.row?.taxId ?? null,
       bankAccountNumber: this.row?.bankAccountNumber ?? null,
+      ...keptSignature(this.row),
       currency: this.row?.currency ?? 'USD',
       invoicePrefix: this.row?.invoicePrefix ?? 'INV-',
       nextInvoiceNumber: this.row?.nextInvoiceNumber ?? 1,
@@ -252,6 +274,7 @@ export class InMemoryBusinessRepository implements BusinessRepository {
       currency: this.row?.currency ?? 'USD',
       taxId: this.row?.taxId ?? null,
       bankAccountNumber: this.row?.bankAccountNumber ?? null,
+      ...keptSignature(this.row),
       invoicePrefix,
       nextInvoiceNumber: nextInvoiceNumber + 1,
       defaultTaxRate: this.row?.defaultTaxRate ?? null,

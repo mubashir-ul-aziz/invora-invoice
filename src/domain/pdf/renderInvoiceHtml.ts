@@ -1,4 +1,5 @@
 import { PDF_PAGE_CSS_SIZE } from './pageSize';
+import { DEFAULT_SIGNATURE_CAPTION } from '@/domain/business/signature';
 import { formatDisplayDate } from '@/domain/shared/dateDisplay';
 
 import { escapeHtml, escapeHtmlMultiline } from './escapeHtml';
@@ -139,6 +140,17 @@ const BASE_CSS = `
 
   .notes-terms { display: flex; gap: 20px; margin-top: 14px; page-break-inside: avoid; break-inside: avoid; }
   .notes-terms > div { flex: 1; font-size: 9.5pt; line-height: 1.4; }
+  /* Signature and stamp: one unbroken block at the bottom right, after Notes/Terms. "multiply" lets a photo's white
+     paper background melt into the page, so a photographed signature or stamp looks printed on it. */
+  .signature-block { display: flex; justify-content: flex-end; margin-top: 24px; page-break-inside: avoid; break-inside: avoid; }
+  .signature-box { width: 270px; text-align: center; }
+  .signature-marks { display: flex; align-items: flex-end; justify-content: center; gap: 12px; min-height: 36px; }
+  .signature-marks img { display: block; object-fit: contain; mix-blend-mode: multiply; }
+  .signature-img { height: 56px; max-width: 170px; }
+  .stamp-img { width: 80px; height: 80px; }
+  .signature-line { border-top: 1px solid #333; margin-top: 4px; padding-top: 4px; }
+  .signatory-name { font-size: 10pt; font-weight: 700; }
+  .signature-caption { font-size: 9pt; }
   .two-col { display: flex; justify-content: space-between; gap: 20px; }
   /* Bill To wraps inside its own column; the Details column keeps its width, so the dates never break. */
   .bill-to { flex: 1 1 auto; min-width: 0; }
@@ -193,6 +205,30 @@ function bankAccountLine(business: InvoicePdfData['business']): string {
   return business.bankAccountNumber
     ? `<div class="muted header-bank">Bank account: <span class="contact-value">${escapeHtml(business.bankAccountNumber)}</span></div>`
     : '';
+}
+
+/**
+ * The signature block: stamp and signature side by side above a line, then the signatory's name and their title
+ * (or "Authorized Signature"). Empty when the invoice has neither a signature nor a stamp.
+ */
+function signatureSection(signature: InvoicePdfData['signature']): string {
+  if (!signature || (!signature.signatureDataUri && !signature.stampDataUri)) {
+    return '';
+  }
+  const stamp = signature.stampDataUri
+    ? `<img class="stamp-img" src="${escapeHtml(signature.stampDataUri)}" alt="Company stamp" />`
+    : '';
+  const sign = signature.signatureDataUri
+    ? `<img class="signature-img" src="${escapeHtml(signature.signatureDataUri)}" alt="Signature" />`
+    : '';
+  const name = signature.name ? `<div class="signatory-name">${escapeHtml(signature.name)}</div>` : '';
+  const caption = `<div class="muted signature-caption">${escapeHtml(signature.title || DEFAULT_SIGNATURE_CAPTION)}</div>`;
+  return `<div class="signature-block">
+    <div class="signature-box">
+      <div class="signature-marks">${stamp}${sign}</div>
+      <div class="signature-line">${name}${caption}</div>
+    </div>
+  </div>`;
 }
 
 /** Bill To: Phone | Email | Website in one row, laid out like the business contact row. */
@@ -368,7 +404,7 @@ export function renderInvoiceHtml(data: InvoicePdfData): string {
 
   ${paymentsBesideTotals ? '' : paymentHistorySection}
 
-  ${notesTermsSection}
+  ${notesTermsSection}${signatureSection(data.signature)}
 </body>
 </html>`;
 }

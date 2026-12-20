@@ -35,6 +35,14 @@ export function createBusinessProfileStore(
   const durableLogo = async (uri: string | null): Promise<string | null> =>
     uri && !assets.isManaged(uri) ? assets.importLogo(uri) : uri;
 
+  /**
+   * Same for the signature and stamp; a drawn signature (a `data:` uri) is written out as an `.svg` file here, so
+   * each invoice freezes a short path rather than the whole drawing. Left out (`undefined`) stays left out, so the
+   * save keeps the stored value. Never fails the save: on any error the uri is kept as given.
+   */
+  const durableImage = async (uri: string | null | undefined, kind: 'signature' | 'stamp') =>
+    uri && !assets.isManaged(uri) ? assets.importLogo(uri, kind).catch(() => uri) : uri;
+
   return create<BusinessProfileState>((set) => ({
     status: 'idle',
     profile: null,
@@ -62,7 +70,14 @@ export function createBusinessProfileStore(
       set({ status: 'saving', error: null });
       try {
         const logoUri = await durableLogo(input.logoUri).catch(() => input.logoUri);
-        const profile = await repository.saveProfile({ ...input, logoUri });
+        const signatureUri = await durableImage(input.signatureUri, 'signature');
+        const stampUri = await durableImage(input.stampUri, 'stamp');
+        const profile = await repository.saveProfile({
+          ...input,
+          logoUri,
+          ...(signatureUri !== undefined ? { signatureUri } : {}),
+          ...(stampUri !== undefined ? { stampUri } : {}),
+        });
         set({ profile, status: 'ready' });
         return profile;
       } catch (err) {

@@ -66,20 +66,20 @@ interface PdfStoreDeps {
 }
 
 /**
- * The logo the invoice was issued with. Logos are stored as a device file, so
- * if that file is gone (or it came from a backup, which holds no device
- * paths) the current logo is used rather than none at all.
+ * The logo, signature or stamp the invoice was issued with. They are stored
+ * as device files, so if that file is gone (or it came from a backup, which
+ * holds no device paths) the current one is used rather than none at all.
+ * Frozen `null` means the invoice was issued without one.
  */
-async function resolveInvoiceLogo(
+async function resolveInvoiceImage(
   deps: PdfStoreDeps,
-  invoice: Invoice,
-  currentLogoUri: string | null,
+  frozen: string | null | undefined,
+  currentUri: string | null,
 ): Promise<string | null> {
-  const frozen = invoice.businessSnapshot?.logoUri;
   if (frozen === null) {
     return null;
   }
-  return (frozen ? await deps.resolveLogo(frozen) : null) ?? deps.resolveLogo(currentLogoUri);
+  return (frozen ? await deps.resolveLogo(frozen) : null) ?? deps.resolveLogo(currentUri);
 }
 
 async function buildData(
@@ -107,7 +107,12 @@ async function buildData(
     invoiceTypeId: invoice.invoiceTypeId,
     customFieldKeys: existingInvoiceCustomFieldKeys(invoice.customFieldKeys, invoiceTypeSelection),
   });
-  const logoDataUri = await resolveInvoiceLogo(deps, invoice, business?.logoUri ?? null);
+  const snapshot = invoice.businessSnapshot;
+  const [logoDataUri, signatureDataUri, stampDataUri] = await Promise.all([
+    resolveInvoiceImage(deps, snapshot?.logoUri, business?.logoUri ?? null),
+    resolveInvoiceImage(deps, snapshot?.signatureUri, business?.signatureUri ?? null),
+    resolveInvoiceImage(deps, snapshot?.stampUri, business?.stampUri ?? null),
+  ]);
 
   return buildInvoicePdfData({
     template,
@@ -120,6 +125,8 @@ async function buildData(
     customer,
     fieldConfig,
     logoDataUri,
+    signatureDataUri,
+    stampDataUri,
   });
 }
 

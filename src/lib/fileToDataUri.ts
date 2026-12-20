@@ -3,6 +3,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 /** Guesses an image MIME type from a file's extension — good enough for the handful of formats `expo-image-picker` can hand back. */
 function guessImageMimeType(uri: string): string {
   const lower = uri.toLowerCase();
+  if (lower.endsWith('.svg')) return 'image/svg+xml';
   if (lower.endsWith('.png')) return 'image/png';
   if (lower.endsWith('.webp')) return 'image/webp';
   if (lower.endsWith('.gif')) return 'image/gif';
@@ -25,6 +26,10 @@ function guessImageMimeType(uri: string): string {
 export async function resolveLogoDataUri(logoUri: string | null): Promise<string | null> {
   if (!logoUri) {
     return null;
+  }
+  // Already self-contained (a drawn signature not yet saved as a file, or any image on web, which has no file storage).
+  if (logoUri.startsWith('data:')) {
+    return logoUri;
   }
   try {
     const base64 = await FileSystem.readAsStringAsync(logoUri, { encoding: 'base64' });

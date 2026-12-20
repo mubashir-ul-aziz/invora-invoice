@@ -1,7 +1,10 @@
 import { utf8ByteLength } from '@/domain/backup/size';
+import { isDataUri } from '@/domain/shared/dataUri';
 import {
   countBackupTables,
+  type BackupAssets,
   type BackupCounts,
+  type BackupImageAsset,
   type BackupPayload,
   type BackupPreview,
   type BackupTables,
@@ -10,7 +13,7 @@ import { buildBackupPayload, previewBackup, serializeBackupPayload, validateBack
 
 import type { BackupRepository } from './BackupRepository';
 import { fallbackContentHasher, type ContentHasher } from './ContentHasher';
-import type { BackupAssetStore } from './files/BackupAssetStore';
+import type { BackupAssetStore, BrandImageKind } from './files/BackupAssetStore';
 
 /** A freshly made backup, ready to write to Drive, the cloud or a file. */
 export interface CreatedBackup {
@@ -57,11 +60,19 @@ export class BackupPayloadService {
     const { revision, tables } = await this.backupRepository.exportSnapshot();
     const sourceLogoUri = tables.business[0]?.logoUri ?? null;
     const logo = sourceLogoUri ? await this.assets.readImage(sourceLogoUri) : null;
+    const signature = await this.embed(tables.business[0]?.signatureUri, 'signature');
+    const stamp = await this.embed(tables.business[0]?.stampUri, 'stamp');
     const portable: BackupTables = {
       ...tables,
-      business: tables.business.map((row) => ({ ...row, logoUri: null })),
+      business: tables.business.map((row) => ({
+        ...row,
+        logoUri: null,
+        ...portableUri(row, 'signatureUri'),
+        ...portableUri(row, 'stampUri'),
+      })),
     };
-    const payload = buildBackupPayload(portable, { logo }, this.appVersion, createdAt);
+    const assets: BackupAssets = { logo, ...(signature ? { signature } : {}), ...(stamp ? { stamp } : {}) };
+    const payload = buildBackupPayload(portable, assets, this.appVersion, createdAt);
     const content = serializeBackupPayload(payload);
     const contentHash = await this.hasher.fingerprint(JSON.stringify({ tables: payload.tables, assets: payload.assets }));
     return {
@@ -102,27 +113,40 @@ export class BackupPayloadService {
     const { payload } = inspected;
     let newLogoUri: string | null = null;
     let logoUri: string | null = null;
+    /** Every file written for this restore — deleted again if the restore fails. */
+    const written: string[] = [];
+    let signatureUri: string | null = null;
+    let stampUri: string | null = null;
 
     const business = payload.tables.business[0];
-    if (business) {
-      if (payload.assets.logo) {
-        newLogoUri = await this.assets.writeLogo(payload.assets.logo);
-        logoUri = newLogoUri;
-      } else if (business.logoUri && (await this.assets.exists(business.logoUri))) {
-        logoUri = business.logoUri;
-      }
-    }
-
-    const tables: BackupTables = {
-      ...payload.tables,
-      business: payload.tables.business.map((row) => ({ ...row, logoUri })),
-    };
-
     try {
+      if (business) {
+        if (payload.assets.logo) {
+          newLogoUri = await this.assets.writeLogo(payload.assets.logo);
+          written.push(newLogoUri);
+          logoUri = newLogoUri;
+        } else if (business.logoUri && (await this.assets.exists(business.logoUri))) {
+          logoUri = business.logoUri;
+        }
+        signatureUri = await this.restoreImage(payload.assets.signature, business.signatureUri, 'signature', written);
+        stampUri = await this.restoreImage(payload.assets.stamp, business.stampUri, 'stamp', written);
+      }
+
+      const tables: BackupTables = {
+        ...payload.tables,
+        business: payload.tables.business.map((row) => ({
+          ...row,
+          logoUri,
+          // Only rows that know these columns (or now have an image) carry them, so older backups restore unchanged.
+          ...(row.signatureUri !== undefined || signatureUri ? { signatureUri } : {}),
+          ...(row.stampUri !== undefined || stampUri ? { stampUri } : {}),
+        })),
+      };
+
       await this.backupRepository.restoreAll(tables);
     } catch (error) {
-      if (newLogoUri) {
-        await this.assets.delete(newLogoUri);
+      for (const uri of written) {
+        await this.assets.delete(uri);
       }
       throw error;
     }
@@ -131,4 +155,46 @@ export class BackupPayloadService {
       await this.assets.delete(previousLogoUri);
     }
   }
+
+  /** The signature/stamp image to embed in a backup: null when there is none, it is a `data:` uri (kept in the row instead), or its file can't be read. */
+  private async embed(uri: string | null | undefined, kind: 'signature' | 'stamp'): Promise<BackupImageAsset | null> {
+    const asset = uri && !isDataUri(uri) ? await this.assets.readImage(uri) : null;
+    // Only a signature may be an SVG (`BACKUP_SIGNATURE_MIME_TYPES`); never write a backup that restore would reject.
+    return asset && (kind === 'signature' || asset.mimeType !== 'image/svg+xml') ? asset : null;
+  }
+
+  /**
+   * Where a restored signature/stamp lives on this device: a new file from the embedded image, else the row's own
+   * `data:` uri (portable as is), else the row's file if it still exists here (same-device restore), else none.
+   */
+  private async restoreImage(
+    asset: BackupImageAsset | null | undefined,
+    rowUri: string | null | undefined,
+    kind: BrandImageKind,
+    written: string[],
+  ): Promise<string | null> {
+    if (asset) {
+      const uri = await this.assets.writeLogo(asset, kind);
+      written.push(uri);
+      return uri;
+    }
+    if (rowUri && (isDataUri(rowUri) || (await this.assets.exists(rowUri)))) {
+      return rowUri;
+    }
+    return null;
+  }
+}
+
+/**
+ * A signature/stamp uri as the backup carries it: a device file path means nothing on another device (the image is
+ * embedded instead), so it becomes null; a `data:` uri is the image itself and is kept. Rows without the column
+ * (older test fixtures) stay without it.
+ */
+function portableUri(
+  row: BackupTables['business'][number],
+  key: 'signatureUri' | 'stampUri',
+): Partial<BackupTables['business'][number]> {
+  const value = row[key];
+  if (value === undefined) return {};
+  return { [key]: value && isDataUri(value) ? value : null };
 }

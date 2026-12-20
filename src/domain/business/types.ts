@@ -42,6 +42,16 @@ export interface BusinessProfile {
    */
   bankAccountNumber?: string | null;
   /**
+   * The owner's signature and the company stamp printed at the end of invoice PDFs (`domain/business/signature.ts`):
+   * image uris like `logoUri`; null = not set. Optional, like `bankAccountNumber`: a save that leaves one out keeps
+   * the stored value.
+   */
+  signatureUri?: string | null;
+  stampUri?: string | null;
+  /** Printed under the signature line; null = not set. Same "left out = kept" rule. */
+  signatoryName?: string | null;
+  signatoryTitle?: string | null;
+  /**
    * Unique 6-digit business id (e.g. `"483920"`), generated once when the
    * business row is first created and never reassigned afterwards — see
    * `generateBusinessCode()` in `lib/id.ts`. Repository-managed, like `id`;

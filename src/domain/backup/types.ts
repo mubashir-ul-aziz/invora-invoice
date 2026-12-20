@@ -87,8 +87,11 @@ export function countBackupTables(tables: BackupTables): BackupCounts {
   };
 }
 
+/** Image types the logo and the stamp may be. */
 export const BACKUP_IMAGE_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'] as const;
-export type BackupImageMimeType = (typeof BACKUP_IMAGE_MIME_TYPES)[number];
+/** The signature may also be an SVG: a drawn one (`domain/business/signature.ts`). Only the signature. */
+export const BACKUP_SIGNATURE_MIME_TYPES = [...BACKUP_IMAGE_MIME_TYPES, 'image/svg+xml'] as const;
+export type BackupImageMimeType = (typeof BACKUP_SIGNATURE_MIME_TYPES)[number];
 
 /** An image carried inside the backup file itself (base64), so it survives a move to another device — unlike a device file path. */
 export interface BackupImageAsset {
@@ -99,6 +102,13 @@ export interface BackupImageAsset {
 export interface BackupAssets {
   /** The business logo. In a version-2 payload `business.logoUri` is always null; restore writes this image to a durable file and points the row at it. */
   logo: BackupImageAsset | null;
+  /**
+   * The owner's signature and the company stamp, carried the same way (`business.signatureUri` / `stampUri` is then
+   * null in the payload). Optional, and only written when set: backups made before they existed, and backups
+   * without them, keep exactly the same content. An older app restoring a newer backup simply ignores them.
+   */
+  signature?: BackupImageAsset | null;
+  stamp?: BackupImageAsset | null;
 }
 
 export const EMPTY_BACKUP_ASSETS: BackupAssets = { logo: null };

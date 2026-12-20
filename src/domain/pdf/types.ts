@@ -29,6 +29,17 @@ export interface InvoicePdfBusiness {
   bankAccountNumber: string | null;
 }
 
+/** The signature block at the end of the invoice (`domain/business/signature.ts`). */
+export interface InvoicePdfSignature {
+  /** Base64 `data:` URI, pre-resolved like `logoDataUri`; an SVG for a drawn signature. Null = no signature image. */
+  signatureDataUri: string | null;
+  /** Base64 `data:` URI of the company stamp; null = no stamp. */
+  stampDataUri: string | null;
+  /** Printed under the signature line; null = not set. */
+  name: string | null;
+  title: string | null;
+}
+
 /** The Customer fields an invoice PDF actually shows — a narrow view over `Customer`. */
 export interface InvoicePdfCustomer {
   name: string;
@@ -71,4 +82,6 @@ export interface InvoicePdfData {
   statusLabel: string;
   /** Paper size the document is laid out for (M-23). Absent = A4. */
   pageSize?: PdfPageSize;
+  /** Signature and/or stamp, printed after Notes/Terms. Absent or null = the invoice has neither. */
+  signature?: InvoicePdfSignature | null;
 }

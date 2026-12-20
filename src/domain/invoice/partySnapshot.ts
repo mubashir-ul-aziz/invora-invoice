@@ -15,6 +15,11 @@ export interface InvoiceBusinessSnapshot {
   taxId: string | null;
   /** `null` = the business had no logo. Absent = unknown (e.g. from a backup, which holds no device paths), so the current logo is used. */
   logoUri?: string | null;
+  /** Same rule as `logoUri`: `null` = the invoice was issued without one; absent = unknown, so the current one is used. */
+  signatureUri?: string | null;
+  stampUri?: string | null;
+  signatoryName?: string | null;
+  signatoryTitle?: string | null;
 }
 
 export interface InvoiceCustomerSnapshot {
@@ -46,6 +51,9 @@ function parseJson(raw: Nullable): unknown {
   }
 }
 
+/** Optional snapshot fields: copied only when the source has them, so "unknown" (absent) never turns into "none" (null). */
+const FROZEN_OPTIONAL_KEYS = ['logoUri', 'signatureUri', 'stampUri', 'signatoryName', 'signatoryTitle'] as const;
+
 export function toBusinessSnapshot(source: {
   businessName: string;
   address: Nullable;
@@ -54,6 +62,10 @@ export function toBusinessSnapshot(source: {
   website: Nullable;
   taxId: Nullable;
   logoUri?: Nullable;
+  signatureUri?: Nullable;
+  stampUri?: Nullable;
+  signatoryName?: Nullable;
+  signatoryTitle?: Nullable;
 }): InvoiceBusinessSnapshot {
   const snapshot: InvoiceBusinessSnapshot = {
     businessName: source.businessName,
@@ -63,8 +75,10 @@ export function toBusinessSnapshot(source: {
     website: source.website ?? null,
     taxId: source.taxId ?? null,
   };
-  if (source.logoUri !== undefined) {
-    snapshot.logoUri = source.logoUri;
+  for (const key of FROZEN_OPTIONAL_KEYS) {
+    if (source[key] !== undefined) {
+      snapshot[key] = source[key];
+    }
   }
   return snapshot;
 }
@@ -91,7 +105,7 @@ export function parseBusinessSnapshot(raw: Nullable): InvoiceBusinessSnapshot | 
   if (!isObject(value) || typeof value.businessName !== 'string') {
     return null;
   }
-  const fields = [value.address, value.phone, value.email, value.website, value.taxId, value.logoUri];
+  const fields = [value.address, value.phone, value.email, value.website, value.taxId, ...FROZEN_OPTIONAL_KEYS.map((key) => value[key])];
   return fields.every(isNullableString) ? (value as unknown as InvoiceBusinessSnapshot) : null;
 }
 

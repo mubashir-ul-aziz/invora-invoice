@@ -11,7 +11,7 @@ import { PAYMENT_METHOD_LABELS } from '@/domain/payment/types';
 import type { Payment } from '@/domain/payment/types';
 import { capitalizeWords } from '@/domain/shared/capitalizeWords';
 
-import type { InvoicePdfData } from './types';
+import type { InvoicePdfData, InvoicePdfSignature } from './types';
 
 export interface BuildInvoicePdfDataArgs {
   template: InvoiceTemplate;
@@ -29,6 +29,29 @@ export interface BuildInvoicePdfDataArgs {
   fieldConfig: InvoiceFieldConfig;
   /** Pre-resolved via `resolveLogoDataUri()` — null when there's no logo or it couldn't be read (offline-safe: never blocks PDF generation). */
   logoDataUri: string | null;
+  /** Pre-resolved like `logoDataUri` — the signature and stamp the invoice was issued with (else the current ones). */
+  signatureDataUri?: string | null;
+  stampDataUri?: string | null;
+}
+
+/** A frozen snapshot value, unless the snapshot predates the field (absent), in which case the current value. */
+function frozenOrCurrent(frozen: string | null | undefined, current: string | null | undefined): string | null {
+  return (frozen !== undefined ? frozen : current) || null;
+}
+
+function buildSignature(args: BuildInvoicePdfDataArgs): InvoicePdfSignature | null {
+  const signatureDataUri = args.signatureDataUri ?? null;
+  const stampDataUri = args.stampDataUri ?? null;
+  if (!signatureDataUri && !stampDataUri) {
+    return null;
+  }
+  const snapshot = args.invoice.businessSnapshot;
+  return {
+    signatureDataUri,
+    stampDataUri,
+    name: frozenOrCurrent(snapshot ? snapshot.signatoryName : undefined, args.business?.signatoryName),
+    title: frozenOrCurrent(snapshot ? snapshot.signatoryTitle : undefined, args.business?.signatoryTitle),
+  };
 }
 
 /**
@@ -90,5 +113,11 @@ export function buildInvoicePdfData(args: BuildInvoicePdfDataArgs): InvoicePdfDa
         amount: payment.amount,
       })),
     statusLabel: INVOICE_STATUS_LABELS[args.status],
+    ...withSignature(buildSignature(args)),
   };
+}
+
+/** Only an invoice with a signature or stamp carries the key, so every other invoice's data is unchanged. */
+function withSignature(signature: InvoicePdfSignature | null): Pick<InvoicePdfData, 'signature'> {
+  return signature ? { signature } : {};
 }
