@@ -144,33 +144,44 @@ export function describeCalculatedQuantity(
 ): string {
   const { calculationKind } = getInvoiceTypeDefinition(pricingMethodId);
   const quantity = derivePricingQuantity(pricingMethodId, measurements);
-  const lengthUnit = measurements.lengthUnit ?? '';
-  let suffix: string;
-  switch (calculationKind) {
-    case 'weight':
-      suffix = measurements.weightUnit ?? '';
-      break;
-    case 'length':
-      suffix = lengthUnit;
-      break;
-    case 'area':
-      suffix = lengthUnit ? `${lengthUnit}²` : '';
-      break;
-    case 'volume':
-      suffix = lengthUnit ? `${lengthUnit}³` : '';
-      break;
-    case 'time':
-      suffix = measurements.timeUnit ?? '';
-      break;
-    case 'quantityTimesPrice':
-    default:
-      suffix = measurements.unit ?? '';
-      break;
-  }
+  const suffix = billableUnit(pricingMethodId, measurements);
   // AREA/VOLUME: exact, as priced (see `exactMeasurement`); every other method's input already has ≤ 2 decimals.
   const text =
     calculationKind === 'area' || calculationKind === 'volume' ? exactMeasurement(pricingMethodId, measurements) : fmt(quantity);
   return `${text}${suffix ? ` ${suffix}` : ''}`;
+}
+
+/** The unit fields a line can carry: one per kind of measurement. */
+export interface LineUnits {
+  unit?: string | null;
+  weightUnit?: string | null;
+  lengthUnit?: string | null;
+  timeUnit?: string | null;
+}
+
+/**
+ * The unit a line's billable quantity is counted in — and so what one unit price buys: "m²" for AREA ("m" squared),
+ * "m³" for VOLUME, the weight unit for WEIGHT, the length unit for LENGTH, the time unit for TIME, and the line's
+ * Unit ("pcs", "box") for the quantity-priced methods. `''` when the line has no such unit set.
+ */
+export function billableUnit(pricingMethodId: InvoiceTypeId, units: LineUnits): string {
+  const { calculationKind } = getInvoiceTypeDefinition(pricingMethodId);
+  const lengthUnit = units.lengthUnit?.trim() ?? '';
+  switch (calculationKind) {
+    case 'weight':
+      return units.weightUnit?.trim() ?? '';
+    case 'length':
+      return lengthUnit;
+    case 'area':
+      return poweredUnit(lengthUnit, 'area');
+    case 'volume':
+      return poweredUnit(lengthUnit, 'volume');
+    case 'time':
+      return units.timeUnit?.trim() ?? '';
+    case 'quantityTimesPrice':
+    default:
+      return units.unit?.trim() ?? '';
+  }
 }
 
 /**

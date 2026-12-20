@@ -1,4 +1,4 @@
-import { DISPLAY_DECIMALS, formatTruncated } from '@/domain/shared/numberDisplay';
+import { DISPLAY_DECIMALS, formatExactAmount, formatTruncated } from '@/domain/shared/numberDisplay';
 
 /**
  * Maps a business's stored 3-letter currency code (`BusinessProfile.currency`
@@ -56,11 +56,14 @@ export function formatCurrency(amount: number, currency: string | null | undefin
 }
 
 /**
- * A **unit price** for display. Same 2-decimal, truncated format as every other amount (TC-INV-024): a price saved
- * before M-09 with up to 4 decimals shows as `1.1234` → `"$1.12"`, while its line is still priced from 1.1234.
+ * A **unit price** for display, exactly as stored and priced (`formatExactAmount`): "$10.00" for every price typed
+ * since M-09 (at most 2 decimals), and the full value of a price saved before it with up to 4 decimals —
+ * `1.1234` → `"$1.1234"`, never cut to "$1.12" — so measurement × the shown rate is the line's amount.
  */
 export function formatUnitPrice(amount: number, currency: string | null | undefined): string {
-  return formatCurrency(amount, currency);
+  const digits = formatExactAmount(Math.abs(amount));
+  const sign = amount < 0 && /[1-9]/.test(digits) ? '-' : '';
+  return `${sign}${getCurrencySymbol(currency)}${digits}`;
 }
 
 /** `3000` → `"3,000.00"` — the unsigned, symbol-less half of `formatCurrency`, for layouts that render the symbol separately. */

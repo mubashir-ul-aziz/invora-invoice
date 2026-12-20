@@ -82,7 +82,7 @@ describe('renderInvoiceHtml', () => {
     expect(html).toContain('Copper Wire'); // item
     // SKU, quantity, unit and weight, then discount and tax, inside the Item cell.
     expect(html).toContain('<span class="item-desc">SKU CW-2 · Qty: 5 · Unit kg · Weight: 5</span>');
-    expect(html).toContain('<span class="item-desc">Discount (10%) −$10.00 · Tax (8%) +$7.20</span>');
+    expect(html).toContain('<span class="item-desc">Discount (10%) -$10.00 · Tax (8%) +$7.20</span>');
     expect(html).toContain('$20.00'); // rate
     expect(html).toContain('-$10.00'); // totals discount
     expect(html).toContain('$97.20'); // grand total
@@ -356,9 +356,10 @@ describe('renderInvoiceHtml item table layout', () => {
       '<span class="item-name">Copper Wire</span>'
         + '<span class="item-desc">High-grade copper wire, 2mm</span>'
         + '<span class="item-desc">SKU CW-2 · Qty: 5 · Unit kg · Weight: 5</span>'
-        + '<span class="item-desc">Discount (10%) −$10.00 · Tax (8%) +$7.20</span>',
+        + '<span class="item-desc">Discount (10%) -$10.00 · Tax (8%) +$7.20</span>',
     );
-    expect(cells(rows[0]).slice(2)).toEqual(['$20.00', '$97.20']);
+    // The rate carries the line's unit (P9): $20.00 per kg.
+    expect(cells(rows[0]).slice(2)).toEqual(['<span class="rate-price">$20.00</span> <span class="rate-unit">/\u00a0kg</span>', '$97.20']);
   });
 
   it('adds no discount/tax line when the line has neither', () => {
@@ -374,7 +375,9 @@ describe('renderInvoiceHtml item table layout', () => {
     data.items = [{ ...weightLine, unitPrice: 1000, discountAmount: 51394820, taxAmount: 12384.32, lineTotal: 1419384.96 }];
     const html = renderInvoiceHtml(data);
     expect(html).not.toContain('<wbr>');
-    expect(html).toContain('<td class="num">$1,000.00</td>');
+    // The rate's price never wraps; its unit ("/ kg", P9) may only move whole under it if the column is too narrow.
+    expect(html).toContain('<td class="num rate"><span class="rate-price">$1,000.00</span> <span class="rate-unit">/\u00a0kg</span></td>');
+    expect(html).toContain('.rate-price { white-space: nowrap; }');
     expect(html).toContain('<td class="num">$1,419,384.96</td>');
     expect(html).toContain(
       'table.line-items th.num, table.line-items td.num, table.line-items th.serial, table.line-items td.serial { white-space: nowrap;',

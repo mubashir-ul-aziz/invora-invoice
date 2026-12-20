@@ -243,11 +243,11 @@ describe('getPdfItemDetailLines (the Item cell, under the name)', () => {
 
     it('shows both, discount first', () => {
       const lines = linesOf(config, item({ discountPercent: 20, discountAmount: 7.88, taxPercent: 10, taxAmount: 14.17 }));
-      expect(lines).toEqual(['Area: 3.5 × 2.25 = 7.875 m²', 'Discount (20%) −$7.88 · Tax (10%) +$14.17']);
+      expect(lines).toEqual(['Area: 3.5 × 2.25 = 7.875 m²', 'Discount (20%) -$7.88 · Tax (10%) +$14.17']);
     });
 
     it('shows only the part that has a value', () => {
-      expect(linesOf(config, item({ discountPercent: 20, discountAmount: 7.88 }))[1]).toBe('Discount (20%) −$7.88');
+      expect(linesOf(config, item({ discountPercent: 20, discountAmount: 7.88 }))[1]).toBe('Discount (20%) -$7.88');
       expect(linesOf(config, item({ taxPercent: 10, taxAmount: 14.17 }))[1]).toBe('Tax (10%) +$14.17');
     });
 

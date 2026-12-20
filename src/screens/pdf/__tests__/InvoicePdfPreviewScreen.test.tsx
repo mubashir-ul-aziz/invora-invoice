@@ -1,4 +1,4 @@
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, waitFor, within } from '@testing-library/react-native';
 import React from 'react';
 
 import { InMemoryBusinessRepository } from '@/data/business/InMemoryBusinessRepository';
@@ -92,12 +92,14 @@ describe('InvoicePdfPreviewScreen', () => {
     const view = await renderScreen(invoiceId);
 
     await waitFor(() => expect(view.getByTestId('pdf-preview-screen')).toBeTruthy());
-    expect(view.getByText('Acme Supplies')).toBeTruthy();
-    expect(view.getByText('INV-1')).toBeTruthy();
-    expect(view.getByText('Acme Co')).toBeTruthy();
-    expect(view.getByText('Widget')).toBeTruthy();
-    expect(view.getByText('Thanks for your business')).toBeTruthy();
-    expect(view.getByText('Net 15')).toBeTruthy();
+    // The paper preview; the invoice number and customer are also in the context strip above it.
+    const paper = within(view.getByTestId('pdf-preview-paper'));
+    expect(paper.getByText('Acme Supplies')).toBeTruthy();
+    expect(paper.getByText('INV-1')).toBeTruthy();
+    expect(paper.getByText('Acme Co')).toBeTruthy();
+    expect(paper.getByText('Widget')).toBeTruthy();
+    expect(paper.getByText('Thanks for your business')).toBeTruthy();
+    expect(paper.getByText('Net 15')).toBeTruthy();
 
     // L-08: the header shows the customer's full email and lets it wrap — no one-line "…" cut-off.
     const email = view.getByTestId('pdf-preview-customer-email');
@@ -113,6 +115,8 @@ describe('InvoicePdfPreviewScreen', () => {
     expect(pdfService.generatedHtml).toHaveLength(1);
     fireEvent.press(view.getByTestId('pdf-template-picker-modern'));
     await waitFor(() => expect(pdfService.generatedHtml).toHaveLength(2));
+    // Every generated PDF prints its invoice number in each page footer (P3).
+    expect(pdfService.generatedInvoiceNumbers).toEqual(['INV-1', 'INV-1']);
   });
 
   it('"Preview PDF" opens the native print/preview UI for the generated file', async () => {

@@ -23,10 +23,14 @@ export class FakePdfService implements PdfService {
   /** The paper size each `generatePdf` call asked for (M-23). */
   generatedPageSizes: (PdfPageSize | undefined)[] = [];
 
+  /** The invoice number each `generatePdf` call asked to print in the page footer. */
+  generatedInvoiceNumbers: (string | undefined)[] = [];
+
   async generatePdf(html: string, options?: GeneratePdfOptions): Promise<string> {
     this.generatedHtml.push(html);
     this.generatedFileNames.push(options?.fileName);
     this.generatedPageSizes.push(options?.pageSize);
+    this.generatedInvoiceNumbers.push(options?.invoiceNumber);
     this.counter += 1;
     return `file://fake/invoice-${this.counter}.pdf`;
   }

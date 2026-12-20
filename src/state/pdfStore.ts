@@ -175,7 +175,11 @@ export function createPdfStore(overrides: Partial<PdfStoreDeps> = {}) {
           return;
         }
         const pdfUri = assertPdfUri(
-          await deps.pdfService.generatePdf(renderInvoiceHtml(data), { fileName: invoicePdfFileName(invoice.invoiceNumber), pageSize }),
+          await deps.pdfService.generatePdf(renderInvoiceHtml(data), {
+            fileName: invoicePdfFileName(invoice.invoiceNumber),
+            pageSize,
+            invoiceNumber: invoice.invoiceNumber,
+          }),
         );
         set({ invoice, data, pdfUri, status: 'ready' });
       } catch (err) {
@@ -198,7 +202,11 @@ export function createPdfStore(overrides: Partial<PdfStoreDeps> = {}) {
           return;
         }
         const pdfUri = assertPdfUri(
-          await deps.pdfService.generatePdf(renderInvoiceHtml(data), { fileName: invoicePdfFileName(invoice.invoiceNumber), pageSize }),
+          await deps.pdfService.generatePdf(renderInvoiceHtml(data), {
+            fileName: invoicePdfFileName(invoice.invoiceNumber),
+            pageSize,
+            invoiceNumber: invoice.invoiceNumber,
+          }),
         );
         set({ data, pdfUri, status: 'ready' });
       } catch (err) {

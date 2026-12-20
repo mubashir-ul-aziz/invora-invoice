@@ -45,6 +45,9 @@ function pdf(method: InvoiceTypeId, overrides: Partial<InvoiceItemInput>) {
  * Every invoice type prints at most 2 decimals, truncated (TC-INV-024). Totals are worked out by hand from the full
  * values: 7.875 × 10.009 = 78.820875 → 78.82; −10% = 7.88; +20% of 70.94 = 14.19; total 85.13. Pricing from the
  * printed 7.87 × 10.00 instead would give 78.70.
+ *
+ * The one stored value printed in full is the legacy unit price itself ("$10.009", P8): it is what the line is
+ * priced from, so the Rate never hides digits. Measurements and every money amount keep 2 decimals.
  */
 describe('PDF numbers are truncated to 2 decimals, totals priced from the exact values', () => {
   it.each([
@@ -59,12 +62,12 @@ describe('PDF numbers are truncated to 2 decimals, totals priced from the exact 
     const { text, totals } = pdf(method, overrides);
     expect(totals).toEqual({ subtotal: 78.82, discountTotal: 7.88, taxTotal: 14.19, grandTotal: 85.13 });
     expect(text).toContain('7.87');
-    expect(text).toContain('$10.00');
+    expect(text).toContain('$10.009');
     expect(text).toContain('$78.82');
     expect(text).toContain('-$7.88');
     expect(text).toContain('$14.19');
     expect(text).toContain('$85.13');
-    expect(text).not.toMatch(/\d\.\d{3}/);
+    expect(text.replace('$10.009', '')).not.toMatch(/\d\.\d{3}/);
   });
 });
 
@@ -81,11 +84,11 @@ describe('PDF prints the exact AREA/VOLUME result it priced', () => {
     const { text, totals } = pdf(method, overrides);
     expect(totals).toEqual({ subtotal: 78.82, discountTotal: 7.88, taxTotal: 14.19, grandTotal: 85.13 });
     expect(text).toContain(measurement);
-    expect(text).toContain('$10.00');
+    expect(text).toContain('$10.009');
     expect(text).toContain('$78.82');
     expect(text).toContain('$85.13');
-    // Only the measurement itself has more than 2 decimals.
-    expect(text.replace(/7\.875 m[²³]/g, '')).not.toMatch(/\d\.\d{3}/);
+    // Only the measurement and the stored legacy unit price have more than 2 decimals.
+    expect(text.replace(/7\.875 m[²³]/g, '').replace('$10.009', '')).not.toMatch(/\d\.\d{3}/);
   });
 
   it('the reported case: 3.5 m × 2.25 m at $10 prints 7.875 m² and $78.75', () => {

@@ -17,28 +17,32 @@ async function renderRow(item: Item, currency = 'USD') {
   );
 }
 
-/** Unit prices show at most 2 decimals, truncated and never rounded (TC-INV-024, replacing M-07's up-to-4 decimals). */
+/**
+ * Unit prices show exactly as stored (P8): every price typed since M-09 has at most 2 decimals and reads "$3.99";
+ * one saved before it with up to 4 shows in full ("$1.1234"), never cut or rounded, because it is what lines are
+ * priced from.
+ */
 describe('ItemListRow price (TC-INV-024)', () => {
   it.each([
-    [1.1234, '$1.12'],
-    [33.339, '$33.33'],
+    [1.1234, '$1.1234'],
+    [33.339, '$33.339'],
     [3.99, '$3.99'],
     [5, '$5.00'],
-    [1234.5678, '$1,234.56'],
+    [1234.5678, '$1,234.5678'],
     [0, '$0.00'],
-  ])('shows unit price %p as %s (truncated, not rounded)', async (price, expected) => {
+  ])('shows unit price %p as %s (exactly as stored, never rounded)', async (price, expected) => {
     const view = await renderRow(makeItem({ defaultPrice: price, priceMode: 'unit' }));
     expect(view.getByText(expected)).toBeTruthy();
   });
 
   it('treats an item with no price mode as a unit price', async () => {
     const view = await renderRow(makeItem({ defaultPrice: 1.1234, priceMode: undefined }));
-    expect(view.getByText('$1.12')).toBeTruthy();
+    expect(view.getByText('$1.1234')).toBeTruthy();
   });
 
   it('uses the current currency symbol', async () => {
     const view = await renderRow(makeItem({ defaultPrice: 2.509 }), 'EUR');
-    expect(view.getByText('€2.50')).toBeTruthy();
+    expect(view.getByText('€2.509')).toBeTruthy();
   });
 
   it('keeps a "Total price" item at 2 decimals (it is a money total)', async () => {

@@ -1,27 +1,19 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/shared/ScaledText';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
-import { InvoiceTotalsSummary } from '@/components/invoice/InvoiceTotalsSummary';
 import { useStatusColors } from '@/components/invoice/InvoiceStatusBadge';
-import {
-  PdfLineItemRow,
-  PDF_ITEM_CELL_WIDTH,
-  PDF_ITEM_ROW_WITH_NOTE_HEIGHT,
-  PDF_ROW_NUMBER_CELL_WIDTH,
-  pdfItemCellWidth,
-} from '@/components/pdf/PdfLineItemRow';
-import { PaymentSummaryCard } from '@/components/payment/PaymentSummaryCard';
+import { PdfPaperPreview } from '@/components/pdf/PdfPaperPreview';
 import { TemplatePreview } from '@/components/settings/TemplateCard';
 import { getReviewService } from '@/data/container';
 import { formatCurrency } from '@/domain/business/currency';
 import { INVOICE_TEMPLATE_OPTIONS, type InvoiceTemplate } from '@/domain/business/types';
 import type { InvoiceStatus } from '@/domain/invoice/types';
-import { getPdfItemColumnsForItems } from '@/domain/pdf/itemColumns';
 import { logPdfDiagnostic, PDF_GENERATION_FAILED_MESSAGE } from '@/domain/pdf/pdfErrors';
+import { formatDisplayDate } from '@/domain/shared/dateDisplay';
 import type { RootStackParamList } from '@/navigation/types';
 import { usePdfStore } from '@/state/pdfStore';
 import { toast } from '@/state/toastStore';
@@ -32,9 +24,9 @@ type Props = NativeStackScreenProps<RootStackParamList, 'InvoicePdfPreview'>;
 /**
  * "Invoice PDF Preview" + "Invoice Sharing" (Phase 9), folded into one
  * screen — reached from Invoice Detail's "Share / PDF" action. The visual
- * preview below is a native re-rendering of the exact same `InvoicePdfData`
- * the real PDF is generated from (same totals/payment-summary components
- * Invoice Detail already uses, same resolved item columns) — not a
+ * preview below (`PdfPaperPreview`) is a native re-rendering of the exact
+ * same `InvoicePdfData` the real PDF is generated from, with the PDF's own
+ * sections, # / Item / Rate / Amount columns and item details — not a
  * pixel-perfect mirror of each template's PDF styling, which only the
  * generated PDF itself shows (see "Preview PDF" below and the known
  * limitations in IMPLEMENTATION_STATUS.md).
@@ -133,13 +125,6 @@ export function InvoicePdfPreviewScreen({ navigation, route }: Props) {
     );
   }
 
-  // The same columns the generated PDF prints: none that no line filled in.
-  const columns = getPdfItemColumnsForItems(data.fieldConfig, data.items, data.currency);
-  // A note line ("Total price") makes a row taller; every row and its pinned row number then share one fixed
-  // height so the two stay lined up.
-  const rowHeight = data.items.some((item) => columns.some((column) => column.renderNote?.(item)))
-    ? PDF_ITEM_ROW_WITH_NOTE_HEIGHT
-    : undefined;
   const statusKey = data.statusLabel.toLowerCase() as InvoiceStatus;
   const statusBg = STATUS_BACKGROUND[statusKey] ?? colors.background;
   const statusFg = STATUS_TEXT[statusKey] ?? colors.textMuted;
@@ -181,7 +166,7 @@ export function InvoicePdfPreviewScreen({ navigation, route }: Props) {
                 )}
               </View>
             </View>
-            {!!data.dueDate && <Text style={styles.recipientDue}>Due {formatDate(data.dueDate)}</Text>}
+            {!!data.dueDate && <Text style={styles.recipientDue}>Due {formatDisplayDate(data.dueDate)}</Text>}
           </View>
         </View>
 
@@ -221,105 +206,9 @@ export function InvoicePdfPreviewScreen({ navigation, route }: Props) {
           </View>
         </View>
 
-        {/* PDF paper preview */}
+        {/* PDF paper preview: the generated PDF's sections, columns and item details (see PdfPaperPreview) */}
         <View style={styles.paperStage}>
-          <View style={styles.paper}>
-            <View style={styles.headerRow}>
-              {!!data.logoDataUri && (
-                <Image source={{ uri: data.logoDataUri }} style={styles.logo} resizeMode="contain" />
-              )}
-              <View style={styles.headerText}>
-                <Text style={styles.businessName}>{data.business.businessName}</Text>
-                {!!data.business.address && <Text style={styles.muted}>{data.business.address}</Text>}
-                {!!data.business.phone && <Text style={styles.muted}>{data.business.phone}</Text>}
-                {!!data.business.email && <Text style={styles.muted}>{data.business.email}</Text>}
-              </View>
-            </View>
-            <View style={styles.accentDivider} />
-            <SummaryRow label="Status" value={data.statusLabel} />
-            <SummaryRow label="Invoice date" value={formatDate(data.issueDate)} />
-            {!!data.dueDate && <SummaryRow label="Due date" value={formatDate(data.dueDate)} />}
-
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Items</Text>
-              {/* Unit price and total sit to the right of the visible columns on a phone (QA BUG-09). */}
-              <Text style={styles.scrollHint} testID="pdf-preview-items-scroll-hint">
-                Swipe the table sideways to see prices and totals.
-              </Text>
-              <View style={styles.itemsTableRow}>
-                {/*
-                  Row numbers live outside the horizontal ScrollView below, so
-                  this column stays pinned to the left edge while the rest of
-                  the table scrolls sideways underneath it — the sticky effect
-                  RN's ScrollView has no built-in support for otherwise.
-                */}
-                <View style={styles.itemsRowNumberColumn}>
-                  <View style={styles.itemsHeaderRow}>
-                    <Text style={[styles.itemsHeaderCell, styles.itemsRowNumberCell]}>#</Text>
-                  </View>
-                  {data.items.map((item, index) => (
-                    <View key={item.id} style={[styles.itemsRowNumberBody, rowHeight != null && { height: rowHeight }]}>
-                      <Text style={[styles.itemsRowNumberValue, styles.itemsRowNumberCell]} numberOfLines={1}>
-                        {index + 1}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
-                {/*
-                  Every item stays on one row (`PdfLineItemRow`'s fixed-width cells,
-                  no wrapping) — this horizontal ScrollView is what keeps the table
-                  readable on a narrow phone instead of squeezing or wrapping
-                  columns: it scrolls sideways for the extra columns a pricing
-                  method with more fields (e.g. Volume) adds, rather than breaking
-                  a line item across multiple visual rows.
-                */}
-                <ScrollView horizontal showsHorizontalScrollIndicator testID="pdf-preview-items-scroll">
-                  <View>
-                    <View style={styles.itemsHeaderRow}>
-                      {columns.map((column) => (
-                        <Text
-                          key={column.key}
-                          style={[
-                            styles.itemsHeaderCell,
-                            { width: pdfItemCellWidth(column) },
-                            column.align === 'right' && styles.itemsHeaderCellRight,
-                          ]}
-                        >
-                          {column.label}
-                        </Text>
-                      ))}
-                    </View>
-                    {data.items.map((item) => (
-                      <PdfLineItemRow
-                        key={item.id}
-                        item={item}
-                        columns={columns}
-                        currency={data.currency}
-                        height={rowHeight}
-                        testID={`pdf-preview-line-${item.id}`}
-                      />
-                    ))}
-                  </View>
-                </ScrollView>
-              </View>
-            </View>
-
-            <InvoiceTotalsSummary totals={data.totals} testID="pdf-preview-totals" />
-            <PaymentSummaryCard summary={data.payment} testID="pdf-preview-payment-summary" />
-
-            {!!data.notes && (
-              <View style={styles.textBlock}>
-                <Text style={styles.sectionTitle}>Notes</Text>
-                <Text style={styles.muted}>{data.notes}</Text>
-              </View>
-            )}
-            {!!data.terms && (
-              <View style={styles.textBlock}>
-                <Text style={styles.sectionTitle}>Terms</Text>
-                <Text style={styles.muted}>{data.terms}</Text>
-              </View>
-            )}
-          </View>
+          <PdfPaperPreview data={data} />
         </View>
 
         {/* Quick Dispatch grid — only where a PDF file can actually be made */}
@@ -430,23 +319,6 @@ const useToneStyles = makeThemed(
   }),
 );
 
-function SummaryRow({ label, value }: { label: string; value: string }) {
-  const styles = useStyles();
-  return (
-    <View style={styles.summaryRow}>
-      <Text style={styles.summaryLabel}>{label}</Text>
-      <Text style={styles.summaryValue} numberOfLines={1}>
-        {value}
-      </Text>
-    </View>
-  );
-}
-
-function formatDate(isoDate: string): string {
-  const date = new Date(`${isoDate}T00:00:00`);
-  return Number.isNaN(date.getTime()) ? isoDate : date.toLocaleDateString();
-}
-
 const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16, gap: 16, paddingBottom: 24 },
@@ -506,53 +378,6 @@ const useStyles = makeStyles((colors) => ({
   templateLabelSelected: { color: colors.primary },
 
   paperStage: { alignItems: 'center', backgroundColor: colors.background },
-  paper: {
-    width: '100%',
-    backgroundColor: colors.surface,
-    borderRadius: 16,
-    padding: 16,
-    gap: 10,
-    shadowColor: '#000',
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 2,
-  },
-  headerRow: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
-  logo: { width: 56, height: 56, borderRadius: 8 },
-  headerText: { flex: 1, gap: 2 },
-  businessName: { fontSize: 16, fontWeight: '700', color: colors.text },
-  muted: { fontSize: 12, color: colors.textMuted },
-  accentDivider: { height: 3, borderRadius: 2, backgroundColor: colors.primary, opacity: 0.5, marginVertical: 2 },
-  summaryRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
-  summaryLabel: { fontSize: 13, color: colors.textMuted },
-  summaryValue: { fontSize: 13, color: colors.text, flexShrink: 1, textAlign: 'right' },
-  section: { gap: 4, marginTop: 6 },
-  itemsTableRow: { flexDirection: 'row' },
-  itemsRowNumberColumn: { borderRightWidth: 1, borderRightColor: colors.border },
-  itemsRowNumberBody: {
-    width: PDF_ROW_NUMBER_CELL_WIDTH,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-    justifyContent: 'center',
-  },
-  itemsRowNumberValue: { fontSize: 13, color: colors.text },
-  itemsRowNumberCell: { width: PDF_ROW_NUMBER_CELL_WIDTH, paddingRight: 8, textAlign: 'center' },
-  itemsHeaderRow: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: colors.border, paddingBottom: 6 },
-  itemsHeaderCell: {
-    width: PDF_ITEM_CELL_WIDTH,
-    paddingLeft: 3,
-    paddingRight: 8,
-    fontSize: 11,
-    fontWeight: '700',
-    color: colors.textMuted,
-    textTransform: 'uppercase',
-  },
-  scrollHint: { fontSize: 12, color: colors.textMuted, marginBottom: 4 },
-  itemsHeaderCellRight: { textAlign: 'right' },
-  textBlock: { gap: 4, marginTop: 6 },
-
   dispatchSection: { gap: 10 },
   unavailableBanner: {
     flexDirection: 'row',

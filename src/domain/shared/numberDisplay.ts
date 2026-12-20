@@ -34,6 +34,19 @@ export function formatExactMeasure(value: number): string {
   return formatExactDecimal(decimalFromNumber(Number(value.toPrecision(15))));
 }
 
+/**
+ * A stored price for display exactly as it is priced, never cut: "10.00", "1.1234", "1,000.5" → "1,000.50". At
+ * least 2 decimals (like every other amount); more only when the stored value has them — prices saved before
+ * M-09 may have up to 4. Every price typed since has at most 2, so it reads exactly like `formatTruncated`.
+ */
+export function formatExactAmount(value: number): string {
+  if (!Number.isFinite(value)) {
+    return String(value);
+  }
+  const [whole, fraction = ''] = decimalToText(decimalFromNumber(Number(value.toPrecision(15)))).split('.');
+  return groupThousands(`${whole}.${fraction.padEnd(DISPLAY_DECIMALS, '0')}`);
+}
+
 /** An exact decimal (e.g. a product of dimensions) for display, like `formatExactMeasure`. */
 export function formatExactDecimal(value: Decimal): string {
   return groupThousands(decimalToText(value, EXACT_MEASURE_DECIMALS));

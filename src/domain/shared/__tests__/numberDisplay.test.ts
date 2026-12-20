@@ -66,14 +66,18 @@ describe('decimals are cut off, never rounded (TC-INV-024)', () => {
   });
 });
 
+/** P8: a unit price shows exactly as stored — 2 decimals for every price typed since M-09, all of a legacy one's. */
 describe('formatUnitPrice', () => {
   it.each([
-    [1.1234, 'USD', '$1.12'],
-    [33.333, 'EUR', '€33.33'],
+    [1.1234, 'USD', '$1.1234'],
+    [33.333, 'EUR', '€33.333'],
     [3.99, 'USD', '$3.99'],
     [5, 'USD', '$5.00'],
     [0.5, 'USD', '$0.50'],
-    [12.345, 'GBP', '£12.34'],
+    [12.345, 'GBP', '£12.345'],
+    [1234.5678, 'USD', '$1,234.5678'],
+    [10.1, 'USD', '$10.10'],
+    [-2.5, 'USD', '-$2.50'],
     [1234.5, 'USD', '$1,234.50'],
     [9_999_999_999.99, 'USD', '$9,999,999,999.99'],
     [0, 'USD', '$0.00'],
@@ -130,14 +134,14 @@ describe('truncated display, full-precision pricing (QA D-01/D-02/D-03)', () => 
     expect(calc.lineTotal).toBe(123.5);
   });
 
-  it('D-03 unit price: $1.1234 shows as $1.12, 3 × 1.1234 = $3.37; 1.5 × €33.333 = €50.00', () => {
-    expect(formatUnitPrice(1.1234, 'USD')).toBe('$1.12');
+  it('D-03 unit price: $1.1234 shows in full, 3 × 1.1234 = $3.37; 1.5 × €33.333 = €50.00', () => {
+    expect(formatUnitPrice(1.1234, 'USD')).toBe('$1.1234');
     expect(calculateLineTotal({ quantity: 3, unitPrice: 1.1234, discountPercent: null, taxPercent: null }).lineTotal).toBe(3.37);
-    expect(formatUnitPrice(33.333, 'EUR')).toBe('€33.33');
+    expect(formatUnitPrice(33.333, 'EUR')).toBe('€33.333');
     expect(calculateLineTotal({ quantity: 1.5, unitPrice: 33.333, discountPercent: null, taxPercent: null }).lineTotal).toBe(50);
   });
 
-  it('PDF columns print the exact area, and the unit price truncated to 2 decimals', () => {
+  it('PDF columns print the exact area, and the stored unit price in full', () => {
     const areaColumns = getPdfItemColumns(resolveInvoiceFieldConfig({ invoiceTypeId: 'area', customFieldKeys: [] }));
     const item = snapshot({ pricingMethodId: 'area', length: 10.5, width: 8.25, lengthUnit: 'ft', unitPrice: 3.99, lineTotal: 345.63 } as Partial<InvoiceItemSnapshot>);
     const rendered = Object.fromEntries(areaColumns.map((column) => [column.key, column.render(item, 'USD')]));
@@ -149,7 +153,7 @@ describe('truncated display, full-precision pricing (QA D-01/D-02/D-03)', () => 
     const weightItem = snapshot({ weight: 1.235, weightUnit: 'kg', unitPrice: 1.1234, lineTotal: 1.39 });
     const weightRendered = Object.fromEntries(weightColumns.map((column) => [column.key, column.render(weightItem, 'USD')]));
     expect(weightRendered.weight).toBe('1.23 kg');
-    expect(weightRendered.unitPrice).toBe('$1.12');
+    expect(weightRendered.unitPrice).toBe('$1.1234');
   });
 
   it('formats measurements identically in the app and the PDF (QA BUG-06: "2.5 lb", "60,000 cm³")', () => {

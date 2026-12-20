@@ -14,6 +14,8 @@ export interface GeneratePdfOptions {
   fileName?: string;
   /** Paper size (M-23). The HTML's own `@page` rule carries it too (Android reads that); iOS uses this. */
   pageSize?: PdfPageSize;
+  /** Printed in every page's footer beside the page number ("INV-0042 · Page 1 of 2"). */
+  invoiceNumber?: string;
 }
 
 export interface PdfService {

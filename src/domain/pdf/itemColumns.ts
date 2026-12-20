@@ -2,12 +2,12 @@ import { formatUnitPrice } from '@/domain/business/currency';
 import type { FieldKey } from '@/domain/invoiceType/fieldCatalog';
 import { formatMeasure } from '@/domain/shared/numberDisplay';
 import type { InvoiceItemSnapshot } from '@/domain/invoice/types';
-import { describeLineMeasurement } from '@/domain/invoiceType/calculators';
-import { getInvoiceTypeDefinition } from '@/domain/invoiceType/invoiceTypeRegistry';
+import { billableUnit, describeLineMeasurement } from '@/domain/invoiceType/calculators';
+import { getInvoiceTypeDefinition, type InvoiceTypeId } from '@/domain/invoiceType/invoiceTypeRegistry';
 import type { InvoiceFieldConfig } from '@/domain/invoiceType/types';
 import { LENGTH_UNITS, WEIGHT_UNITS } from '@/domain/invoiceType/units';
 
-import { formatMoney } from './money';
+import { formatDiscount, formatMoney } from './money';
 
 export interface PdfItemColumn {
   key: FieldKey | 'measurement' | 'total';
@@ -84,7 +84,7 @@ const OPTIONAL_COLUMNS: Record<
     key: 'discount',
     label: 'Discount',
     align: 'right',
-    render: (item, currency) => (item.discountAmount ? `-${formatMoney(item.discountAmount, currency)}` : '—'),
+    render: (item, currency) => (item.discountAmount ? formatDiscount(item.discountAmount, currency) : '—'),
   },
   tax: {
     key: 'tax',
@@ -112,7 +112,7 @@ const UNIT_PRICE_COLUMN: PdfItemColumn = {
   // "Total price" label hid what the line was charged: show the entered price, with a "Total price" note under it.
   render: (item, currency) =>
     item.priceMode === 'total'
-      ? formatMoney(item.totalPrice ?? item.subtotal, currency)
+      ? formatUnitPrice(item.totalPrice ?? item.subtotal, currency)
       : formatUnitPrice(item.unitPrice, currency),
   renderNote: (item) => (item.priceMode === 'total' ? TOTAL_PRICE_LABEL : null),
 };
@@ -235,6 +235,30 @@ export interface PdfTableColumn {
   render: (item: InvoiceItemSnapshot, currency: string, index: number) => string;
   /** Optional small second line under the value, e.g. "Total price" under a Total Item Price line's rate. */
   renderNote?: (item: InvoiceItemSnapshot) => string | null;
+  /**
+   * Optional unit printed after the value on the same line ("/ m²" after "$10.00"), allowed to move to the next line
+   * on its own if the column is too narrow. `invoiceTypeId` is the invoice's pricing method, for lines saved
+   * before snapshots carried their own.
+   */
+  renderUnit?: (item: InvoiceItemSnapshot, invoiceTypeId: InvoiceTypeId) => string | null;
+}
+
+/**
+ * What one unit price buys, after the Rate: "/ m²" (Area), "/ m³" (Volume), "/ kg", "/ m", "/ hour", "/ pcs" — the
+ * line's billable unit (`billableUnit`). None for a Total Item Price line (its rate is the whole line's price) or a
+ * line without a unit.
+ */
+export function rateUnit(item: InvoiceItemSnapshot, invoiceTypeId: InvoiceTypeId): string | null {
+  if (item.priceMode === 'total') return null;
+  const unit = billableUnit(item.pricingMethodId ?? invoiceTypeId, item);
+  return unit ? `/ ${unit}` : null;
+}
+
+/** A Rate cell's whole text on one line: "$10.00 / m²", or just "$10.00". */
+export function rateText(item: InvoiceItemSnapshot, currency: string, invoiceTypeId: InvoiceTypeId): string {
+  const unit = rateUnit(item, invoiceTypeId);
+  const price = UNIT_PRICE_COLUMN.render(item, currency);
+  return unit ? `${price} ${unit}` : price;
 }
 
 /**
@@ -246,7 +270,14 @@ export const PDF_ITEM_TABLE_COLUMNS: readonly PdfTableColumn[] = [
   // One table for the whole invoice, so the numbering carries on across pages.
   { key: 'serial', label: '#', align: 'center', render: (_item, _currency, index) => String(index + 1) },
   { key: 'itemName', label: 'Item', align: 'left', render: (item) => item.itemName },
-  { key: 'rate', label: 'Rate', align: 'right', render: UNIT_PRICE_COLUMN.render, renderNote: UNIT_PRICE_COLUMN.renderNote },
+  {
+    key: 'rate',
+    label: 'Rate',
+    align: 'right',
+    render: UNIT_PRICE_COLUMN.render,
+    renderNote: UNIT_PRICE_COLUMN.renderNote,
+    renderUnit: rateUnit,
+  },
   { key: 'amount', label: 'Amount', align: 'right', render: TOTAL_COLUMN.render },
 ];
 
@@ -282,10 +313,10 @@ function withPercent(label: string, percent: number | null): string {
   return percent != null ? `${label} (${formatMeasure(percent)}%)` : label;
 }
 
-/** "Discount (20%) −$7.88 · Tax (10%) +$14.17": only the parts the line has; '' when it has neither. */
+/** "Discount (20%) -$7.88 · Tax (10%) +$14.17": only the parts the line has; '' when it has neither. */
 function discountTaxLine(item: InvoiceItemSnapshot, currency: string): string {
   const parts: string[] = [];
-  if (item.discountAmount) parts.push(`${withPercent('Discount', item.discountPercent)} −${formatMoney(item.discountAmount, currency)}`);
+  if (item.discountAmount) parts.push(`${withPercent('Discount', item.discountPercent)} ${formatDiscount(item.discountAmount, currency)}`);
   if (item.taxAmount) parts.push(`${withPercent('Tax', item.taxPercent)} +${formatMoney(item.taxAmount, currency)}`);
   return parts.join(' · ');
 }

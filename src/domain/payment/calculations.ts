@@ -8,16 +8,51 @@
  *
  * Mirrors `domain/invoice/calculations.ts`'s `sumInvoiceTotals`: it never
  * re-derives anything, only sums numbers it's handed.
+ *
+ * Money is counted in whole cents (integers), exactly as `sumInvoiceTotals`
+ * adds up invoice lines (`amountToCents`/`centsToAmount`), so a payment
+ * total, a remaining balance and an invoice total can never disagree by a
+ * floating-point cent. A non-finite amount (never stored; only a half-typed
+ * form value) keeps the plain floating-point result, so callers can still
+ * recognise it as invalid.
  */
 
-/** Rounds to the nearest cent — every value this module produces goes through this once, at the point it's computed. */
-function round2(value: number): number {
-  return Math.round((value + Number.EPSILON) * 100) / 100;
+import { amountToCents, centsToAmount } from '@/domain/shared/exactDecimal';
+
+/** An amount as whole cents, or null when it isn't a finite number. */
+function toCents(amount: number): bigint | null {
+  return Number.isFinite(amount) ? amountToCents(amount) : null;
+}
+
+/** `max(0, a - b)`, in whole cents. */
+function nonNegativeDifference(a: number, b: number): number {
+  const aCents = toCents(a);
+  const bCents = toCents(b);
+  if (aCents == null || bCents == null) {
+    return Math.max(0, a - b);
+  }
+  return centsToAmount(aCents > bCents ? aCents - bCents : 0n);
+}
+
+/**
+ * Adds money amounts in whole cents — for the Dashboard and Customer balances, which add up invoice totals,
+ * payments and remaining balances across invoices the same way `sumPayments` adds one invoice's payments.
+ */
+export function sumAmounts(amounts: number[]): number {
+  let cents = 0n;
+  for (const value of amounts) {
+    const amount = toCents(value);
+    if (amount == null) {
+      return amounts.reduce((total, a) => total + a, 0);
+    }
+    cents += amount;
+  }
+  return centsToAmount(cents);
 }
 
 /** Sums any list of payments' `amount` — the one place "how much has been paid" is added up. */
 export function sumPayments(payments: { amount: number }[]): number {
-  return round2(payments.reduce((total, payment) => total + payment.amount, 0));
+  return sumAmounts(payments.map((payment) => payment.amount));
 }
 
 /**
@@ -27,7 +62,7 @@ export function sumPayments(payments: { amount: number }[]): number {
  * nothing — see `overpaidAmount` for the other half of that story.
  */
 export function remainingBalance(grandTotal: number, amountPaid: number): number {
-  return round2(Math.max(0, grandTotal - amountPaid));
+  return nonNegativeDifference(grandTotal, amountPaid);
 }
 
 /**
@@ -39,20 +74,23 @@ export function remainingBalance(grandTotal: number, amountPaid: number): number
  * "remaining" balance.
  */
 export function overpaidAmount(grandTotal: number, amountPaid: number): number {
-  return round2(Math.max(0, amountPaid - grandTotal));
+  return nonNegativeDifference(amountPaid, grandTotal);
 }
 
 /**
  * The most an existing payment can be edited to: the invoice's grand total
  * minus every *other* payment, floored at 0. The edited amount replaces its
  * own current contribution rather than adding to it, so for a normal invoice
- * this equals `remaining + currentAmount` — but computed from the totals (and
- * rounded once) so float drift such as `0.1 + 0.2` can't produce a cap of
+ * this equals `remaining + currentAmount` — but computed from the totals in
+ * whole cents so float drift such as `0.1 + 0.2` can't produce a cap of
  * `0.30000000000000004`, and an already-overpaid invoice isn't over-credited
  * by the floored `remaining`.
  */
 export function editablePaymentCap(summary: InvoicePaymentSummary, currentAmount: number): number {
-  return remainingBalance(summary.grandTotal, round2(summary.amountPaid - currentAmount));
+  const paid = toCents(summary.amountPaid);
+  const current = toCents(currentAmount);
+  const otherPayments = paid == null || current == null ? summary.amountPaid - currentAmount : centsToAmount(paid - current);
+  return remainingBalance(summary.grandTotal, otherPayments);
 }
 
 export interface InvoicePaymentSummary {

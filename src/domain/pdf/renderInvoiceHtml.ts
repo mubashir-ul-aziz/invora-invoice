@@ -4,7 +4,7 @@ import { formatDisplayDate } from '@/domain/shared/dateDisplay';
 import { escapeHtml, escapeHtmlMultiline } from './escapeHtml';
 import { computeItemColumnWidths } from './columnWidths';
 import { getPdfItemDetailLines, PDF_ITEM_TABLE_COLUMNS, type PdfTableColumn } from './itemColumns';
-import { formatMoney } from './money';
+import { formatDiscount, formatMoney } from './money';
 import { PDF_FOOTER_RESERVE, PDF_PAGE_TOP_MARGIN } from './pageFooter';
 import type { InvoicePdfData } from './types';
 
@@ -105,10 +105,20 @@ const BASE_CSS = `
   table.line-items th.serial, table.line-items td.serial { text-align: center; }
   table.line-items tbody tr { page-break-inside: avoid; break-inside: avoid; }
   table.line-items thead { display: table-header-group; }
+  /* Rate: "$10.00 / m²" on one line; only a unit too long for the column moves, whole, under the price. */
+  table.line-items td.rate { white-space: normal; }
+  .rate-price { white-space: nowrap; }
+  .rate-unit { display: inline-block; white-space: nowrap; }
   .item-name { font-size: 10pt; font-weight: 600; }
   .item-desc { display: block; font-size: 9pt; font-weight: 400; color: #777; line-height: 1.3; margin-top: 1px; }
 
-  .totals { display: flex; justify-content: flex-end; margin-top: 12px; page-break-inside: avoid; break-inside: avoid; }
+  /* Summary: the payment history on the left, the totals on the right — one block that is never split across pages and
+     is kept on the same page as the last item row, so it never starts a page on its own. With many payments
+     (more than SIDE_BY_SIDE_PAYMENTS) the history is printed full width below instead, and may run onto the next
+     page row by row, its header repeated. */
+  .summary { display: flex; justify-content: flex-end; align-items: flex-start; margin-top: 12px; page-break-inside: avoid; break-inside: avoid; page-break-before: avoid; break-before: avoid; }
+  .summary-side { flex: 1 1 auto; min-width: 0; margin-right: 24px; }
+  .totals { flex: 0 0 auto; }
   table.totals-table { min-width: 220px; font-size: 10pt; }
   table.totals-table td { padding: 3px 8px; }
   table.totals-table td:first-child { color: #555; }
@@ -116,7 +126,10 @@ const BASE_CSS = `
   table.totals-table tr.grand-total td { font-size: 12.5pt; font-weight: 700; }
   .status-badge { display: inline-block; padding: 2px 9px; border-radius: 10px; font-size: 9pt; font-weight: 700; background: #EEF2FF; color: #2952CC; }
 
-  .payment-history { margin-top: 14px; page-break-inside: avoid; break-inside: avoid; }
+  .payment-history.full-width { margin-top: 14px; }
+  .summary-side .payment-history { margin-top: 0; }
+  table.payments tbody tr { page-break-inside: avoid; break-inside: avoid; }
+  table.payments thead { display: table-header-group; }
   table.payments th { font-size: 9pt; font-weight: 700; }
   table.payments td { font-size: 9pt; }
   table.payments td.num, table.payments th.num { white-space: nowrap; }
@@ -131,6 +144,12 @@ const BASE_CSS = `
   .bill-to { flex: 1 1 auto; min-width: 0; }
   .bill-details { flex: 0 0 auto; max-width: 45%; }
 `;
+
+/**
+ * Up to this many payments, Payment History sits beside the totals (left column) in one block that is never split;
+ * more are printed full width below the totals, where a long history may run onto the next page.
+ */
+export const SIDE_BY_SIDE_PAYMENTS = 8;
 
 function addressBlock(lines: (string | null)[]): string {
   return lines
@@ -210,7 +229,8 @@ export function renderInvoiceHtml(data: InvoicePdfData): string {
   const columns = PDF_ITEM_TABLE_COLUMNS;
   const detailLines = getPdfItemDetailLines(data.fieldConfig, data.items, data.currency);
   // #, Rate and Amount get the width their longest value needs; Item takes the rest (see columnWidths.ts).
-  const columnWidths = computeItemColumnWidths(columns, data.items, data.currency, data.pageSize ?? 'a4');
+  const invoiceTypeId = data.fieldConfig.invoiceTypeId;
+  const columnWidths = computeItemColumnWidths(columns, data.items, data.currency, data.pageSize ?? 'a4', invoiceTypeId);
 
   const colgroup = columnWidths.map((pct) => `<col style="width:${pct.toFixed(2)}%" />`).join('');
 
@@ -231,6 +251,12 @@ export function renderInvoiceHtml(data: InvoicePdfData): string {
           }
           const noteText = col.renderNote?.(item);
           const note = noteText ? `<span class="item-desc">${escapeHtml(noteText)}</span>` : '';
+          const unitText = col.renderUnit?.(item, invoiceTypeId);
+          if (unitText) {
+            // "/ m²" never splits between the slash and the unit.
+            const unit = escapeHtml(unitText.replace(/ /g, '\u00a0'));
+            return `<td class="${tableCellClass(col)} rate"><span class="rate-price">${value}</span> <span class="rate-unit">${unit}</span>${note}</td>`;
+          }
           return `<td class="${tableCellClass(col)}">${value}${note}</td>`;
         })
         .join('');
@@ -245,11 +271,12 @@ export function renderInvoiceHtml(data: InvoicePdfData): string {
     )
     .join('');
 
+  const paymentsBesideTotals = data.payments.length > 0 && data.payments.length <= SIDE_BY_SIDE_PAYMENTS;
   const paymentHistorySection = data.payments.length
-    ? `<div class="section payment-history">
+    ? `<div class="section payment-history${paymentsBesideTotals ? '' : ' full-width'}">
     <div class="section-title">Payment History</div>
     <table class="items payments">
-      <colgroup><col style="width:16%" /><col style="width:22%" /><col style="width:42%" /><col style="width:20%" /></colgroup>
+      ${paymentsBesideTotals ? '<colgroup><col style="width:22%" /><col style="width:24%" /><col style="width:30%" /><col style="width:24%" /></colgroup>' : '<colgroup><col style="width:16%" /><col style="width:22%" /><col style="width:42%" /><col style="width:20%" /></colgroup>'}
       <thead><tr><th>Date</th><th>Method</th><th>Reference</th><th class="num">Amount</th></tr></thead>
       <tbody>${paymentRows}</tbody>
     </table>
@@ -260,6 +287,15 @@ export function renderInvoiceHtml(data: InvoicePdfData): string {
     data.payment.overpaid > 0
       ? `<tr><td>Overpaid</td><td>${escapeHtml(formatMoney(data.payment.overpaid, data.currency))}</td></tr>`
       : `<tr><td>Remaining</td><td>${escapeHtml(formatMoney(data.payment.remaining, data.currency))}</td></tr>`;
+
+  // Left out entirely (no empty block, no spacing) when the invoice has neither.
+  const notesTermsSection =
+    data.notes || data.terms
+      ? `<div class="notes-terms">
+    ${data.notes ? `<div><div class="section-title">Notes</div><div>${escapeHtmlMultiline(data.notes)}</div></div>` : ''}
+    ${data.terms ? `<div><div class="section-title">Terms</div><div>${escapeHtmlMultiline(data.terms)}</div></div>` : ''}
+  </div>`
+      : '';
 
   // The address sits under the business name and keeps the line breaks typed into the multi-line Business Address field.
   const headerAddress = data.business.address
@@ -316,23 +352,23 @@ export function renderInvoiceHtml(data: InvoicePdfData): string {
     <tbody>${bodyRows}</tbody>
   </table>
 
+  <div class="summary">
+  ${paymentsBesideTotals ? `<div class="summary-side">${paymentHistorySection}</div>` : ''}
   <div class="totals">
     <table class="totals-table">
       <tr><td>Subtotal</td><td>${escapeHtml(formatMoney(data.totals.subtotal, data.currency))}</td></tr>
-      ${data.totals.discountTotal ? `<tr><td>Discount</td><td>-${escapeHtml(formatMoney(data.totals.discountTotal, data.currency))}</td></tr>` : ''}
+      ${data.totals.discountTotal ? `<tr><td>Discount</td><td>${escapeHtml(formatDiscount(data.totals.discountTotal, data.currency))}</td></tr>` : ''}
       ${data.totals.taxTotal ? `<tr><td>Tax</td><td>${escapeHtml(formatMoney(data.totals.taxTotal, data.currency))}</td></tr>` : ''}
       <tr class="grand-total"><td>Total</td><td>${escapeHtml(formatMoney(data.totals.grandTotal, data.currency))}</td></tr>
       <tr><td>Paid</td><td>${escapeHtml(formatMoney(data.payment.amountPaid, data.currency))}</td></tr>
       ${remainingOrOverpaidRow}
     </table>
   </div>
-
-  ${paymentHistorySection}
-
-  <div class="notes-terms">
-    ${data.notes ? `<div><div class="section-title">Notes</div><div>${escapeHtmlMultiline(data.notes)}</div></div>` : ''}
-    ${data.terms ? `<div><div class="section-title">Terms</div><div>${escapeHtmlMultiline(data.terms)}</div></div>` : ''}
   </div>
+
+  ${paymentsBesideTotals ? '' : paymentHistorySection}
+
+  ${notesTermsSection}
 </body>
 </html>`;
 }

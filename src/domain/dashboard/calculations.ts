@@ -13,7 +13,7 @@
  * like `sumInvoiceTotals`/`summarizeInvoicePayments` do at the invoice level.
  */
 import { computeInvoiceStatus } from '@/domain/invoice/status';
-import { remainingBalance } from '@/domain/payment/calculations';
+import { remainingBalance, sumAmounts } from '@/domain/payment/calculations';
 import { isInCurrencyScope } from '@/domain/shared/currencyScope';
 import { todayLocalIso } from '@/domain/shared/localDate';
 
@@ -42,11 +42,6 @@ export interface SummarizeDashboardOptions {
    * `otherCurrencyCount`. Omitted or null: every invoice counts (nothing to compare against).
    */
   currency?: string | null;
-}
-
-/** Rounds to the nearest cent — every value this module produces goes through this once, at the point it's computed. */
-function round2(value: number): number {
-  return Math.round((value + Number.EPSILON) * 100) / 100;
 }
 
 /**
@@ -108,15 +103,15 @@ export function summarizeDashboard(
     const inTotals = countsTowardTotals(entry);
 
     if (inTotals) {
-      totalSales = round2(totalSales + entry.grandTotal);
-      totalPaid = round2(totalPaid + entry.amountPaid);
-      totalOutstanding = round2(totalOutstanding + remaining);
+      totalSales = sumAmounts([totalSales, entry.grandTotal]);
+      totalPaid = sumAmounts([totalPaid, entry.amountPaid]);
+      totalOutstanding = sumAmounts([totalOutstanding, remaining]);
     } else {
       otherCurrencyCount += 1;
     }
     if (status === 'overdue') {
       if (inTotals) {
-        totalOverdue = round2(totalOverdue + remaining);
+        totalOverdue = sumAmounts([totalOverdue, remaining]);
       }
       overdueCount += 1;
     } else if (status === 'paid') {

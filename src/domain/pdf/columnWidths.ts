@@ -1,4 +1,5 @@
 import type { InvoiceItemSnapshot } from '@/domain/invoice/types';
+import type { InvoiceTypeId } from '@/domain/invoiceType/invoiceTypeRegistry';
 
 import type { PdfTableColumn } from './itemColumns';
 import type { PdfPageSize } from './pageSize';
@@ -45,11 +46,29 @@ export function estimateTextWidthPx(text: string, fontPx: number): number {
   return em * fontPx * SAFETY_FACTOR;
 }
 
+/**
+ * The most of the page a value with a unit ("$10.00 / m²") may widen its column to. A longer one keeps its value on
+ * the first line and moves the unit under it, so a long unit name never squeezes the Item column.
+ */
+const MAX_WITH_UNIT_SHARE = 0.24;
+
 /** The width one column needs so its header and every value (and note) fit on one line, padding included. */
-function neededWidthPx(column: PdfTableColumn, items: InvoiceItemSnapshot[], currency: string): number {
+function neededWidthPx(
+  column: PdfTableColumn,
+  items: InvoiceItemSnapshot[],
+  currency: string,
+  invoiceTypeId: InvoiceTypeId,
+  contentWidth: number,
+): number {
   let widest = estimateTextWidthPx(column.label, SMALL_FONT_PX) * BOLD_FACTOR;
   items.forEach((item, index) => {
-    widest = Math.max(widest, estimateTextWidthPx(column.render(item, currency, index), CELL_FONT_PX));
+    const value = column.render(item, currency, index);
+    widest = Math.max(widest, estimateTextWidthPx(value, CELL_FONT_PX));
+    const unit = column.renderUnit?.(item, invoiceTypeId);
+    if (unit) {
+      const withUnit = estimateTextWidthPx(`${value} ${unit}`, CELL_FONT_PX);
+      widest = Math.max(widest, Math.min(withUnit, contentWidth * MAX_WITH_UNIT_SHARE - CELL_PADDING_PX));
+    }
     const note = column.renderNote?.(item);
     if (note) widest = Math.max(widest, estimateTextWidthPx(note, SMALL_FONT_PX));
   });
@@ -66,10 +85,12 @@ export function computeItemColumnWidths(
   items: InvoiceItemSnapshot[],
   currency: string,
   pageSize: PdfPageSize,
+  /** The invoice's pricing method — what a line saved without its own is priced by (see `rateUnit`). */
+  invoiceTypeId: InvoiceTypeId = 'general',
 ): number[] {
   const contentWidth = CONTENT_WIDTH_PX[pageSize];
   const shares = columns.map((column) =>
-    column.key === 'itemName' ? 0 : neededWidthPx(column, items, currency) / contentWidth,
+    column.key === 'itemName' ? 0 : neededWidthPx(column, items, currency, invoiceTypeId, contentWidth) / contentWidth,
   );
   const itemShare = 1 - shares.reduce((sum, share) => sum + share, 0);
   return columns.map((column, index) => (column.key === 'itemName' ? itemShare : shares[index]) * 100);

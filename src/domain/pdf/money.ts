@@ -10,3 +10,12 @@ import { formatCurrency } from '@/domain/business/currency';
 export function formatMoney(amount: number, currency: string): string {
   return formatCurrency(amount, currency);
 }
+
+/**
+ * A discount as it is printed everywhere on the invoice — line details, the Discount column and the totals:
+ * `"-$7.88"`, with the same plain "-" sign `formatCurrency` gives every negative amount (one sign, never a mix of
+ * "-" and "−").
+ */
+export function formatDiscount(amount: number, currency: string): string {
+  return formatMoney(-Math.abs(amount), currency);
+}
