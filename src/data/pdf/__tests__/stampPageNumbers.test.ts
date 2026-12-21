@@ -1,9 +1,9 @@
-import { PDFArray, PDFDict, PDFDocument, PDFName, PDFPage, PDFString } from 'pdf-lib';
+import { PDFArray, PDFDict, PDFDocument, PDFName, PDFPage, PDFString, StandardFonts } from 'pdf-lib';
 
 import { PDF_FOOTER_RESERVE } from '@/domain/pdf/pageFooter';
 import { PDF_PAGE_DIMENSIONS } from '@/domain/pdf/pageSize';
 
-import { normalizeFooterLinkUrl, stampPageNumbers } from '../stampPageNumbers';
+import { generatedOnX, normalizeFooterLinkUrl, stampPageNumbers } from '../stampPageNumbers';
 
 const PLAY_URL = 'https://play.google.com/store/apps/details?id=example.app';
 
@@ -142,6 +142,89 @@ describe('stampPageNumbers', () => {
     } finally {
       drawLine.mockRestore();
     }
+  });
+});
+
+describe('stampPageNumbers "Generated on" label', () => {
+  const GENERATED = 'Generated on: 22 Dec 2026 | 01:48 AM';
+
+  function textCalls(drawText: jest.SpyInstance) {
+    return drawText.mock.calls as [string, { x: number; y: number; size: number; font: { widthOfTextAtSize: (t: string, s: number) => number } }][];
+  }
+
+  it.each([
+    ['A4', PDF_PAGE_DIMENSIONS.a4],
+    ['US Letter', PDF_PAGE_DIMENSIONS.letter],
+  ])('prints the same label at the same place on every page on %s, clear of both sides', async (_label, { width, height }) => {
+    const drawText = jest.spyOn(PDFPage.prototype, 'drawText');
+    try {
+      await stampPageNumbers(await blankPdf(12, [width, height]), {
+        footerLinkUrl: PLAY_URL,
+        invoiceNumber: 'INV-483920-12',
+        generatedOn: GENERATED,
+      });
+      const calls = textCalls(drawText);
+      const generated = calls.filter(([text]) => text === GENERATED);
+      expect(generated).toHaveLength(12);
+      expect(new Set(generated.map(([, o]) => o.x)).size).toBe(1);
+      const [, opts] = generated[0];
+      expect(opts.y).toBe(12);
+      const left = opts.x;
+      const right = left + opts.font.widthOfTextAtSize(GENERATED, opts.size);
+      // Clear of "Powered by Metriqo"…
+      const brand = calls.find(([text]) => text === 'Metriqo')!;
+      expect(left).toBeGreaterThan(brand[1].x + brand[1].font.widthOfTextAtSize('Metriqo', brand[1].size));
+      // …and of the widest right-hand label.
+      const last = calls.find(([text]) => text === 'INV-483920-12 \u00b7 Page 12 of 12')!;
+      expect(right).toBeLessThan(last[1].x);
+      // Centred on the page when there's room.
+      expect((left + right) / 2).toBeCloseTo(width / 2, 5);
+    } finally {
+      drawText.mockRestore();
+    }
+  });
+
+  it('draws all three footer labels at one font size on one baseline, the same distance from the page end', async () => {
+    const drawText = jest.spyOn(PDFPage.prototype, 'drawText');
+    try {
+      await stampPageNumbers(await blankPdf(2), { invoiceNumber: 'INV-04', generatedOn: GENERATED });
+      const calls = textCalls(drawText);
+      expect(calls).toHaveLength(8); // "Powered by ", "Metriqo", the generated time and the page label, per page
+      calls.forEach(([, opts]) => expect(opts).toMatchObject({ size: 8, y: 12 }));
+    } finally {
+      drawText.mockRestore();
+    }
+  });
+
+  it('moves left of a long invoice number rather than overlapping it', async () => {
+    const drawText = jest.spyOn(PDFPage.prototype, 'drawText');
+    try {
+      await stampPageNumbers(await blankPdf(2), { invoiceNumber: 'X'.repeat(80), generatedOn: GENERATED });
+      const calls = textCalls(drawText);
+      const [, opts] = calls.find(([text]) => text === GENERATED)!;
+      const pageLabel = calls.find(([text]) => text.endsWith('Page 2 of 2'))!;
+      expect(opts.x + opts.font.widthOfTextAtSize(GENERATED, opts.size)).toBeLessThan(pageLabel[1].x);
+      expect(opts.x).toBeGreaterThan(30 + 70);
+    } finally {
+      drawText.mockRestore();
+    }
+  });
+
+  it.each([undefined, null, '   '])('draws no middle label when it is %p', async (generatedOn) => {
+    const drawText = jest.spyOn(PDFPage.prototype, 'drawText');
+    try {
+      await stampPageNumbers(await blankPdf(2), { generatedOn });
+      // Two texts for "Powered by Metriqo" plus the page label, per page — nothing else.
+      expect(drawText).toHaveBeenCalledTimes(6);
+    } finally {
+      drawText.mockRestore();
+    }
+  });
+
+  it('gives no position when the label cannot fit between the two sides', async () => {
+    const doc = await PDFDocument.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    expect(generatedOnX(GENERATED, font, { pageCenter: 100, leftEnd: 80, rightStart: 140 })).toBeNull();
   });
 });
 

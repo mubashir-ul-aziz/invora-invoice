@@ -76,7 +76,10 @@ async function seedBusinessRepository(): Promise<InMemoryBusinessRepository> {
   return repo;
 }
 
-async function buildStore(options: { payments?: Payment[] } = {}) {
+/** A fixed local time, so a minute ticking over mid-test never re-renders the file. 22 Dec 2026, 01:48 local. */
+const FIXED_NOW = new Date(2026, 11, 22, 1, 48, 30);
+
+async function buildStore(options: { payments?: Payment[]; now?: () => Date } = {}) {
   const pdfService = new FakePdfService();
 
   const store = createPdfStore({
@@ -86,6 +89,7 @@ async function buildStore(options: { payments?: Payment[] } = {}) {
     paymentRepository: new InMemoryPaymentRepository(options.payments ?? []),
     pdfService,
     resolveLogo: async () => null,
+    now: options.now ?? (() => FIXED_NOW),
   });
 
   return { store, pdfService };
@@ -190,6 +194,74 @@ describe('pdfStore', () => {
     expect(actions).not.toEqual(expect.arrayContaining(['shareLink']));
     expect(actions).not.toEqual(expect.arrayContaining(['getShareLink']));
     expect(actions).not.toEqual(expect.arrayContaining(['shareViaWhatsApp']));
+  });
+});
+
+describe('pdfStore "Generated on" footer time', () => {
+  it('prints the device\'s local time at render in the footer, and never changes the invoice\'s own dates', async () => {
+    const { store, pdfService } = await buildStore();
+    await store.getState().loadForInvoice('inv_1');
+    expect(pdfService.generatedOnLabels).toEqual(['Generated on: 22 Dec 2026 | 01:48 AM']);
+    const { data, invoice: loaded } = store.getState();
+    expect(data?.issueDate).toBe('2026-01-01');
+    expect(data?.dueDate).toBe('2026-01-31');
+    expect(loaded).toEqual(invoice);
+    // Never part of the invoice data that's shown, stored or backed up.
+    expect(JSON.stringify(data)).not.toContain('Generated on');
+  });
+
+  it('reads the clock afresh for every regeneration (template change)', async () => {
+    let now = new Date(2026, 11, 22, 1, 48);
+    const { store, pdfService } = await buildStore({ now: () => now });
+    await store.getState().loadForInvoice('inv_1');
+    now = new Date(2026, 11, 22, 13, 5);
+    await store.getState().setTemplate('modern');
+    expect(pdfService.generatedOnLabels).toEqual([
+      'Generated on: 22 Dec 2026 | 01:48 AM',
+      'Generated on: 22 Dec 2026 | 01:05 PM',
+    ]);
+  });
+
+  it('re-renders before Preview, Share and Email once the minute has passed, but not within the same minute', async () => {
+    let now = new Date(2026, 11, 22, 1, 48, 0);
+    const { store, pdfService } = await buildStore({ now: () => now });
+    await store.getState().loadForInvoice('inv_1');
+
+    now = new Date(2026, 11, 22, 1, 48, 59);
+    await store.getState().previewPdf();
+    expect(pdfService.generatedHtml).toHaveLength(1);
+    expect(pdfService.previewedUris).toEqual(['file://fake/invoice-1.pdf']);
+
+    now = new Date(2026, 11, 22, 1, 50);
+    await store.getState().sharePdf();
+    expect(pdfService.generatedOnLabels.at(-1)).toBe('Generated on: 22 Dec 2026 | 01:50 AM');
+    expect(pdfService.sharedPdfCalls[0].uri).toBe('file://fake/invoice-2.pdf');
+    expect(store.getState().pdfUri).toBe('file://fake/invoice-2.pdf');
+    // Same file, same pages — only the footer time is new.
+    expect(pdfService.generatedHtml[1]).toBe(pdfService.generatedHtml[0]);
+
+    now = new Date(2026, 11, 23, 9, 0);
+    await store.getState().shareViaEmail();
+    expect(pdfService.generatedOnLabels.at(-1)).toBe('Generated on: 23 Dec 2026 | 09:00 AM');
+    expect(pdfService.emailCalls[0].uri).toBe('file://fake/invoice-3.pdf');
+  });
+
+  it('still shares the existing file when refreshing its time fails', async () => {
+    let now = new Date(2026, 11, 22, 1, 48);
+    const { store, pdfService } = await buildStore({ now: () => now });
+    await store.getState().loadForInvoice('inv_1');
+    jest.spyOn(pdfService, 'generatePdf').mockRejectedValueOnce(new Error('print engine busy'));
+    const log = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      now = new Date(2026, 11, 22, 2, 0);
+      await store.getState().sharePdf();
+      expect(pdfService.sharedPdfCalls[0].uri).toBe('file://fake/invoice-1.pdf');
+      expect(store.getState().status).toBe('ready');
+    } finally {
+      log.mockRestore();
+      error.mockRestore();
+    }
   });
 });
 

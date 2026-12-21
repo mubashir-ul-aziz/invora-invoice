@@ -21,6 +21,7 @@ import { existingInvoiceCustomFieldKeys, resolveInvoiceFieldConfig } from '@/dom
 import { sumPayments } from '@/domain/payment/calculations';
 import { buildInvoicePdfData } from '@/domain/pdf/buildInvoicePdfData';
 import { invoicePdfFileName } from '@/domain/pdf/fileName';
+import { generatedOnLabel } from '@/domain/pdf/generatedAt';
 import { assertPdfUri, logPdfDiagnostic, PDF_GENERATION_FAILED_MESSAGE } from '@/domain/pdf/pdfErrors';
 import { renderInvoiceHtml } from '@/domain/pdf/renderInvoiceHtml';
 import type { InvoicePdfData } from '@/domain/pdf/types';
@@ -46,7 +47,10 @@ interface PdfState {
   setTemplate: (template: InvoiceTemplate) => Promise<void>;
   /** Repeats the last load/template switch that failed — the error state's "Try again". */
   retry: () => Promise<void>;
-  /** Opens the OS's native print/preview UI for the generated PDF — see `PdfService.previewPdf`. */
+  /**
+   * Opens the OS's native print/preview UI for the generated PDF — see `PdfService.previewPdf`. Like Share and Email,
+   * it first re-renders the file if its "Generated on" minute has passed.
+   */
   previewPdf: () => Promise<void>;
   /** Opens the native share sheet for the generated PDF file (WhatsApp/Mail/Drive/etc. as OS-provided targets). */
   sharePdf: () => Promise<void>;
@@ -63,6 +67,8 @@ interface PdfStoreDeps {
   pdfService: PdfService;
   /** Injectable so tests never touch `expo-file-system`; defaults to the real reader. */
   resolveLogo: (logoUri: string | null) => Promise<string | null>;
+  /** The device clock, read once per rendered file for its "Generated on" footer. Injectable so tests can pin it. */
+  now: () => Date;
 }
 
 /**
@@ -144,11 +150,60 @@ export function createPdfStore(overrides: Partial<PdfStoreDeps> = {}) {
     paymentRepository: getPaymentRepository(),
     pdfService: getPdfService(),
     resolveLogo: resolveLogoDataUri,
+    now: () => new Date(),
     ...overrides,
   };
 
   /** What to repeat on `retry()`: the last invoice and template requested. */
   let lastRequest: { invoiceId: string; template?: InvoiceTemplate } | null = null;
+
+  /** The "Generated on" label printed in the current file (`pdfUri`); null before one exists. */
+  let fileGeneratedOn: string | null = null;
+
+  /**
+   * Renders `data` to a PDF file. The clock is read once here and the same label goes to every page, so all pages
+   * of one file show the same date and time. Nothing about it is written back to the invoice.
+   */
+  const renderFile = async (invoice: Invoice, data: InvoicePdfData) => {
+    const generatedOn = generatedOnLabel(deps.now());
+    const pdfUri = assertPdfUri(
+      await deps.pdfService.generatePdf(renderInvoiceHtml(data), {
+        fileName: invoicePdfFileName(invoice.invoiceNumber),
+        pageSize: data.pageSize,
+        invoiceNumber: invoice.invoiceNumber,
+        generatedOn,
+      }),
+    );
+    fileGeneratedOn = generatedOn;
+    return pdfUri;
+  };
+
+  /**
+   * The file to preview or share, re-rendered first when the clock has moved on to a new minute since it was made, so
+   * its "Generated on" line is the time it was actually opened or sent. If that re-render fails, the existing file
+   * (a complete invoice, just with the earlier time) is used: the time must never block sharing.
+   */
+  const currentPdfUri = async (
+    get: () => PdfState,
+    set: (partial: Partial<PdfState>) => void,
+  ): Promise<string | null> => {
+    const { pdfUri, invoice, data } = get();
+    if (!pdfUri || !invoice || !data || fileGeneratedOn === generatedOnLabel(deps.now())) {
+      return pdfUri;
+    }
+    try {
+      const fresh = await renderFile(invoice, data);
+      // A different invoice or template may have loaded meanwhile; its own file then stands.
+      if (get().invoice === invoice && get().data === data) {
+        set({ pdfUri: fresh });
+        return fresh;
+      }
+      return get().pdfUri;
+    } catch (err) {
+      logPdfDiagnostic('Refreshing the PDF generated time failed; using the existing file', err);
+      return pdfUri;
+    }
+  };
 
   const fail = (context: string, err: unknown) => {
     logPdfDiagnostic(context, err);
@@ -181,13 +236,7 @@ export function createPdfStore(overrides: Partial<PdfStoreDeps> = {}) {
           set({ invoice, data, pdfUri: null, status: 'ready' });
           return;
         }
-        const pdfUri = assertPdfUri(
-          await deps.pdfService.generatePdf(renderInvoiceHtml(data), {
-            fileName: invoicePdfFileName(invoice.invoiceNumber),
-            pageSize,
-            invoiceNumber: invoice.invoiceNumber,
-          }),
-        );
+        const pdfUri = await renderFile(invoice, data);
         set({ invoice, data, pdfUri, status: 'ready' });
       } catch (err) {
         set(fail('generating the invoice PDF failed', err));
@@ -208,13 +257,7 @@ export function createPdfStore(overrides: Partial<PdfStoreDeps> = {}) {
           set({ data, pdfUri: null, status: 'ready' });
           return;
         }
-        const pdfUri = assertPdfUri(
-          await deps.pdfService.generatePdf(renderInvoiceHtml(data), {
-            fileName: invoicePdfFileName(invoice.invoiceNumber),
-            pageSize,
-            invoiceNumber: invoice.invoiceNumber,
-          }),
-        );
+        const pdfUri = await renderFile(invoice, data);
         set({ data, pdfUri, status: 'ready' });
       } catch (err) {
         set(fail('regenerating the invoice PDF with a new template failed', err));
@@ -228,13 +271,14 @@ export function createPdfStore(overrides: Partial<PdfStoreDeps> = {}) {
     },
 
     previewPdf: async () => {
-      const { pdfUri } = get();
+      const pdfUri = await currentPdfUri(get, set);
       if (!pdfUri) return;
       await deps.pdfService.previewPdf(pdfUri);
     },
 
     sharePdf: async () => {
-      const { pdfUri, invoice } = get();
+      const { invoice } = get();
+      const pdfUri = await currentPdfUri(get, set);
       if (!pdfUri) return;
       await deps.pdfService.sharePdf(pdfUri, { dialogTitle: invoice?.invoiceNumber });
     },
@@ -242,7 +286,8 @@ export function createPdfStore(overrides: Partial<PdfStoreDeps> = {}) {
     isEmailAvailable: async () => deps.pdfService.isEmailAvailable(),
 
     shareViaEmail: async () => {
-      const { pdfUri, invoice, data } = get();
+      const { invoice, data } = get();
+      const pdfUri = await currentPdfUri(get, set);
       if (!pdfUri || !invoice || !data) return;
       await deps.pdfService.shareViaEmail(pdfUri, {
         subject: `Invoice ${invoice.invoiceNumber}`,

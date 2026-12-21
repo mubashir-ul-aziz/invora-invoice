@@ -16,6 +16,11 @@ export interface GeneratePdfOptions {
   pageSize?: PdfPageSize;
   /** Printed in every page's footer beside the page number ("INV-0042 · Page 1 of 2"). */
   invoiceNumber?: string;
+  /**
+   * "Generated on: 22 Dec 2026 | 01:48 AM", printed in the middle of every page's footer. Built by the caller from the
+   * device clock right before this render (`generatedOnLabel`) and never stored with the invoice.
+   */
+  generatedOn?: string;
 }
 
 export interface PdfService {

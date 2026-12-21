@@ -26,11 +26,15 @@ export class FakePdfService implements PdfService {
   /** The invoice number each `generatePdf` call asked to print in the page footer. */
   generatedInvoiceNumbers: (string | undefined)[] = [];
 
+  /** The "Generated on" footer label each `generatePdf` call asked for. */
+  generatedOnLabels: (string | undefined)[] = [];
+
   async generatePdf(html: string, options?: GeneratePdfOptions): Promise<string> {
     this.generatedHtml.push(html);
     this.generatedFileNames.push(options?.fileName);
     this.generatedPageSizes.push(options?.pageSize);
     this.generatedInvoiceNumbers.push(options?.invoiceNumber);
+    this.generatedOnLabels.push(options?.generatedOn);
     this.counter += 1;
     return `file://fake/invoice-${this.counter}.pdf`;
   }

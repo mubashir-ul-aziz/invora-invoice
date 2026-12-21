@@ -6,21 +6,25 @@ import { PDFDocument, PDFString, StandardFonts, rgb, type PDFFont, type PDFPage 
  * laid out — so the page footer is stamped onto the finished PDF instead, in
  * the bottom strip every page keeps free (`PDF_FOOTER_RESERVE`, 28pt):
  *
- *   Powered by Metriqo                          INV-0042 · Page 1 of 3
+ *   Powered by Metriqo    Generated on: 22 Dec 2026 | 01:48 AM    INV-0042 · Page 1 of 3
  *
- * The invoice number is on every page, so a later page can still be matched to its invoice once printed.
+ * The invoice number is on every page, so a later page can still be matched to its invoice once printed. The
+ * "Generated on" line (see `domain/pdf/generatedAt`) is the one label passed in for the whole file, so every page
+ * shows the same date and time.
  * Placement mirrors the invoice HTML's own styling (see `renderInvoiceHtml`):
  * both sides sit 30pt in from the page edge, matching the body's 30px
  * left/right margins, and share one baseline so neither can overlap the other
  * or the invoice content above the strip.
+ *
+ * All three labels use the same 8pt Helvetica, sit on the same baseline (12pt above the page's bottom edge) and so
+ * have the same height and the same gap to the page end.
  */
-const FONT_SIZE = 7.5;
+const FONT_SIZE = 8;
 const SIDE_OFFSET = 30;
 const BOTTOM_OFFSET = 12;
 const TEXT_COLOR = rgb(0x66 / 255, 0x66 / 255, 0x66 / 255);
 
-/** "Powered by Metriqo": 8pt, "Powered by" in a subtle grey, "Metriqo" in the brand primary (#2563EB). */
-const BRAND_FONT_SIZE = 8;
+/** "Powered by Metriqo": "Powered by" in a subtle grey, "Metriqo" in the brand primary (#2563EB). */
 const BRAND_GREY = rgb(0x88 / 255, 0x88 / 255, 0x88 / 255);
 const BRAND_PRIMARY = rgb(0x25 / 255, 0x63 / 255, 0xeb / 255);
 const POWERED_BY = 'Powered by ';
@@ -34,7 +38,15 @@ export interface StampPageFooterOptions {
   footerLinkUrl?: string | null;
   /** Printed before the page number on every page ("INV-0042 · Page 1 of 3"). Missing or blank: just the page number. */
   invoiceNumber?: string | null;
+  /**
+   * The "Generated on: 22 Dec 2026 | 01:48 AM" label (`generatedOnLabel`), centred between the two sides on every
+   * page. Missing or blank: no middle label.
+   */
+  generatedOn?: string | null;
 }
+
+/** Smallest space kept between the middle "Generated on" label and the text either side of it. */
+const MIDDLE_GAP = 10;
 
 /** The longest invoice number printed in full; a longer one is cut with "…" so it never runs into "Powered by". */
 const MAX_INVOICE_NUMBER_WIDTH = 200;
@@ -80,7 +92,7 @@ export function normalizeFooterLinkUrl(raw: string | null | undefined): string |
 
 /**
  * Takes a base64-encoded PDF and returns it (base64) with "Powered by Metriqo" at the bottom-left and
- * "<invoice number> · Page N of M" at the bottom-right of every page.
+ * "<invoice number> · Page N of M" at the bottom-right of every page, with the "Generated on" label (when given) between them.
  */
 export async function stampPageNumbers(pdfBase64: string, options: StampPageFooterOptions = {}): Promise<string> {
   const doc = await PDFDocument.load(pdfBase64);
@@ -90,6 +102,10 @@ export async function stampPageNumbers(pdfBase64: string, options: StampPageFoot
   const invoiceNumber = footerInvoiceNumber(options.invoiceNumber, font);
   const pages = doc.getPages();
   const total = pages.length;
+  const generatedOn = footerGeneratedOn(options.generatedOn, font);
+  // The widest right-hand label (the last page's "Page 12 of 12") fixes where the middle label sits, so it is in the
+  // same place on every page.
+  const widestRight = font.widthOfTextAtSize(footerPageLabel(invoiceNumber, total, total), FONT_SIZE);
 
   pages.forEach((page, index) => {
     // Honour a non-zero page origin (crop/media box offset) so the footer is always inside the visible page.
@@ -102,12 +118,53 @@ export async function stampPageNumbers(pdfBase64: string, options: StampPageFoot
       font,
       color: TEXT_COLOR,
     });
-    drawPoweredBy(doc, page, { x: x + SIDE_OFFSET, y: y + BOTTOM_OFFSET }, font, boldFont, linkUrl);
+    const leftEnd = drawPoweredBy(doc, page, { x: x + SIDE_OFFSET, y: y + BOTTOM_OFFSET }, font, boldFont, linkUrl);
+    if (generatedOn) {
+      const rightStart = x + width - SIDE_OFFSET - widestRight;
+      const middleX = generatedOnX(generatedOn, font, { pageCenter: x + width / 2, leftEnd, rightStart });
+      if (middleX !== null) {
+        page.drawText(generatedOn, { x: middleX, y: y + BOTTOM_OFFSET, size: FONT_SIZE, font, color: TEXT_COLOR });
+      }
+    }
   });
 
   return doc.saveAsBase64();
 }
 
+/** The "Generated on" label as Helvetica can draw it: null when it's blank or has characters that font can't encode. */
+function footerGeneratedOn(raw: string | null | undefined, font: PDFFont): string | null {
+  const text = raw?.replace(/\s+/g, ' ').trim();
+  if (!text) {
+    return null;
+  }
+  try {
+    font.widthOfTextAtSize(text, FONT_SIZE);
+    return text;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Where the middle label starts: centred on the page, nudged left or right just enough to keep `MIDDLE_GAP` from
+ * "Powered by Metriqo" and from the invoice number / page label. Null if it can't fit between them without touching
+ * either (only possible on a page far narrower than A4 or US Letter); it's then left out rather than overlapped.
+ */
+export function generatedOnX(
+  label: string,
+  font: PDFFont,
+  bounds: { pageCenter: number; leftEnd: number; rightStart: number },
+): number | null {
+  const width = font.widthOfTextAtSize(label, FONT_SIZE);
+  const min = bounds.leftEnd + MIDDLE_GAP;
+  const max = bounds.rightStart - MIDDLE_GAP - width;
+  if (max < min) {
+    return null;
+  }
+  return Math.min(Math.max(bounds.pageCenter - width / 2, min), max);
+}
+
+/** Draws "Powered by Metriqo" (with its link) and returns the x where the text ends. */
 function drawPoweredBy(
   doc: PDFDocument,
   page: PDFPage,
@@ -115,8 +172,8 @@ function drawPoweredBy(
   font: PDFFont,
   boldFont: PDFFont,
   linkUrl: string | null,
-): void {
-  const size = BRAND_FONT_SIZE;
+): number {
+  const size = FONT_SIZE;
   page.drawText(POWERED_BY, { x: origin.x, y: origin.y, size, font, color: BRAND_GREY });
   const nameX = origin.x + font.widthOfTextAtSize(POWERED_BY, size);
   page.drawText(BRAND_NAME, { x: nameX, y: origin.y, size, font: boldFont, color: BRAND_PRIMARY });
@@ -124,7 +181,7 @@ function drawPoweredBy(
   const textRight = nameX + boldFont.widthOfTextAtSize(BRAND_NAME, size);
 
   if (!linkUrl) {
-    return;
+    return textRight;
   }
   // A real /Link annotation with a /URI action, covering the whole footer text (with a little padding so it's
   // easy to tap on a phone). Border [0 0 0] keeps readers from drawing a box around it.
@@ -142,4 +199,5 @@ function drawPoweredBy(
     }),
   );
   page.node.addAnnot(annotation);
+  return textRight;
 }

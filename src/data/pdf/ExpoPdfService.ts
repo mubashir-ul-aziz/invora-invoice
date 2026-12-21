@@ -18,7 +18,10 @@ import { stampPageNumbers } from './stampPageNumbers';
  */
 export class ExpoPdfService implements PdfService {
   async generatePdf(html: string, options?: GeneratePdfOptions): Promise<string> {
-    const uri = await this.renderPdf(html, options?.pageSize ?? 'a4', options?.invoiceNumber);
+    const uri = await this.renderPdf(html, options?.pageSize ?? 'a4', {
+      invoiceNumber: options?.invoiceNumber,
+      generatedOn: options?.generatedOn,
+    });
     return options?.fileName ? this.nameForSharing(uri, options.fileName) : uri;
   }
 
@@ -41,7 +44,11 @@ export class ExpoPdfService implements PdfService {
     }
   }
 
-  private async renderPdf(html: string, pageSize: PdfPageSize, invoiceNumber?: string): Promise<string> {
+  private async renderPdf(
+    html: string,
+    pageSize: PdfPageSize,
+    footer: { invoiceNumber?: string; generatedOn?: string },
+  ): Promise<string> {
     const result = await Print.printToFileAsync({
       html,
       base64: true,
@@ -60,7 +67,7 @@ export class ExpoPdfService implements PdfService {
     }
     try {
       // Literal `process.env.EXPO_PUBLIC_…` access so Expo inlines it at bundle time. Unset = footer without a link.
-      const stamped = await stampPageNumbers(base64, { footerLinkUrl: process.env.EXPO_PUBLIC_PLAY_STORE_URL, invoiceNumber });
+      const stamped = await stampPageNumbers(base64, { footerLinkUrl: process.env.EXPO_PUBLIC_PLAY_STORE_URL, ...footer });
       await FileSystem.writeAsStringAsync(uri, stamped, { encoding: 'base64' });
     } catch (error) {
       // A page-number failure must never block the invoice PDF itself — the
