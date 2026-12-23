@@ -1,6 +1,13 @@
 import { effectiveSelection, paymentMethodsToSave, toggleSelection } from '../selection';
 import { freezeSelectedMethods, parsePaymentMethodsSnapshot, serializePaymentMethodsSnapshot } from '../snapshot';
-import { defaultSelection, describePaymentMethod, getPaymentMethodType, MAX_PAYMENT_METHODS_PER_INVOICE, type PaymentMethod } from '../types';
+import {
+  activeSwitchBlockedReason,
+  defaultSelection,
+  describePaymentMethod,
+  getPaymentMethodType,
+  MAX_PAYMENT_METHODS_PER_INVOICE,
+  type PaymentMethod,
+} from '../types';
 import { looksLikeEmail, paymentMethodFormSchema, paymentMethodFormToInput, paymentMethodToFormDefaults } from '../validation';
 
 function method(overrides: Partial<PaymentMethod> & { id: string }): PaymentMethod {
@@ -85,9 +92,26 @@ describe('payment method types', () => {
     expect(describePaymentMethod({ type: 'link', accountId: null, paymentLink: 'https://pay.me' })).toBe('https://pay.me');
   });
 
-  it('defaults to the default method only when it is shown on invoices', () => {
-    expect(defaultSelection([method({ id: 'a' }), method({ id: 'b', isDefault: true })])).toEqual(['b']);
+  it('ticks every active method shown on invoices, at most three', () => {
+    const active = (id: string) => method({ id, isDefault: true });
+    expect(defaultSelection([active('a'), method({ id: 'b' }), active('c')])).toEqual(['a', 'c']);
+    expect(defaultSelection([active('a'), active('b'), active('c'), active('d')])).toEqual(['a', 'b', 'c']);
     expect(defaultSelection([method({ id: 'b', isDefault: true, showOnInvoice: false })])).toEqual([]);
+  });
+
+  it('blocks the Active switch for a hidden method and for a fourth active one, never for one already active', () => {
+    const three = ['a', 'b', 'c'].map((id) => method({ id, isDefault: true }));
+    const methods = [...three, method({ id: 'd' })];
+    expect(activeSwitchBlockedReason(methods, 'd', true)).toMatch(/3 payment methods are already active/);
+    expect(activeSwitchBlockedReason(methods, null, true)).toMatch(/already active/);
+    expect(activeSwitchBlockedReason(methods, 'a', true)).toBeNull();
+    expect(activeSwitchBlockedReason(methods.slice(1), 'd', true)).toBeNull();
+    expect(activeSwitchBlockedReason([], null, false)).toMatch(/Show on invoices/);
+  });
+
+  it('never saves a hidden method as active', () => {
+    const parsed = paymentMethodFormSchema.parse({ ...FORM, showOnInvoice: false, isDefault: true });
+    expect(paymentMethodFormToInput(parsed)).toMatchObject({ showOnInvoice: false, isDefault: false });
   });
 });
 

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { EMPTY_PAYMENT_METHOD_INPUT, PAYMENT_METHOD_LIMITS, type PaymentMethod, type PaymentMethodInput } from './types';
+import { EMPTY_PAYMENT_METHOD_INPUT, PAYMENT_METHOD_LIMITS, withoutHiddenActive, type PaymentMethod, type PaymentMethodInput } from './types';
 
 const L = PAYMENT_METHOD_LIMITS;
 
@@ -67,5 +67,5 @@ export function paymentMethodToFormDefaults(method: PaymentMethod | null): Payme
 }
 
 export function paymentMethodFormToInput(values: PaymentMethodFormOutput): PaymentMethodInput {
-  return { ...values };
+  return withoutHiddenActive({ ...values });
 }

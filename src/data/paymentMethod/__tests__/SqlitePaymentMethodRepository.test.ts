@@ -6,7 +6,7 @@ import { getTestDatabase } from '@/data/db/testSqliteDatabase';
 import { EMPTY_PAYMENT_METHOD_INPUT, type PaymentMethodInput } from '@/domain/paymentMethod/types';
 
 import { InMemoryPaymentMethodRepository } from '../InMemoryPaymentMethodRepository';
-import { BusinessNotSetUpError, type PaymentMethodRepository } from '../PaymentMethodRepository';
+import { ActivePaymentMethodLimitError, BusinessNotSetUpError, type PaymentMethodRepository } from '../PaymentMethodRepository';
 import { SqlitePaymentMethodRepository } from '../SqlitePaymentMethodRepository';
 
 const T = 1_760_000_000_000;
@@ -53,17 +53,32 @@ describe.each<[string, (hasBusiness: boolean) => PaymentMethodRepository]>([
     expect(list[1]).toMatchObject({ type: 'link', accountId: null, paymentLink: 'https://buy.stripe.com/x', showOnInvoice: false });
   });
 
-  it('keeps at most one default, on create and on update', async () => {
+  it('allows three active methods and refuses a fourth, on create and on update', async () => {
     const repo = make(true);
     const a = await repo.create(input('A', { isDefault: true }));
-    const b = await repo.create(input('B', { isDefault: true }));
-    expect((await repo.list()).map((m) => [m.id, m.isDefault])).toEqual([
-      [a.id, false],
-      [b.id, true],
-    ]);
+    await repo.create(input('B', { isDefault: true }));
+    await repo.create(input('C', { isDefault: true }));
+    await expect(repo.create(input('D', { isDefault: true }))).rejects.toBeInstanceOf(ActivePaymentMethodLimitError);
+    const d = await repo.create(input('D'));
+    await expect(repo.update(d.id, input('D', { isDefault: true }))).rejects.toBeInstanceOf(ActivePaymentMethodLimitError);
+    const active = async () => (await repo.list()).filter((m) => m.isDefault).map((m) => m.providerName);
+    expect(await active()).toEqual(['A', 'B', 'C']);
 
-    await repo.update(a.id, input('A', { isDefault: true }));
-    expect((await repo.list()).filter((m) => m.isDefault).map((m) => m.id)).toEqual([a.id]);
+    // One already active can still be edited; turning it off frees its place.
+    await repo.update(a.id, input('A2', { isDefault: true }));
+    await repo.update(a.id, input('A2'));
+    await repo.update(d.id, input('D', { isDefault: true }));
+    expect(await active()).toEqual(['B', 'C', 'D']);
+  });
+
+  it('turns Active off when a method is hidden, freeing its place', async () => {
+    const repo = make(true);
+    const a = await repo.create(input('A', { isDefault: true }));
+    await repo.create(input('B', { isDefault: true }));
+    await repo.create(input('C', { isDefault: true }));
+
+    expect(await repo.update(a.id, input('A', { isDefault: true, showOnInvoice: false }))).toMatchObject({ isDefault: false });
+    expect(await repo.create(input('D', { isDefault: true }))).toMatchObject({ isDefault: true });
   });
 
   it('reorders and deletes', async () => {
@@ -76,6 +91,14 @@ describe.each<[string, (hasBusiness: boolean) => PaymentMethodRepository]>([
     await repo.delete(a.id);
     expect((await repo.list()).map((m) => m.providerName)).toEqual(['C', 'B']);
   });
+});
+
+it('reads a hidden method saved as active by an older version as not active', async () => {
+  addBusiness();
+  const repo = new SqlitePaymentMethodRepository();
+  await repo.create(input('Old'));
+  getTestDatabase().sqlite.exec('UPDATE payment_method SET is_default = 1, show_on_invoice = 0');
+  expect(await repo.list()).toEqual([expect.objectContaining({ showOnInvoice: false, isDefault: false })]);
 });
 
 /** Adapts Node's SQLite to the async slice of expo-sqlite the one-time copy uses. */

@@ -21,8 +21,8 @@ interface PaymentMethodState {
 }
 
 /**
- * The business's saved payment methods (`domain/paymentMethod`). Every write reloads the list, because saving a
- * default changes the other methods too. The repository is resolved lazily so tests can inject an in-memory one.
+ * The business's saved payment methods (`domain/paymentMethod`). Every write reloads the list, so it always
+ * shows what was saved. The repository is resolved lazily so tests can inject an in-memory one.
  */
 export function createPaymentMethodStore(repository?: PaymentMethodRepository) {
   const repo = () => repository ?? getPaymentMethodRepository();

@@ -57,9 +57,9 @@ function renderScreen() {
 beforeEach(() => {
   jest.clearAllMocks();
   update.mockImplementation(async (id: string, input: { isDefault: boolean }) => {
-    // Like the real store: saving a default clears the others, then the list reloads.
+    // Like the real store: the list reloads with the saved values.
     usePaymentMethodStore.setState((state) => ({
-      methods: state.methods.map((m) => (m.id === id ? { ...m, ...input } : input.isDefault ? { ...m, isDefault: false } : m)),
+      methods: state.methods.map((m) => (m.id === id ? { ...m, ...input } : m)),
     }));
   });
   usePaymentMethodStore.setState({ status: 'ready', methods: [MEEZAN, STRIPE], error: null, load: jest.fn(async () => undefined), update, move });
@@ -99,7 +99,7 @@ describe('PaymentMethodsScreen empty state', () => {
 });
 
 describe('PaymentMethodsScreen cards', () => {
-  it('shows only the provider and account holder, an Active badge on the default, and keeps the move arrows', async () => {
+  it('shows only the provider and account holder, an Active badge on active methods, and keeps the move arrows', async () => {
     const view = await renderScreen();
 
     const card = within(view.getByTestId('payment-method-row-pm1'));
@@ -138,16 +138,17 @@ describe('PaymentMethodsScreen cards', () => {
     expect(sheet.getByTestId('payment-method-sheet-show-on-invoice')).toHaveTextContent('Show on InvoicesYes');
     // Empty fields are left out.
     expect(sheet.queryByTestId('payment-method-sheet-payment-link')).toBeNull();
-    expect(sheet.getByTestId('payment-method-sheet-default')).toBeChecked();
+    expect(sheet.getByTestId('payment-method-sheet-active')).toBeChecked();
   });
 
-  it('switches the default on and off from the sheet, saving every other field unchanged', async () => {
+  it('makes a second method active from the sheet, saving every other field and keeping the first active', async () => {
+    usePaymentMethodStore.setState({ methods: [MEEZAN, { ...STRIPE, showOnInvoice: true }] });
     const view = await renderScreen();
     await fireEvent.press(view.getByTestId('payment-method-open-pm2'));
-    expect(view.getByTestId('payment-method-sheet-default')).not.toBeChecked();
+    expect(view.getByTestId('payment-method-sheet-active')).not.toBeChecked();
 
     await act(async () => {
-      await fireEvent.press(view.getByTestId('payment-method-sheet-default'));
+      await fireEvent.press(view.getByTestId('payment-method-sheet-active'));
     });
 
     expect(update).toHaveBeenCalledWith('pm2', {
@@ -158,18 +159,45 @@ describe('PaymentMethodsScreen cards', () => {
       extraDetails: null,
       paymentLink: 'https://buy.stripe.com/x',
       instructions: null,
-      showOnInvoice: false,
+      showOnInvoice: true,
       isDefault: true,
     });
-    expect(view.getByTestId('payment-method-sheet-default')).toBeChecked();
+    expect(view.getByTestId('payment-method-sheet-active')).toBeChecked();
     expect(view.getByTestId('payment-method-active-pm2')).toBeTruthy();
-    expect(view.queryByTestId('payment-method-active-pm1')).toBeNull();
+    expect(view.getByTestId('payment-method-active-pm1')).toBeTruthy();
 
     await act(async () => {
-      await fireEvent.press(view.getByTestId('payment-method-sheet-default'));
+      await fireEvent.press(view.getByTestId('payment-method-sheet-active'));
     });
     expect(update).toHaveBeenLastCalledWith('pm2', expect.objectContaining({ isDefault: false }));
     expect(view.queryByTestId('payment-method-active-pm2')).toBeNull();
+  });
+
+  it('keeps a hidden method off and says why under the provider name when Active is tapped', async () => {
+    const view = await renderScreen();
+    await fireEvent.press(view.getByTestId('payment-method-open-pm2'));
+
+    expect(view.queryByTestId('payment-method-sheet-active-message')).toBeNull();
+    await fireEvent.press(view.getByTestId('payment-method-sheet-active'));
+    expect(view.getByTestId('payment-method-sheet-active-message')).toHaveTextContent(/Show on invoices/);
+    expect(view.getByTestId('payment-method-sheet-active')).not.toBeChecked();
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('refuses a fourth active method with a message, which is gone when another method is opened', async () => {
+    const active = ['a', 'b', 'c'].map((id) => method({ id, isDefault: true }));
+    usePaymentMethodStore.setState({ methods: [...active, method({ id: 'd' })] });
+    const view = await renderScreen();
+
+    await fireEvent.press(view.getByTestId('payment-method-open-d'));
+    await fireEvent.press(view.getByTestId('payment-method-sheet-active'));
+    expect(update).not.toHaveBeenCalled();
+    expect(view.getByTestId('payment-method-sheet-active-message')).toHaveTextContent(/3 payment methods are already active/);
+
+    await fireEvent.press(view.getByTestId('payment-method-open-a'));
+    expect(view.queryByTestId('payment-method-sheet-active-message')).toBeNull();
+    await fireEvent.press(view.getByTestId('payment-method-sheet-active'));
+    expect(update).toHaveBeenCalledWith('a', expect.objectContaining({ isDefault: false }));
   });
 
   it('closes the sheet and opens the edit form from the Edit button', async () => {

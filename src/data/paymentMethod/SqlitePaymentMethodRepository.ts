@@ -1,17 +1,24 @@
-import { and, asc, eq, ne } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 
-import { normalizePaymentMethodType, type PaymentMethod, type PaymentMethodInput } from '@/domain/paymentMethod/types';
+import {
+  isActiveLimitReached,
+  normalizePaymentMethodType,
+  withoutHiddenActive,
+  type PaymentMethod,
+  type PaymentMethodInput,
+} from '@/domain/paymentMethod/types';
 import { generateLocalId } from '@/lib/id';
 
 import { getDatabase, getDrizzle } from '../db/client';
 import { business, paymentMethod } from '../db/schema';
-import { BusinessNotSetUpError, type PaymentMethodRepository } from './PaymentMethodRepository';
+import { ActivePaymentMethodLimitError, BusinessNotSetUpError, type PaymentMethodRepository } from './PaymentMethodRepository';
 
 /** The app supports exactly one on-device business profile (same id as `SqliteBusinessRepository`). */
 const BUSINESS_ID = 'default';
 
 function toDomain(row: typeof paymentMethod.$inferSelect): PaymentMethod {
-  return {
+  // Older versions could save a hidden method as active; it reads as not active.
+  return withoutHiddenActive({
     id: row.id,
     type: normalizePaymentMethodType(row.type),
     providerName: row.providerName,
@@ -25,7 +32,7 @@ function toDomain(row: typeof paymentMethod.$inferSelect): PaymentMethod {
     sortOrder: row.sortOrder,
     createdAt: new Date(row.createdAt).toISOString(),
     updatedAt: new Date(row.updatedAt).toISOString(),
-  };
+  });
 }
 
 function toColumns(input: PaymentMethodInput) {
@@ -43,10 +50,10 @@ function toColumns(input: PaymentMethodInput) {
 }
 
 /**
- * Real implementation against `payment_method`. Each write that can touch more than one row (a new default clears
- * the old one; a reorder rewrites every `sort_order`) runs in one `db.transaction()` with a synchronous callback, the same pattern
- * as `SqliteBusinessCardRepository.saveCard()`, so an interrupted write never leaves two defaults or a half-saved order. The
- * result is awaited so the read-back also sees the writes on async drivers (the Jest SQLite proxy).
+ * Real implementation against `payment_method`. A reorder rewrites every `sort_order`, so it runs in one
+ * `db.transaction()` with a synchronous callback, the same pattern as `SqliteBusinessCardRepository.saveCard()`, and an
+ * interrupted write never leaves a half-saved order. The result is awaited so the read-back also sees the writes on
+ * async drivers (the Jest SQLite proxy).
  */
 export class SqlitePaymentMethodRepository implements PaymentMethodRepository {
   async list(): Promise<PaymentMethod[]> {
@@ -59,7 +66,8 @@ export class SqlitePaymentMethodRepository implements PaymentMethodRepository {
     return rows.map(toDomain);
   }
 
-  async create(input: PaymentMethodInput): Promise<PaymentMethod> {
+  async create(rawInput: PaymentMethodInput): Promise<PaymentMethod> {
+    const input = withoutHiddenActive(rawInput);
     await getDatabase();
     const db = getDrizzle();
 
@@ -67,38 +75,30 @@ export class SqlitePaymentMethodRepository implements PaymentMethodRepository {
     if (!owner[0]) {
       throw new BusinessNotSetUpError();
     }
-    const existing = await db
-      .select({ sortOrder: paymentMethod.sortOrder })
-      .from(paymentMethod)
-      .where(eq(paymentMethod.businessId, BUSINESS_ID));
+    const existing = await this.list();
+    if (input.isDefault && isActiveLimitReached(existing, null)) {
+      throw new ActivePaymentMethodLimitError();
+    }
     const nextOrder = existing.reduce((max, row) => Math.max(max, row.sortOrder + 1), 0);
 
     const id = generateLocalId('pm_');
     const now = Date.now();
-    await db.transaction((tx) => {
-      if (input.isDefault) {
-        tx.update(paymentMethod).set({ isDefault: 0 }).where(eq(paymentMethod.businessId, BUSINESS_ID)).run();
-      }
-      tx.insert(paymentMethod)
-        .values({ id, businessId: BUSINESS_ID, ...toColumns(input), sortOrder: nextOrder, createdAt: now, updatedAt: now })
-        .run();
-    });
+    await db
+      .insert(paymentMethod)
+      .values({ id, businessId: BUSINESS_ID, ...toColumns(input), sortOrder: nextOrder, createdAt: now, updatedAt: now });
     return this.read(id);
   }
 
-  async update(id: string, input: PaymentMethodInput): Promise<PaymentMethod> {
+  async update(id: string, rawInput: PaymentMethodInput): Promise<PaymentMethod> {
+    const input = withoutHiddenActive(rawInput);
+    if (input.isDefault && isActiveLimitReached(await this.list(), id)) {
+      throw new ActivePaymentMethodLimitError();
+    }
     await getDatabase();
-    const db = getDrizzle();
-    const now = Date.now();
-    await db.transaction((tx) => {
-      if (input.isDefault) {
-        tx.update(paymentMethod)
-          .set({ isDefault: 0 })
-          .where(and(eq(paymentMethod.businessId, BUSINESS_ID), ne(paymentMethod.id, id)))
-          .run();
-      }
-      tx.update(paymentMethod).set({ ...toColumns(input), updatedAt: now }).where(eq(paymentMethod.id, id)).run();
-    });
+    await getDrizzle()
+      .update(paymentMethod)
+      .set({ ...toColumns(input), updatedAt: Date.now() })
+      .where(eq(paymentMethod.id, id));
     return this.read(id);
   }
 

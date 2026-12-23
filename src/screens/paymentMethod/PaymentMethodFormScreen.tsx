@@ -13,8 +13,15 @@ import { FieldToggleRow } from '@/components/invoiceType/FieldToggleRow';
 import { BottomActionBar } from '@/components/shared/BottomActionBar';
 import { useContextualMenu } from '@/components/shared/ContextualMenu';
 import { KeyboardAvoidingScreen } from '@/components/shared/KeyboardAvoidingScreen';
-import { BusinessNotSetUpError } from '@/data/paymentMethod/PaymentMethodRepository';
-import { getPaymentMethodType, PAYMENT_METHOD_LIMITS, PAYMENT_METHOD_TYPES, type PaymentMethodType } from '@/domain/paymentMethod/types';
+import { ActivePaymentMethodLimitError, BusinessNotSetUpError } from '@/data/paymentMethod/PaymentMethodRepository';
+import {
+  activeSwitchBlockedReason,
+  getPaymentMethodType,
+  MAX_ACTIVE_PAYMENT_METHODS,
+  PAYMENT_METHOD_LIMITS,
+  PAYMENT_METHOD_TYPES,
+  type PaymentMethodType,
+} from '@/domain/paymentMethod/types';
 import {
   looksLikeEmail,
   paymentMethodFormSchema,
@@ -58,6 +65,7 @@ export function PaymentMethodFormScreen({ navigation, route }: Props) {
     control,
     handleSubmit,
     reset,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<PaymentMethodFormValues, unknown, PaymentMethodFormOutput>({
     resolver: zodResolver(paymentMethodFormSchema),
@@ -74,6 +82,8 @@ export function PaymentMethodFormScreen({ navigation, route }: Props) {
 
   const type = useWatch({ control, name: 'type' }) as PaymentMethodType;
   const accountId = useWatch({ control, name: 'accountId' });
+  const showOnInvoice = useWatch({ control, name: 'showOnInvoice' });
+  const activeBlockedReason = activeSwitchBlockedReason(store.methods, methodId ?? null, !!showOnInvoice);
   const typeDef = getPaymentMethodType(type);
   const paypalEmailWarning =
     type === 'paypal' && typeof accountId === 'string' && accountId.trim() !== '' && !looksLikeEmail(accountId)
@@ -94,6 +104,10 @@ export function PaymentMethodFormScreen({ navigation, route }: Props) {
     } catch (error) {
       if (error instanceof BusinessNotSetUpError) {
         toast.error({ title: 'Add your business first', message: error.message });
+        return;
+      }
+      if (error instanceof ActivePaymentMethodLimitError) {
+        toast.error({ title: "Couldn't save", message: error.message });
         return;
       }
       toast.error({ title: "Couldn't save", message: 'This payment method could not be saved. Please try again.' });
@@ -250,7 +264,11 @@ export function PaymentMethodFormScreen({ navigation, route }: Props) {
               description="Off keeps it saved but never offers it on an invoice."
               wrapDescription
               checked={!!value}
-              onToggle={() => onChange(!value)}
+              onToggle={() => {
+                onChange(!value);
+                // A hidden method is never active.
+                if (value) setValue('isDefault', false, { shouldDirty: true });
+              }}
               testID="field-showOnInvoice"
             />
           )}
@@ -260,10 +278,12 @@ export function PaymentMethodFormScreen({ navigation, route }: Props) {
           name="isDefault"
           render={({ field: { value, onChange } }) => (
             <FieldToggleRow
-              label="Default"
-              description="Ticked first on every new invoice."
+              label="Active"
+              description={`Already ticked on every new invoice. Up to ${MAX_ACTIVE_PAYMENT_METHODS} can be active.`}
               wrapDescription
               checked={!!value}
+              disabled={!!activeBlockedReason}
+              disabledHint={activeBlockedReason ?? undefined}
               onToggle={() => onChange(!value)}
               testID="field-isDefault"
             />

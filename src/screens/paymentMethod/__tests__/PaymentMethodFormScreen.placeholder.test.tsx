@@ -59,3 +59,19 @@ describe('PaymentMethodFormScreen placeholders', () => {
     },
   );
 });
+
+describe('PaymentMethodFormScreen Active switch', () => {
+  it('turns off and is disabled when the method is hidden from invoices, and stays off when shown again', async () => {
+    const view = await renderForm();
+    await fireEvent.press(view.getByTestId('field-isDefault'));
+    expect(view.getByTestId('field-isDefault')).toBeChecked();
+
+    await fireEvent.press(view.getByTestId('field-showOnInvoice'));
+    expect(view.getByTestId('field-isDefault')).not.toBeChecked();
+    expect(view.getByTestId('field-isDefault')).toBeDisabled();
+
+    await fireEvent.press(view.getByTestId('field-showOnInvoice'));
+    expect(view.getByTestId('field-isDefault')).toBeEnabled();
+    expect(view.getByTestId('field-isDefault')).not.toBeChecked();
+  });
+});

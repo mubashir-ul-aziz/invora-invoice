@@ -8,8 +8,15 @@ import { ActionButton } from '@/components/businessCard/ActionButton';
 import { PaymentMethodDetailsSheet } from '@/components/paymentMethod/PaymentMethodDetailsSheet';
 import { EmptyStateCard } from '@/components/shared/EmptyStateCard';
 import { FAB_LIST_BOTTOM_PADDING, FloatingActionButton } from '@/components/shared/FloatingActionButton';
+import { ActivePaymentMethodLimitError } from '@/data/paymentMethod/PaymentMethodRepository';
 import { toPaymentMethodDisplay } from '@/domain/paymentMethod/invoiceDisplay';
-import { MAX_PAYMENT_METHODS_PER_INVOICE, paymentMethodToInput, type PaymentMethod } from '@/domain/paymentMethod/types';
+import {
+  activeSwitchBlockedReason,
+  MAX_ACTIVE_PAYMENT_METHODS,
+  MAX_PAYMENT_METHODS_PER_INVOICE,
+  paymentMethodToInput,
+  type PaymentMethod,
+} from '@/domain/paymentMethod/types';
 import type { RootStackParamList } from '@/navigation/types';
 import { useBusinessProfileStore } from '@/state/businessProfileStore';
 import { isReadOnlyModeError } from '@/state/businessWriteGuard';
@@ -22,7 +29,8 @@ type Props = NativeStackScreenProps<RootStackParamList, 'PaymentMethods'>;
 /**
  * Payment Methods: every way a client can pay the business — bank accounts, mobile wallets, PayPal, payment links
  * and anything else — in the order they print on invoices. Each card shows only the provider and account holder
- * (plus an "Active" badge on the default method); tapping it opens a sheet with every detail, a Default switch and
+ * (plus an "Active" badge on up to three methods, the ones already ticked on a new
+ * invoice); tapping it opens a sheet with every detail, an Active switch (a hidden method can't be turned on) and
  * an Edit button. The arrows change the order. Each invoice picks up to three methods on Invoice Review, and keeps
  * a frozen copy, so changes here never alter an invoice already issued.
  */
@@ -32,28 +40,44 @@ export function PaymentMethodsScreen({ navigation }: Props) {
   const { status, methods, error, load, move, update } = usePaymentMethodStore();
   const profileStore = useBusinessProfileStore();
   const [openId, setOpenId] = useState<string | null>(null);
-  const [savingDefault, setSavingDefault] = useState(false);
-  // Read from the live list, so the sheet shows the saved state after the Default switch (or a delete elsewhere).
+  const [savingActive, setSavingActive] = useState(false);
+  // Set when the owner taps an Active switch that can't be turned on: the reason then shows under the provider name.
+  const [blockedTap, setBlockedTap] = useState(false);
+  // Read from the live list, so the sheet shows the saved state after the Active switch (or a delete elsewhere).
   const openMethod = methods.find((method) => method.id === openId) ?? null;
 
-  const toggleDefault = async (method: PaymentMethod, isDefault: boolean) => {
-    setSavingDefault(true);
+  const blockedReason = openMethod ? activeSwitchBlockedReason(methods, openMethod.id, openMethod.showOnInvoice) : null;
+
+  const openDetails = (id: string | null) => {
+    setBlockedTap(false);
+    setOpenId(id);
+  };
+
+  const toggleActive = async (method: PaymentMethod, isActive: boolean) => {
+    if (blockedReason) {
+      setBlockedTap(true);
+      return;
+    }
+    setSavingActive(true);
     try {
-      await update(method.id, { ...paymentMethodToInput(method), isDefault });
+      await update(method.id, { ...paymentMethodToInput(method), isDefault: isActive });
     } catch (err) {
       toast.error({
         title: "Couldn't save",
-        message: isReadOnlyModeError(err) ? err.message : 'The default payment method could not be changed. Please try again.',
+        message:
+          isReadOnlyModeError(err) || err instanceof ActivePaymentMethodLimitError
+            ? err.message
+            : 'The active payment methods could not be changed. Please try again.',
       });
     } finally {
-      setSavingDefault(false);
+      setSavingActive(false);
     }
   };
 
   const editOpenMethod = () => {
     if (!openId) return;
     const methodId = openId;
-    setOpenId(null);
+    openDetails(null);
     navigation.navigate('PaymentMethodForm', { methodId });
   };
 
@@ -113,7 +137,8 @@ export function PaymentMethodsScreen({ navigation }: Props) {
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.intro}>
           Add how clients can pay you. On each invoice you can show up to {MAX_PAYMENT_METHODS_PER_INVOICE} of them in a
-          "How to Pay" box beside the totals.
+          "How to Pay" box beside the totals. Active ones (up to {MAX_ACTIVE_PAYMENT_METHODS}) are already ticked on every new
+          invoice.
         </Text>
 
         {status === 'loading' && methods.length === 0 ? (
@@ -130,7 +155,7 @@ export function PaymentMethodsScreen({ navigation }: Props) {
               method={method}
               isFirst={index === 0}
               isLast={index === methods.length - 1}
-              onPress={() => setOpenId(method.id)}
+              onPress={() => openDetails(method.id)}
               onMove={(direction) => void moveMethod(method.id, direction)}
             />
           ))
@@ -138,14 +163,16 @@ export function PaymentMethodsScreen({ navigation }: Props) {
       </ScrollView>
       <PaymentMethodDetailsSheet
         details={openMethod ? { ...toPaymentMethodDisplay(openMethod), showOnInvoice: openMethod.showOnInvoice } : null}
-        onClose={() => setOpenId(null)}
+        onClose={() => openDetails(null)}
         onEdit={editOpenMethod}
-        defaultSwitch={
+        activeSwitch={
           openMethod
             ? {
                 checked: openMethod.isDefault,
-                onToggle: (isDefault) => void toggleDefault(openMethod, isDefault),
-                saving: savingDefault,
+                onToggle: (isActive) => void toggleActive(openMethod, isActive),
+                saving: savingActive,
+                blocked: !!blockedReason,
+                message: blockedTap ? blockedReason : null,
               }
             : undefined
         }

@@ -19,17 +19,21 @@ interface Props {
   onClose: () => void;
   /** Adds a full-width Edit button, sticky at the bottom. Leave out for a read-only sheet. */
   onEdit?: () => void;
-  /** Adds a Default switch beside the provider name. Leave out for a read-only sheet. */
-  defaultSwitch?: { checked: boolean; onToggle: (isDefault: boolean) => void; saving?: boolean };
+  /**
+   * Adds an Active switch beside the provider name. When it can't be turned on (`blocked`) it looks
+   * disabled but still reports taps, so the caller can answer with a full-width `message` under the name and switch. Leave out for a
+   * read-only sheet.
+   */
+  activeSwitch?: { checked: boolean; onToggle: (isActive: boolean) => void; saving?: boolean; blocked?: boolean; message?: string | null };
   testID?: string;
 }
 
 /**
  * Every detail of one payment method in a bottom sheet. The provider name stays at the top, the details scroll
- * inside the sheet when they are long. Payment Methods passes `defaultSwitch` and `onEdit`; Invoice Detail passes
+ * inside the sheet when they are long. Payment Methods passes `activeSwitch` and `onEdit`; Invoice Detail passes
  * neither, for a read-only view of a method frozen on the invoice.
  */
-export function PaymentMethodDetailsSheet({ details, onClose, onEdit, defaultSwitch, testID = 'payment-method-sheet' }: Props) {
+export function PaymentMethodDetailsSheet({ details, onClose, onEdit, activeSwitch, testID = 'payment-method-sheet' }: Props) {
   const styles = useStyles();
 
   const rows: { label: string; value: string | null; testID: string }[] = details
@@ -56,21 +60,29 @@ export function PaymentMethodDetailsSheet({ details, onClose, onEdit, defaultSwi
       testID={testID}
       header={
         details ? (
-          <View style={styles.headerRow}>
-            <Text style={styles.title} testID={`${testID}-title`}>
-              {details.providerName}
-            </Text>
-            {defaultSwitch && (
-              <View style={styles.defaultToggle}>
-                <Text style={styles.defaultLabel}>Default</Text>
-                <ToggleSwitch
-                  checked={defaultSwitch.checked}
-                  disabled={defaultSwitch.saving}
-                  onToggle={defaultSwitch.onToggle}
-                  accessibilityLabel="Default payment method"
-                  testID={`${testID}-default`}
-                />
-              </View>
+          <View style={styles.header}>
+            <View style={styles.headerRow}>
+              <Text style={styles.title} testID={`${testID}-title`}>
+                {details.providerName}
+              </Text>
+              {activeSwitch && (
+                <View style={[styles.activeToggle, activeSwitch.blocked && styles.activeToggleBlocked]}>
+                  <Text style={styles.activeLabel}>Active</Text>
+                  <ToggleSwitch
+                    checked={activeSwitch.checked}
+                    disabled={activeSwitch.saving}
+                    onToggle={activeSwitch.onToggle}
+                    accessibilityLabel="Active payment method"
+                    testID={`${testID}-active`}
+                  />
+                </View>
+              )}
+            </View>
+            {/* Its own full-width line, so showing it never moves the switch. */}
+            {!!activeSwitch?.message && (
+              <Text style={styles.activeMessage} accessibilityLiveRegion="polite" testID={`${testID}-active-message`}>
+                {activeSwitch.message}
+              </Text>
             )}
           </View>
         ) : null
@@ -96,10 +108,13 @@ export function PaymentMethodDetailsSheet({ details, onClose, onEdit, defaultSwi
 }
 
 const useStyles = makeStyles((colors) => ({
+  header: { gap: spacing.sm },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   title: { flex: 1, minWidth: 0, fontSize: 18, fontWeight: '700', color: colors.text },
-  defaultToggle: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexShrink: 0 },
-  defaultLabel: { fontSize: 13, fontWeight: '600', color: colors.textMuted },
+  activeMessage: { fontSize: 13, color: colors.danger },
+  activeToggle: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexShrink: 0 },
+  activeToggleBlocked: { opacity: 0.5 },
+  activeLabel: { fontSize: 13, fontWeight: '600', color: colors.textMuted },
   rows: { gap: spacing.sm },
   row: {
     gap: 2,

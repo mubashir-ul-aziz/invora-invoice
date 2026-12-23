@@ -20,7 +20,10 @@ export interface PaymentMethod {
   instructions: string | null;
   /** False = kept saved but never offered on invoices. */
   showOnInvoice: boolean;
-  /** At most one method is the default: ticked first on new invoices. */
+  /**
+   * "Active" in the app: already ticked on new invoices. Up to `MAX_ACTIVE_PAYMENT_METHODS` at once, and never a
+   * hidden method. The name (and the `is_default` column) dates from when only one was allowed.
+   */
   isDefault: boolean;
   sortOrder: number;
   createdAt: string;
@@ -44,6 +47,9 @@ export const EMPTY_PAYMENT_METHOD_INPUT: PaymentMethodInput = {
 
 /** An invoice shows at most this many payment methods, so the "How to Pay" box stays small. */
 export const MAX_PAYMENT_METHODS_PER_INVOICE = 3;
+
+/** An untouched new invoice ticks every active method, so no more can be active than an invoice can show. */
+export const MAX_ACTIVE_PAYMENT_METHODS = MAX_PAYMENT_METHODS_PER_INVOICE;
 
 /** Field length limits, shared by the form and its validation. */
 export const PAYMENT_METHOD_LIMITS = {
@@ -129,10 +135,37 @@ export function selectableMethods(methods: PaymentMethod[]): PaymentMethod[] {
   return methods.filter((method) => method.showOnInvoice);
 }
 
-/** What a brand-new invoice starts with ticked: the default method, if it is shown on invoices. */
+/** What a brand-new invoice starts with ticked: every active method shown on invoices, in the owner's order. */
 export function defaultSelection(methods: PaymentMethod[]): string[] {
-  const fallback = selectableMethods(methods).find((method) => method.isDefault);
-  return fallback ? [fallback.id] : [];
+  return selectableMethods(methods)
+    .filter((method) => method.isDefault)
+    .slice(0, MAX_ACTIVE_PAYMENT_METHODS)
+    .map((method) => method.id);
+}
+
+/**
+ * True when `id` (null for a method not saved yet) can't be made active because enough others already are. A method
+ * that is already active is never blocked, so it can always be saved again.
+ */
+export function isActiveLimitReached(methods: PaymentMethod[], id: string | null): boolean {
+  const activeIds = methods.filter((method) => method.isDefault && method.showOnInvoice).map((method) => method.id);
+  return (id === null || !activeIds.includes(id)) && activeIds.length >= MAX_ACTIVE_PAYMENT_METHODS;
+}
+
+/** Why the Active switch is disabled for a method, or null when it can be used. */
+export function activeSwitchBlockedReason(methods: PaymentMethod[], id: string | null, showOnInvoice: boolean): string | null {
+  if (!showOnInvoice) {
+    return 'Turn on "Show on invoices" to make this active.';
+  }
+  if (isActiveLimitReached(methods, id)) {
+    return `${MAX_ACTIVE_PAYMENT_METHODS} payment methods are already active. Turn one off first.`;
+  }
+  return null;
+}
+
+/** A method hidden from invoices is never active, so it doesn't use one of the active places. */
+export function withoutHiddenActive<T extends Pick<PaymentMethod, 'showOnInvoice' | 'isDefault'>>(method: T): T {
+  return method.isDefault && !method.showOnInvoice ? { ...method, isDefault: false } : method;
 }
 
 /** A one-line summary for lists: "Account Number: 0123..." or the link. */
@@ -143,7 +176,7 @@ export function describePaymentMethod(method: Pick<PaymentMethod, 'type' | 'acco
   return method.paymentLink ?? '';
 }
 
-/** A saved method's editable fields, e.g. to save it again with one change (the Default switch). */
+/** A saved method's editable fields, e.g. to save it again with one change (the Active switch). */
 export function paymentMethodToInput(method: PaymentMethod): PaymentMethodInput {
   return {
     type: method.type,

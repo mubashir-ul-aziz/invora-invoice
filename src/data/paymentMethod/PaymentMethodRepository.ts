@@ -1,4 +1,4 @@
-import type { PaymentMethod, PaymentMethodInput } from '@/domain/paymentMethod/types';
+import { MAX_ACTIVE_PAYMENT_METHODS, type PaymentMethod, type PaymentMethodInput } from '@/domain/paymentMethod/types';
 
 /** Thrown when a payment method is added before the business details exist (each method belongs to the business). */
 export class BusinessNotSetUpError extends Error {
@@ -8,10 +8,18 @@ export class BusinessNotSetUpError extends Error {
   }
 }
 
+/** Thrown when a save would make one more method active than new invoices can show. Nothing is written. */
+export class ActivePaymentMethodLimitError extends Error {
+  constructor() {
+    super(`Only ${MAX_ACTIVE_PAYMENT_METHODS} payment methods can be active. Turn one off first.`);
+    this.name = 'ActivePaymentMethodLimitError';
+  }
+}
+
 /**
  * The only door the state layer uses to reach the `payment_method` table. Each method belongs to the one business
- * row. Saving a method as the default clears the default flag on every other method in the same write, so there is
- * never more than one default.
+ * row. Up to `MAX_ACTIVE_PAYMENT_METHODS` can be active (`isDefault`); making another one active rejects with
+ * `ActivePaymentMethodLimitError`. A method hidden from invoices is always saved and read as not active.
  */
 export interface PaymentMethodRepository {
   /** Every saved method, in the owner's order. */

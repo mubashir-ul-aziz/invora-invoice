@@ -3,7 +3,7 @@ import { defaultSelection, MAX_PAYMENT_METHODS_PER_INVOICE, selectableMethods, t
 
 /**
  * The ids actually ticked on Invoice Review. `draftIds` null (a new invoice the owner hasn't touched) means the
- * default method. Otherwise only ids of methods still saved and shown on invoices count, at most three.
+ * active methods. Otherwise only ids of methods still saved and shown on invoices count, at most three.
  */
 export function effectiveSelection(methods: PaymentMethod[], draftIds: string[] | null): string[] {
   if (draftIds === null) {

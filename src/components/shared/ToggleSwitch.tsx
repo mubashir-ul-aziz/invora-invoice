@@ -8,7 +8,7 @@ interface Props {
   disabled?: boolean;
   /** Makes the switch itself tappable. Leave it out when the switch only shows the state of a row that is tappable as a whole (`FieldToggleRow`). */
   onToggle?: (next: boolean) => void;
-  /** Required with `onToggle`: what the switch turns on, e.g. "Default payment method". */
+  /** Required with `onToggle`: what the switch turns on, e.g. "Active payment method". */
   accessibilityLabel?: string;
   testID?: string;
 }
@@ -20,7 +20,7 @@ const THUMB_SIZE = 18;
 /**
  * The app's on/off switch: a primary-coloured pill when on, the background colour when off. Drawn in plain views
  * rather than RN `Switch`, so it looks the same on iOS, Android and web. `FieldToggleRow` uses it as its visual;
- * with `onToggle` it is a tappable switch of its own (e.g. the Default switch in the payment method sheet).
+ * with `onToggle` it is a tappable switch of its own (e.g. the Active switch in the payment method sheet).
  */
 export function ToggleSwitch({ checked, disabled, onToggle, accessibilityLabel, testID }: Props) {
   const styles = useStyles();
