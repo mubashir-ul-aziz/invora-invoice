@@ -12,7 +12,10 @@ import { makeStyles, makeThemed, useTheme } from '@/theme/theme';
 
 interface Props {
   payment: Payment;
+  /** Makes the whole row tappable (Payment History). */
   onPress?: () => void;
+  /** Invoice Detail only: makes just the "Edit" label a button, leaving the row itself not tappable. */
+  onEditPress?: () => void;
   /** Hidden on Invoice Detail's payment summary, where every row already belongs to the same invoice/customer. */
   showInvoiceAndCustomer?: boolean;
   /**
@@ -51,7 +54,7 @@ export const usePaymentMethodStyles = makeThemed(
  * isn't reproduced here; the method badge below already gives each row a
  * real, payment-level category.
  */
-export function PaymentListRow({ payment, onPress, showInvoiceAndCustomer = true, onReferencePress, testID }: Props) {
+export function PaymentListRow({ payment, onPress, onEditPress, showInvoiceAndCustomer = true, onReferencePress, testID }: Props) {
   const { colors } = useTheme();
   const styles = useStyles();
   const methodStyle = usePaymentMethodStyles()[payment.method];
@@ -59,7 +62,9 @@ export function PaymentListRow({ payment, onPress, showInvoiceAndCustomer = true
   const formatMoney = useInvoiceFormatMoney(payment.currency);
   return (
     <Pressable
-      accessibilityRole="button"
+      // A non-tappable row must not group its children, or screen readers can't reach the Det/Edit buttons.
+      accessible={!!onPress}
+      accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={`Payment of ${formatMoney(payment.amount)}`}
       testID={testID}
       onPress={onPress}
@@ -113,11 +118,25 @@ export function PaymentListRow({ payment, onPress, showInvoiceAndCustomer = true
             <Text style={styles.amountSign}>+</Text>
             <Text style={styles.amount}>{formatMoney(payment.amount)}</Text>
           </View>
-          {!!onPress && (
-            <View style={styles.editRow}>
+          {onEditPress ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Edit payment of ${formatMoney(payment.amount)}`}
+              testID={testID ? `${testID}-edit` : undefined}
+              onPress={onEditPress}
+              hitSlop={6}
+              style={({ pressed }) => [styles.editRow, pressed && styles.pressed]}
+            >
               <Text style={styles.editLabel}>Edit</Text>
               <Feather name="chevron-right" size={12} color={colors.primary} />
-            </View>
+            </Pressable>
+          ) : (
+            !!onPress && (
+              <View style={styles.editRow}>
+                <Text style={styles.editLabel}>Edit</Text>
+                <Feather name="chevron-right" size={12} color={colors.primary} />
+              </View>
+            )
           )}
         </View>
       </View>

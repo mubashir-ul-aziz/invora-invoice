@@ -570,7 +570,7 @@ export function InvoiceDetailScreen({ navigation, route }: Props) {
                   key={paymentRow.id}
                   payment={paymentRow}
                   showInvoiceAndCustomer={false}
-                  onPress={() => navigation.navigate('EditPayment', { paymentId: paymentRow.id })}
+                  onEditPress={() => navigation.navigate('EditPayment', { paymentId: paymentRow.id })}
                   onReferencePress={() =>
                     navigation.navigate('PaymentHistory', { invoiceId: invoice.id, invoiceNumber: invoice.invoiceNumber })
                   }
@@ -589,7 +589,7 @@ export function InvoiceDetailScreen({ navigation, route }: Props) {
             <View style={styles.detailsGrid}>
               <View style={styles.detailsCellFull}>
                 <Text style={styles.metaLabel}>Payment Terms</Text>
-                <Text style={styles.metaValue}>{invoice.terms || 'Not set'}</Text>
+                <Text style={styles.textValue}>{invoice.terms || 'Not set'}</Text>
               </View>
             </View>
           </View>

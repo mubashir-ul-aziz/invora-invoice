@@ -167,7 +167,7 @@ describe('InvoiceDetailScreen invoice payment summary', () => {
     expect(view.getByTestId('invoice-detail-status')).toHaveTextContent(/Paid/);
   });
 
-  it('tapping a payment row navigates to Edit Payment', async () => {
+  it('only the Edit button of a payment row navigates to Edit Payment, not the row itself', async () => {
     const invoices = new InMemoryInvoiceRepository();
     const created = await invoices.create('INV-1', makeInput());
     const paymentRepo = new InMemoryPaymentRepository();
@@ -194,7 +194,10 @@ describe('InvoiceDetailScreen invoice payment summary', () => {
     await waitFor(() =>
       expect(view.getByTestId(`invoice-detail-payment-${payment.id}`)).toBeTruthy(),
     );
-    fireEvent.press(view.getByTestId(`invoice-detail-payment-${payment.id}`));
+    await fireEvent.press(view.getByTestId(`invoice-detail-payment-${payment.id}`));
+    expect(navigation.navigate).not.toHaveBeenCalled();
+
+    await fireEvent.press(view.getByTestId(`invoice-detail-payment-${payment.id}-edit`));
     expect(navigation.navigate).toHaveBeenCalledWith('EditPayment', { paymentId: payment.id });
   });
 });
