@@ -107,6 +107,7 @@ export class InMemoryInvoiceRepository implements InvoiceRepository {
       businessSnapshot: input.businessSnapshot ?? null,
       customerSnapshot: input.customerSnapshot ?? null,
       customFieldKeys: input.customFieldKeys ?? null,
+      paymentMethods: input.paymentMethods ?? [],
       items: buildLineSnapshots(input.items, input.invoiceTypeId),
       createdAt: now,
       updatedAt: now,
@@ -129,6 +130,7 @@ export class InMemoryInvoiceRepository implements InvoiceRepository {
       dueDate: input.dueDate,
       notes: input.notes,
       terms: input.terms,
+      ...(input.paymentMethods != null ? { paymentMethods: input.paymentMethods } : {}),
       items: buildLineSnapshots(input.items, this.invoices[index].invoiceTypeId),
       updatedAt: new Date().toISOString(),
     };

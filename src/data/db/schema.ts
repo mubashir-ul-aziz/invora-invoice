@@ -19,7 +19,11 @@ export const business = sqliteTable('business', {
   address: text('address'),
   currency: text('currency').notNull().default('USD'),
   taxId: text('tax_id'),
-  /** Bank account number, printed on the invoice PDF under the business website; null = not set. See `BUSINESS_COLUMN_UPGRADES`. */
+  /**
+   * Legacy single bank account number; null = not set. Kept, never removed: no longer edited in the app (payment
+   * methods replace it, see `payment_method`), copied once into a Bank payment method (`db/legacyBankAccount.ts`),
+   * and still printed on invoices saved before payment methods existed. See `BUSINESS_COLUMN_UPGRADES`.
+   */
   bankAccountNumber: text('bank_account_number'),
   /**
    * The owner's signature and the company stamp printed at the end of invoice PDFs (`domain/business/signature.ts`).
@@ -118,6 +122,45 @@ export const socialLink = sqliteTable(
       table.businessId,
       table.platform,
     ),
+  }),
+);
+
+/**
+ * How a client can pay the business: one row per bank account, mobile wallet, PayPal account, payment link or
+ * other method (`domain/paymentMethod/types.ts`). Every type shares the same columns; the type only changes the
+ * form's labels. Up to three are chosen per invoice and frozen onto it (`invoice.payment_methods_snapshot`), so
+ * editing or deleting a row here never changes an issued invoice. Replaces `business.bank_account_number` on new
+ * invoices; that column is kept, and copied here once (`db/legacyBankAccount.ts`).
+ */
+export const paymentMethod = sqliteTable(
+  'payment_method',
+  {
+    id: text('id').primaryKey(),
+    businessId: text('business_id')
+      .notNull()
+      .references(() => business.id, { onDelete: 'cascade' }),
+    type: text('type', { enum: ['bank', 'wallet', 'paypal', 'link', 'other'] }).notNull(),
+    /** "Meezan Bank", "JazzCash", "PayPal", "Stripe". */
+    providerName: text('provider_name').notNull(),
+    /** The account title the client sees when paying; null = not set. */
+    accountHolder: text('account_holder'),
+    /** Account number, wallet phone number, PayPal email, ...; null only when `payment_link` is set. */
+    accountId: text('account_id'),
+    /** IBAN / SWIFT / branch code, free multi-line text; null = not set. */
+    extraDetails: text('extra_details'),
+    /** An http(s) "pay here" link, printed with a QR code; null = not set. */
+    paymentLink: text('payment_link'),
+    instructions: text('instructions'),
+    /** 0 = kept saved but never offered on invoices. */
+    showOnInvoice: integer('show_on_invoice').notNull().default(1),
+    /** At most one row is 1: the method ticked first on new invoices. */
+    isDefault: integer('is_default').notNull().default(0),
+    sortOrder: integer('sort_order').notNull().default(0),
+    createdAt: integer('created_at').notNull(),
+    updatedAt: integer('updated_at').notNull(),
+  },
+  (table) => ({
+    businessIdx: index('payment_method_business_idx').on(table.businessId),
   }),
 );
 
@@ -244,6 +287,12 @@ export const invoice = sqliteTable(
     customerSnapshot: text('customer_snapshot'),
     /** JSON custom-field selection frozen at creation. Only set on `custom` invoices. */
     customFieldKeys: text('custom_field_keys'),
+    /**
+     * JSON array of the payment methods (up to 3) chosen for this invoice, frozen when it was saved — see
+     * `domain/paymentMethod/snapshot.ts`. Null = saved before payment methods existed: the PDF then shows the
+     * business's legacy `bank_account_number`, as it always did. `[]` = the owner chose none.
+     */
+    paymentMethodsSnapshot: text('payment_methods_snapshot'),
     /** When the invoice was cancelled/voided (ms), or null while active — see `Invoice.cancelledAt`. Nullable and additive, so existing rows are simply "not cancelled". */
     cancelledAt: integer('cancelled_at'),
     createdAt: integer('created_at').notNull(),
@@ -588,6 +637,7 @@ export const backupState = sqliteTable('backup_state', {
 export const schema = {
   business,
   socialLink,
+  paymentMethod,
   item,
   customer,
   invoice,
@@ -608,7 +658,7 @@ export const schema = {
  * to `BackupTables` and to `validation.ts`** — otherwise it is neither
  * backed up nor counted as a change.
  */
-export const BACKED_UP_SQL_TABLES = ['business', 'social_link', 'item', 'customer', 'invoice', 'invoice_item', 'payment'] as const;
+export const BACKED_UP_SQL_TABLES = ['business', 'social_link', 'payment_method', 'item', 'customer', 'invoice', 'invoice_item', 'payment'] as const;
 
 /** SQLite expression for "now" in epoch ms (works on every SQLite version expo-sqlite ships). */
 const NOW_MS_SQL = "CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)";
@@ -681,6 +731,23 @@ export const CREATE_TABLES_SQL = `
   );
   CREATE UNIQUE INDEX IF NOT EXISTS social_link_business_platform_idx
     ON social_link (business_id, platform);
+  CREATE TABLE IF NOT EXISTS payment_method (
+    id TEXT PRIMARY KEY NOT NULL,
+    business_id TEXT NOT NULL REFERENCES business(id) ON DELETE CASCADE,
+    type TEXT NOT NULL,
+    provider_name TEXT NOT NULL,
+    account_holder TEXT,
+    account_id TEXT,
+    extra_details TEXT,
+    payment_link TEXT,
+    instructions TEXT,
+    show_on_invoice INTEGER NOT NULL DEFAULT 1,
+    is_default INTEGER NOT NULL DEFAULT 0,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS payment_method_business_idx ON payment_method (business_id);
   CREATE TABLE IF NOT EXISTS item (
     id TEXT PRIMARY KEY NOT NULL,
     name TEXT NOT NULL,
@@ -731,6 +798,7 @@ export const CREATE_TABLES_SQL = `
     business_snapshot TEXT,
     customer_snapshot TEXT,
     custom_field_keys TEXT,
+    payment_methods_snapshot TEXT,
     cancelled_at INTEGER,
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL
@@ -926,6 +994,7 @@ export const INVOICE_COLUMN_UPGRADES: { column: string; definition: string }[] =
   { column: 'customer_snapshot', definition: 'TEXT' },
   { column: 'custom_field_keys', definition: 'TEXT' },
   { column: 'cancelled_at', definition: 'INTEGER' },
+  { column: 'payment_methods_snapshot', definition: 'TEXT' },
 ];
 
 /**

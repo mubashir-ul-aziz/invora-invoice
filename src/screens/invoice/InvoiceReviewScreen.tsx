@@ -10,6 +10,7 @@ import { useRequireBusinessProfile } from '@/components/business/useRequireBusin
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { InvoiceDetailsFormFields } from '@/components/invoice/InvoiceDetailsFormFields';
 import { InvoiceLineRow } from '@/components/invoice/InvoiceLineRow';
+import { InvoicePaymentMethodsCard } from '@/components/invoice/InvoicePaymentMethodsCard';
 import { InvoiceTotalsSummary } from '@/components/invoice/InvoiceTotalsSummary';
 import { BottomActionBar } from '@/components/shared/BottomActionBar';
 import { KeyboardAvoidingScreen } from '@/components/shared/KeyboardAvoidingScreen';
@@ -27,6 +28,8 @@ import {
 } from '@/domain/invoice/validation';
 import { toCustomerSnapshot } from '@/domain/invoice/partySnapshot';
 import { describeLineMeasurement } from '@/domain/invoiceType/calculators';
+import { effectiveSelection, paymentMethodsToSave, toggleSelection } from '@/domain/paymentMethod/selection';
+import { MAX_PAYMENT_METHODS_PER_INVOICE } from '@/domain/paymentMethod/types';
 import { InvoiceLimitError } from '@/domain/subscription/invoiceAccess';
 import { PLAN_CONFIG } from '@/domain/subscription/plans';
 import { getInvoiceTypeDefinition } from '@/domain/invoiceType/invoiceTypeRegistry';
@@ -35,6 +38,7 @@ import { useBusinessProfileStore } from '@/state/businessProfileStore';
 import { InvoiceCurrencyProvider, useInvoiceFormatMoney } from '@/state/currencyContext';
 import { useInvoiceDraftStore } from '@/state/invoiceDraftStore';
 import { useInvoiceStore } from '@/state/invoiceStore';
+import { usePaymentMethodStore } from '@/state/paymentMethodStore';
 import { toast } from '@/state/toastStore';
 import { makeStyles, useTheme } from '@/theme/theme';
 
@@ -63,6 +67,28 @@ export function InvoiceReviewScreen({ navigation }: Props) {
   const [existingInvoiceNumber, setExistingInvoiceNumber] = useState<string | null>(null);
   const [notesOpen, setNotesOpen] = useState(true);
   const [limitError, setLimitError] = useState<InvoiceLimitError | null>(null);
+  const paymentMethodStore = usePaymentMethodStore();
+  const selectedPaymentMethodIds = effectiveSelection(paymentMethodStore.methods, draft.paymentMethodIds);
+
+  // Loaded on open, and again whenever this screen comes back into view, so methods added or edited via "Manage"
+  // show up at once.
+  useEffect(() => {
+    const reload = () => void usePaymentMethodStore.getState().load();
+    reload();
+    return navigation.addListener?.('focus', reload);
+  }, [navigation]);
+
+  const togglePaymentMethod = (id: string) => {
+    const next = toggleSelection(selectedPaymentMethodIds, id);
+    if (!next) {
+      toast.error({
+        title: `Up to ${MAX_PAYMENT_METHODS_PER_INVOICE} payment methods`,
+        message: `An invoice shows at most ${MAX_PAYMENT_METHODS_PER_INVOICE} payment methods. Untick one first.`,
+      });
+      return;
+    }
+    draft.setPaymentMethodIds(next);
+  };
 
   useEffect(() => {
     loadProfile();
@@ -123,10 +149,18 @@ export function InvoiceReviewScreen({ navigation }: Props) {
     savingRef.current = true;
     let saved: Awaited<ReturnType<typeof create>>;
     try {
+      // The ticked methods, frozen now; undefined on an edit whose ticks weren't changed (keeps what it was issued with).
+      const paymentMethods = paymentMethodsToSave({
+        mode: draft.mode,
+        methods: usePaymentMethodStore.getState().methods,
+        draftIds: draft.paymentMethodIds,
+        touched: draft.paymentMethodsTouched,
+      });
       saved =
         draft.mode === 'edit' && draft.editingInvoiceId
-          ? await update(draft.editingInvoiceId, { ...details, items: draft.items })
+          ? await update(draft.editingInvoiceId, { ...details, items: draft.items, ...(paymentMethods ? { paymentMethods } : {}) })
           : await create({
+              paymentMethods,
               customerId: draft.customer.id,
               customerName: draft.customer.name,
               customerSnapshot: toCustomerSnapshot(draft.customer),
@@ -310,6 +344,18 @@ export function InvoiceReviewScreen({ navigation }: Props) {
       </View>
 
       <InvoiceTotalsSummary totals={totals} testID="invoice-review-totals" />
+
+      <InvoicePaymentMethodsCard
+        methods={paymentMethodStore.methods}
+        selectedIds={selectedPaymentMethodIds}
+        onToggle={togglePaymentMethod}
+        onManage={() => navigation.navigate('PaymentMethods')}
+        note={
+          draft.mode === 'edit' && !draft.paymentMethodsTouched
+            ? 'This invoice keeps the payment details it was issued with. Changing a tick uses your current saved details.'
+            : null
+        }
+      />
 
       {/* Notes & Terms — real fields, collapsible */}
       <View style={styles.card}>

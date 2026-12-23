@@ -19,6 +19,10 @@ export type RootStackParamList = {
    */
   EditBusiness: { onSaved?: () => void } | undefined;
   BusinessSettings: undefined;
+  /** The business's saved payment methods (bank, wallet, PayPal, payment link, other), shown on invoices. */
+  PaymentMethods: undefined;
+  /** Add (no `methodId`) or edit one payment method. */
+  PaymentMethodForm: { methodId?: string } | undefined;
   InvoiceSettings: undefined;
   InvoiceTypeSelection: undefined;
   CustomInvoiceType: undefined;

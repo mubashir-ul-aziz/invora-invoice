@@ -12,6 +12,7 @@ export function emptyBackupTables(): BackupTables {
   return {
     business: [],
     socialLinks: [],
+    paymentMethods: [],
     items: [],
     customers: [],
     invoices: [],
@@ -66,6 +67,24 @@ export function realisticBackupTables(): BackupTables {
       },
     ],
     socialLinks: [{ id: 's1', businessId: 'default', platform: 'whatsapp', value: '+15550100' }],
+    paymentMethods: [
+      {
+        id: 'pm1',
+        businessId: 'default',
+        type: 'bank',
+        providerName: 'Meezan Bank',
+        accountHolder: 'Acme Tiles',
+        accountId: '0123456789',
+        extraDetails: 'IBAN: PK36MEZN0001230123456789',
+        paymentLink: null,
+        instructions: null,
+        showOnInvoice: 1,
+        isDefault: 1,
+        sortOrder: 0,
+        createdAt: T,
+        updatedAt: T,
+      },
+    ],
     items: [
       {
         id: 'i1',
@@ -106,6 +125,7 @@ export function realisticBackupTables(): BackupTables {
         businessSnapshot: JSON.stringify({ businessName: 'Acme Tiles', address: '1 Main St', phone: '+1 555 0100', email: 'hello@acme.test', website: null, taxId: 'VAT-1' }),
         customerSnapshot: JSON.stringify({ name: 'Bob', phone: null, email: 'bob@x.test', website: null, address: null }),
         customFieldKeys: null,
+        paymentMethodsSnapshot: JSON.stringify([{ id: 'pm1', type: 'bank', providerName: 'Meezan Bank', accountHolder: 'Acme Tiles', accountId: '0123456789', extraDetails: null, paymentLink: null, instructions: null }]),
         cancelledAt: null,
         createdAt: T + 10,
         updatedAt: T + 20,

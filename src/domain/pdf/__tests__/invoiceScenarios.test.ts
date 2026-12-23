@@ -7,7 +7,7 @@ import type { Payment } from '@/domain/payment/types';
 
 import { buildInvoicePdfData } from '../buildInvoicePdfData';
 import { rateText } from '../itemColumns';
-import { renderInvoiceHtml, SIDE_BY_SIDE_PAYMENTS } from '../renderInvoiceHtml';
+import { renderInvoiceHtml } from '../renderInvoiceHtml';
 
 /**
  * End-to-end invoice regression cases (PDF audit P1–P9): every figure is priced by the app's own
@@ -217,20 +217,19 @@ describe('PDF pagination layout', () => {
     expect(html).toContain('table.line-items thead { display: table-header-group; }');
   });
 
-  it(`puts up to ${SIDE_BY_SIDE_PAYMENTS} payments beside the totals, inside the unbreakable summary`, () => {
-    const { html } = pdf('general', items, Array.from({ length: SIDE_BY_SIDE_PAYMENTS }, (_, i) => payment(1, i)));
-    const summary = html.slice(html.indexOf('<div class="summary">'), html.indexOf('<div class="totals">'));
-    expect(summary).toContain('<div class="summary-side">');
-    expect(summary).toContain('Payment History');
-    expect(html.match(/Payment History/g)).toHaveLength(1);
-  });
-
-  it('prints a longer Payment History full width below the totals, where it may continue on the next page', () => {
-    const { html } = pdf('general', items, Array.from({ length: SIDE_BY_SIDE_PAYMENTS + 1 }, (_, i) => payment(1, i)));
-    expect(html).not.toContain('<div class="summary-side">');
-    expect(html.indexOf('payment-history full-width')).toBeGreaterThan(html.indexOf('<div class="totals">'));
-    expect(html).toContain('table.payments thead { display: table-header-group; }');
-  });
+  it.each([1, 8, 9, 30])(
+    'prints Payment History (%i payments) once, full width below the totals, never beside them',
+    (count) => {
+      const { html } = pdf('general', items, Array.from({ length: count }, (_, i) => payment(1, i)));
+      const summary = html.slice(html.indexOf('<div class="summary">'), html.indexOf('<div class="totals">'));
+      expect(summary).not.toContain('Payment History');
+      expect(html.match(/Payment History/g)).toHaveLength(1);
+      expect(html.indexOf('<div class="section payment-history">')).toBeGreaterThan(html.indexOf('<div class="totals">'));
+      // Full width: the wide column set, and it may continue on the next page with its header repeated.
+      expect(html).toContain('<colgroup><col style="width:16%" /><col style="width:22%" /><col style="width:42%" /><col style="width:20%" /></colgroup>');
+      expect(html).toContain('table.payments thead { display: table-header-group; }');
+    },
+  );
 
   it('leaves out the Notes/Terms block entirely when both are empty, and prints only the one that is set', () => {
     expect(pdf('general', items).html).not.toContain('class="notes-terms"');

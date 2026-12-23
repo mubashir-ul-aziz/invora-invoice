@@ -29,6 +29,7 @@ interface DatabaseSync {
 export const BUSINESS_TABLES = [
   'business',
   'social_link',
+  'payment_method',
   'item',
   'customer',
   'invoice',
@@ -69,6 +70,7 @@ export function createTestDatabase() {
       sqlite.exec(`
         INSERT INTO business (id, share_slug, created_at, updated_at) VALUES ('default', 'acme', ${t}, ${t});
         INSERT INTO social_link (id, business_id, platform, value) VALUES ('s1', 'default', 'website', 'acme.test');
+        INSERT INTO payment_method (id, business_id, type, provider_name, account_id, created_at, updated_at) VALUES ('pm1', 'default', 'bank', 'Acme Bank', '0123', ${t}, ${t});
         INSERT INTO item (id, name, created_at, updated_at) VALUES ('i1', 'Consulting', ${t}, ${t});
         INSERT INTO customer (id, name, created_at, updated_at) VALUES ('c1', 'Client Co', ${t}, ${t});
         INSERT INTO invoice (id, invoice_number, customer_id, customer_name, invoice_type, issue_date, created_at, updated_at)

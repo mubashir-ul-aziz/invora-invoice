@@ -7,6 +7,7 @@ import { computeItemColumnWidths } from './columnWidths';
 import { getPdfItemDetailLines, PDF_ITEM_TABLE_COLUMNS, type PdfTableColumn } from './itemColumns';
 import { formatDiscount, formatMoney } from './money';
 import { PDF_FOOTER_RESERVE, PDF_PAGE_TOP_MARGIN } from './pageFooter';
+import { qrCodeSvg } from './qrSvg';
 import type { InvoicePdfData } from './types';
 
 /**
@@ -54,7 +55,7 @@ const BASE_CSS = `
   /* Top: 2px + the 24px @page top margin (PDF_PAGE_TOP_MARGIN) = the 26px page 1 always had. */
   body { margin: 2px 30px 26px; font-family: Arial, Helvetica, sans-serif; font-size: 10pt; line-height: 1.4; color: #1a1a1a; }
   /* Header: two columns. Left = business info (logo | name + address, then
-     phone | email | website, then bank account), wrapping inside its own column; right = invoice title/number/status. */
+     phone | email | website), wrapping inside its own column; right = invoice title/number/status. */
   .header { display: flex; align-items: flex-start; margin-bottom: 18px; }
   .header-info { flex: 1 1 auto; min-width: 0; margin-right: 14px; }
   /* The logo's top lines up with the business name's, however many lines the name and address take. */
@@ -66,7 +67,7 @@ const BASE_CSS = `
   /* Never squeezed by a long business name: its own width, up to 45%; only a single over-long word (invoice number) breaks. */
   .header-invoice { flex: 0 0 auto; max-width: 45%; text-align: right; overflow-wrap: break-word; }
   .header-address { overflow-wrap: anywhere; }
-  .header-contact, .header-bank { margin-top: 5px; }
+  .header-contact { margin-top: 5px; }
   /* Phone | Email | Website: every item carries its own leading "|", and the row is pulled left by one separator's
      width inside a clipping box, so the "|" of whichever item starts a line is hidden — a wrapped row never starts or
      ends with a dangling separator. An item that doesn't fit the rest of the line moves whole to the next line; it
@@ -76,8 +77,6 @@ const BASE_CSS = `
   .contact-item { display: inline-flex; max-width: 100%; vertical-align: top; }
   .contact-item .contact-sep { flex: 0 0 13px; text-align: center; }
   .contact-text { min-width: 0; overflow-wrap: anywhere; }
-  /* The bank number moves to the next line in full rather than splitting after part of it. */
-  .contact-value { display: inline-block; max-width: 100%; overflow-wrap: anywhere; vertical-align: top; }
   .header a, .bill-to-contact a { color: inherit; text-decoration: none; }
   .business-name { font-size: 15pt; font-weight: 700; }
   .invoice-title { font-size: 16pt; font-weight: 700; }
@@ -120,13 +119,26 @@ const BASE_CSS = `
   .item-name { font-size: 10pt; font-weight: 600; }
   .item-desc { display: block; font-size: 9pt; font-weight: 400; color: #777; line-height: 1.3; margin-top: 1px; }
 
-  /* Summary: the payment history on the left, the totals on the right — one block that is never split across pages and
-     is kept on the same page as the last item row, so it never starts a page on its own. With many payments
-     (more than SIDE_BY_SIDE_PAYMENTS) the history is printed full width below instead, and may run onto the next
-     page row by row, its header repeated. */
+  /* Summary: the payment-details box (the invoice's payment methods) on the left, the totals on the right — one block
+     that is never split across pages and is kept on the same page as the last item row, so it never starts a page
+     on its own. Without payment methods the totals stand alone on the right. The payment history always follows below,
+     full width, and may run onto the next page row by row, its header repeated. */
   .summary { display: flex; justify-content: flex-end; align-items: flex-start; margin-top: 12px; page-break-inside: avoid; break-inside: avoid; page-break-before: avoid; break-before: avoid; }
   .summary-side { flex: 1 1 auto; min-width: 0; margin-right: 24px; }
   .totals { flex: 0 0 auto; }
+
+  /* Payment details: each method is a name, then "Label: value" lines, with its payment link's QR code on the right.
+     Long numbers, IBANs and links wrap inside the box instead of widening it. */
+  .payment-details { border: 1px solid #ddd; border-radius: 6px; padding: 8px 10px; font-size: 9pt; line-height: 1.4; }
+  .pay-method { display: flex; align-items: flex-start; }
+  .pay-method + .pay-method { margin-top: 7px; padding-top: 7px; border-top: 1px solid #eee; }
+  .pay-method-body { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+  .pay-provider { font-size: 9.5pt; font-weight: 700; }
+  .pay-link a { color: inherit; text-decoration: none; }
+  .pay-instructions { color: #666; font-style: italic; }
+  .pay-qr { flex: 0 0 auto; margin-left: 10px; }
+  .pay-qr svg { display: block; }
+  .pay-reference { margin-top: 7px; padding-top: 6px; border-top: 1px solid #eee; font-weight: 600; }
   table.totals-table { min-width: 220px; font-size: 10pt; }
   table.totals-table td { padding: 3px 8px; }
   table.totals-table td:first-child { color: #555; }
@@ -134,8 +146,7 @@ const BASE_CSS = `
   table.totals-table tr.grand-total td { font-size: 12.5pt; font-weight: 700; }
   .status-badge { display: inline-block; padding: 2px 9px; border-radius: 10px; font-size: 9pt; font-weight: 700; background: #EEF2FF; color: #2952CC; }
 
-  .payment-history.full-width { margin-top: 14px; }
-  .summary-side .payment-history { margin-top: 0; }
+  .payment-history { margin-top: 14px; }
   table.payments tbody tr { page-break-inside: avoid; break-inside: avoid; }
   table.payments thead { display: table-header-group; }
   table.payments th { font-size: 9pt; font-weight: 700; }
@@ -165,11 +176,8 @@ const BASE_CSS = `
   .bill-details { flex: 0 0 auto; max-width: 45%; }
 `;
 
-/**
- * Up to this many payments, Payment History sits beside the totals (left column) in one block that is never split;
- * more are printed full width below the totals, where a long history may run onto the next page.
- */
-export const SIDE_BY_SIDE_PAYMENTS = 8;
+/** Width and height of each payment link's QR code in the "How to Pay" box, in CSS px. */
+export const PAYMENT_QR_SIZE = 64;
 
 function addressBlock(lines: (string | null)[]): string {
   return lines
@@ -210,11 +218,46 @@ function contactRow(business: InvoicePdfData['business']): string {
   return joinContactItems(items, 'muted header-contact');
 }
 
-/** The bank account on its own line, always below the contact row; the number moves to the next line whole if it doesn't fit after the label. */
-function bankAccountLine(business: InvoicePdfData['business']): string {
-  return business.bankAccountNumber
-    ? `<div class="muted header-bank">Bank account: <span class="contact-value">${escapeHtml(business.bankAccountNumber)}</span></div>`
-    : '';
+/** A "Label: value" line in the How to Pay box; nothing when the value is empty. */
+function payLine(label: string, value: string | null, className = ''): string {
+  return value ? `<div${className ? ` class="${className}"` : ''}>${escapeHtml(`${label}: ${value}`)}</div>` : '';
+}
+
+/**
+ * The "How to Pay" box, left of the totals: each payment method's name, then its account holder, account ID,
+ * extra details (line breaks kept), payment link and instructions, with the link's QR code on the right; then the
+ * invoice number as the payment reference. Empty when the invoice has no payment methods.
+ */
+function paymentDetailsSection(data: InvoicePdfData): string {
+  const methods = data.paymentMethods ?? [];
+  if (!methods.length) {
+    return '';
+  }
+  const blocks = methods
+    .map((method) => {
+      const href = method.paymentLink ? websiteHref(method.paymentLink) : null;
+      const qr = href ? qrCodeSvg(href, PAYMENT_QR_SIZE) : null;
+      const link = method.paymentLink
+        ? `<div class="pay-link">Pay online: ${href ? `<a href="${escapeHtml(href)}">${escapeHtml(method.paymentLink)}</a>` : escapeHtml(method.paymentLink)}</div>`
+        : '';
+      return `<div class="pay-method">
+      <div class="pay-method-body">
+        <div class="pay-provider">${escapeHtml(method.providerName)}</div>
+        ${payLine('Account Holder', method.accountHolder)}
+        ${payLine(method.accountIdLabel, method.accountId)}
+        ${method.extraDetails ? `<div>${escapeHtmlMultiline(method.extraDetails)}</div>` : ''}
+        ${link}
+        ${method.instructions ? `<div class="pay-instructions">${escapeHtmlMultiline(method.instructions)}</div>` : ''}
+      </div>
+      ${qr ? `<div class="pay-qr">${qr}</div>` : ''}
+    </div>`;
+    })
+    .join('');
+  return `<div class="summary-side"><div class="payment-details">
+    <div class="section-title">How to Pay</div>
+    ${blocks}
+    ${payLine('Reference', data.invoiceNumber, 'pay-reference')}
+  </div></div>`;
 }
 
 /**
@@ -317,12 +360,12 @@ export function renderInvoiceHtml(data: InvoicePdfData): string {
     )
     .join('');
 
-  const paymentsBesideTotals = data.payments.length > 0 && data.payments.length <= SIDE_BY_SIDE_PAYMENTS;
+  // Always full width, below the totals.
   const paymentHistorySection = data.payments.length
-    ? `<div class="section payment-history${paymentsBesideTotals ? '' : ' full-width'}">
+    ? `<div class="section payment-history">
     <div class="section-title">Payment History</div>
     <table class="items payments">
-      ${paymentsBesideTotals ? '<colgroup><col style="width:22%" /><col style="width:24%" /><col style="width:30%" /><col style="width:24%" /></colgroup>' : '<colgroup><col style="width:16%" /><col style="width:22%" /><col style="width:42%" /><col style="width:20%" /></colgroup>'}
+      <colgroup><col style="width:16%" /><col style="width:22%" /><col style="width:42%" /><col style="width:20%" /></colgroup>
       <thead><tr><th>Date</th><th>Method</th><th>Reference</th><th class="num">Amount</th></tr></thead>
       <tbody>${paymentRows}</tbody>
     </table>
@@ -369,7 +412,6 @@ export function renderInvoiceHtml(data: InvoicePdfData): string {
         </div>
       </div>
       ${contactRow(data.business)}
-      ${bankAccountLine(data.business)}
     </div>
     <div class="header-invoice">
       <div class="invoice-title">Invoice</div>
@@ -399,7 +441,7 @@ export function renderInvoiceHtml(data: InvoicePdfData): string {
   </table>
 
   <div class="summary">
-  ${paymentsBesideTotals ? `<div class="summary-side">${paymentHistorySection}</div>` : ''}
+  ${paymentDetailsSection(data)}
   <div class="totals">
     <table class="totals-table">
       <tr><td>Subtotal</td><td>${escapeHtml(formatMoney(data.totals.subtotal, data.currency))}</td></tr>
@@ -412,7 +454,7 @@ export function renderInvoiceHtml(data: InvoicePdfData): string {
   </div>
   </div>
 
-  ${paymentsBesideTotals ? '' : paymentHistorySection}
+  ${paymentHistorySection}
 
   ${notesTermsSection}${signatureSection(data.signature)}
 </body>

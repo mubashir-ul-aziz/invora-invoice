@@ -6,6 +6,7 @@ function emptyTables(): BackupTables {
   return {
     business: [],
     socialLinks: [],
+    paymentMethods: [],
     items: [],
     customers: [],
     invoices: [],

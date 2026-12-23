@@ -3,11 +3,17 @@ import { businessFormSchema, businessFormToProfileInput, businessToFormDefaults 
 import type { BusinessProfile } from '@/domain/business/types';
 import { resolveInvoiceFieldConfig } from '@/domain/invoiceType/types';
 import type { Invoice } from '@/domain/invoice/types';
+import type { InvoicePaymentMethodSnapshot } from '@/domain/paymentMethod/snapshot';
 
 import { buildInvoicePdfData } from '../buildInvoicePdfData';
 import { renderInvoiceHtml } from '../renderInvoiceHtml';
 import type { InvoiceTemplate } from '../types';
 
+/**
+ * The old single "Bank Account Number" (`business.bank_account_number`) after payment methods replaced it: the
+ * column is kept, no longer printed in the header, and still shown — in the How to Pay box — on invoices saved
+ * before payment methods existed (`paymentMethods` absent).
+ */
 const business: BusinessProfile = {
   id: 'default',
   businessName: 'Acme',
@@ -25,7 +31,8 @@ const business: BusinessProfile = {
   updatedAt: '',
 };
 
-const invoice: Invoice = {
+/** Saved before payment methods existed: no `paymentMethods` key at all. */
+const legacyInvoice: Invoice = {
   id: 'inv-1',
   invoiceNumber: 'INV-01',
   customerId: 'c1',
@@ -40,7 +47,18 @@ const invoice: Invoice = {
   updatedAt: '',
 };
 
-function build(profile: BusinessProfile | null, template: InvoiceTemplate = 'classic', inv: Invoice = invoice) {
+const wallet: InvoicePaymentMethodSnapshot = {
+  id: 'pm2',
+  type: 'wallet',
+  providerName: 'JazzCash',
+  accountHolder: 'Ali Khan',
+  accountId: '0300 1234567',
+  extraDetails: null,
+  paymentLink: null,
+  instructions: null,
+};
+
+function build(profile: BusinessProfile | null, template: InvoiceTemplate = 'classic', inv: Invoice = legacyInvoice) {
   return buildInvoicePdfData({
     template,
     invoice: inv,
@@ -54,42 +72,49 @@ function build(profile: BusinessProfile | null, template: InvoiceTemplate = 'cla
   });
 }
 
-describe('bank account number on the invoice PDF', () => {
+function header(html: string): string {
+  return html.slice(html.indexOf('<div class="header">'), html.indexOf('<div class="section two-col">'));
+}
+
+describe('legacy bank account number on the invoice PDF', () => {
+  it.each<InvoiceTemplate>(['classic', 'modern', 'compact'])('is never printed in the header any more (%s)', (template) => {
+    const html = renderInvoiceHtml(build({ ...business, email: 'a@b.test' }, template));
+    expect(header(html)).not.toContain('PK36');
+    expect(html).not.toContain('header-bank');
+  });
+
   it.each<InvoiceTemplate>(['classic', 'modern', 'compact'])(
-    'prints it on its own line below the phone | email | website row, in the same style (%s)',
+    'an invoice from before payment methods shows it as a Bank method in the How to Pay box, beside the totals (%s)',
     (template) => {
-      const html = renderInvoiceHtml(
-        build({ ...business, email: 'a@b.test', website: 'https://acme.test', taxId: 'TAX-9' }, template),
-      );
-      // Phone | email | website row, then the bank account line below it, the full number kept.
-      expect(html).toContain(
-        '<div class="muted header-contact"><div class="contact-row"><span class="contact-item"><span class="contact-sep">|</span><span class="contact-text">555-0000</span></span><span class="contact-item"><span class="contact-sep">|</span><span class="contact-text"><a href="mailto:a@b.test">a@b.test</a></span></span><span class="contact-item"><span class="contact-sep">|</span><span class="contact-text"><a href="https://acme.test">https://acme.test</a></span></span></div></div>\n      <div class="muted header-bank">Bank account: <span class="contact-value">PK36 SCBL 0000 0011 2345 6702</span></div>',
-      );
-      // Not under the invoice number.
-      expect(html).toContain('<div class="invoice-number">INV-01</div>\n      <div style="margin-top:6px"');
+      const html = renderInvoiceHtml(build(business, template));
+      const summary = html.slice(html.indexOf('<div class="summary">'), html.indexOf('<div class="totals">'));
+      expect(summary).toContain('How to Pay');
+      expect(summary).toContain('<div class="pay-provider">Bank</div>');
+      expect(summary).toContain('<div>Account Number: PK36 SCBL 0000 0011 2345 6702</div>');
+      expect(summary).toContain('Reference: INV-01');
     },
   );
 
-  it('prints no bank account line when none is set', () => {
-    for (const value of [null, undefined, '']) {
-      const html = renderInvoiceHtml(build({ ...business, bankAccountNumber: value }));
-      expect(html).not.toContain('Bank account');
+  it('shows no box when no legacy number was ever set', () => {
+    for (const value of [null, undefined, '', '   ']) {
+      expect(renderInvoiceHtml(build({ ...business, bankAccountNumber: value }))).not.toContain('How to Pay');
     }
-    expect(renderInvoiceHtml(build(null))).not.toContain('Bank account');
+    expect(renderInvoiceHtml(build(null))).not.toContain('How to Pay');
+  });
+
+  it('is not shown on an invoice saved with payment methods, even with none chosen', () => {
+    const none = renderInvoiceHtml(build(business, 'classic', { ...legacyInvoice, paymentMethods: [] }));
+    expect(none).not.toContain('How to Pay');
+    expect(none).not.toContain('PK36');
+
+    const chosen = renderInvoiceHtml(build(business, 'classic', { ...legacyInvoice, paymentMethods: [wallet] }));
+    expect(chosen).toContain('<div class="pay-provider">JazzCash</div>');
+    expect(chosen).not.toContain('PK36');
   });
 
   it('escapes it', () => {
     const html = renderInvoiceHtml(build({ ...business, bankAccountNumber: '<b>12</b>' }));
-    expect(html).toContain('Bank account: <span class="contact-value">&lt;b&gt;12&lt;/b&gt;</span>');
-  });
-
-  it('uses the current business profile even for an invoice with a frozen business snapshot', () => {
-    const data = build(business, 'classic', {
-      ...invoice,
-      businessSnapshot: { businessName: 'Old', address: null, phone: null, email: null, website: null, taxId: null },
-    });
-    expect(data.business.bankAccountNumber).toBe('PK36 SCBL 0000 0011 2345 6702');
-    expect(data.business.businessName).toBe('Old');
+    expect(html).toContain('Account Number: &lt;b&gt;12&lt;/b&gt;');
   });
 
   it('leaves every total unchanged', () => {
@@ -100,29 +125,29 @@ describe('bank account number on the invoice PDF', () => {
   });
 });
 
-describe('bank account number on the business form', () => {
-  const base = businessToFormDefaults(null, null);
-
-  it('is saved trimmed, and empty means not set', () => {
-    const filled = businessFormSchema.parse({ ...base, businessName: 'Acme', bankAccountNumber: '  1234 5678  ' });
-    expect(businessFormToProfileInput(filled).bankAccountNumber).toBe('1234 5678');
-    const empty = businessFormSchema.parse({ ...base, businessName: 'Acme', bankAccountNumber: '   ' });
-    expect(businessFormToProfileInput(empty).bankAccountNumber).toBeNull();
+describe('legacy bank account number and the business form', () => {
+  it('is no longer a field on the form', () => {
+    expect(businessToFormDefaults(business, null)).not.toHaveProperty('bankAccountNumber');
+    expect(businessFormSchema.shape).not.toHaveProperty('bankAccountNumber');
   });
 
-  it('rejects more than 35 characters and accepts exactly 35', () => {
-    const result = businessFormSchema.safeParse({ ...base, businessName: 'Acme', bankAccountNumber: '1'.repeat(36) });
-    expect(result.success).toBe(false);
-    const exact = businessFormSchema.safeParse({ ...base, businessName: 'Acme', bankAccountNumber: '1'.repeat(35) });
-    expect(exact.success).toBe(true);
-  });
+  it('a form save leaves it out, so the stored number is kept', async () => {
+    const repo = new InMemoryBusinessRepository();
+    const { id: _id, updatedAt: _u, businessCode: _b, nextInvoiceNumber: _n, ...input } = business;
+    await repo.saveProfile(input);
 
-  it('is pre-filled from the saved profile', () => {
-    expect(businessToFormDefaults(business, null).bankAccountNumber).toBe('PK36 SCBL 0000 0011 2345 6702');
+    const values = businessFormSchema.parse({ ...businessToFormDefaults(business, null), phone: '555-1111' });
+    const profileInput = businessFormToProfileInput(values);
+    expect(profileInput).not.toHaveProperty('bankAccountNumber');
+    await repo.saveProfile(profileInput);
+
+    const saved = await repo.getProfile();
+    expect(saved?.phone).toBe('555-1111');
+    expect(saved?.bankAccountNumber).toBe('PK36 SCBL 0000 0011 2345 6702');
   });
 });
 
-describe('bank account number in the business repository', () => {
+describe('legacy bank account number in the business repository', () => {
   it('keeps the stored value when a save leaves it out, and through invoice-settings saves', async () => {
     const repo = new InMemoryBusinessRepository();
     const { id: _id, updatedAt: _u, businessCode: _b, nextInvoiceNumber: _n, ...input } = business;
@@ -138,8 +163,5 @@ describe('bank account number in the business repository', () => {
       invoiceType: 'general',
     });
     expect((await repo.getProfile())?.bankAccountNumber).toBe('PK36 SCBL 0000 0011 2345 6702');
-
-    await repo.saveProfile({ ...input, bankAccountNumber: null });
-    expect((await repo.getProfile())?.bankAccountNumber).toBeNull();
   });
 });

@@ -11,7 +11,9 @@ import { PAYMENT_METHOD_LABELS } from '@/domain/payment/types';
 import type { Payment } from '@/domain/payment/types';
 import { capitalizeWords } from '@/domain/shared/capitalizeWords';
 
-import type { InvoicePdfData, InvoicePdfSignature } from './types';
+import { invoicePaymentMethodsToShow } from '@/domain/paymentMethod/invoiceDisplay';
+
+import type { InvoicePdfData, InvoicePdfPaymentMethod, InvoicePdfSignature } from './types';
 
 export interface BuildInvoicePdfDataArgs {
   template: InvoiceTemplate;
@@ -80,9 +82,6 @@ export function buildInvoicePdfData(args: BuildInvoicePdfDataArgs): InvoicePdfDa
       email: seller?.email ?? null,
       website: seller?.website ?? null,
       taxId: seller?.taxId ?? null,
-      // From the current business profile, not the invoice's frozen snapshot: the account to pay into is the one in
-      // use now, and the `invoice` table stays unchanged.
-      bankAccountNumber: args.business?.bankAccountNumber || null,
     },
     logoDataUri: args.logoDataUri,
     customer: {
@@ -114,7 +113,22 @@ export function buildInvoicePdfData(args: BuildInvoicePdfDataArgs): InvoicePdfDa
       })),
     statusLabel: INVOICE_STATUS_LABELS[args.status],
     ...withSignature(buildSignature(args)),
+    ...withPaymentMethods(buildPaymentMethods(args)),
   };
+}
+
+/**
+ * The "How to Pay" box. An invoice with frozen payment methods shows exactly those (kept after it is paid). One
+ * saved before payment methods existed (`paymentMethods` null/absent) shows the business's legacy bank account
+ * number instead, from the current profile, as it always did.
+ */
+function buildPaymentMethods(args: BuildInvoicePdfDataArgs): InvoicePdfPaymentMethod[] {
+  return invoicePaymentMethodsToShow(args.invoice.paymentMethods, args.business?.bankAccountNumber);
+}
+
+/** Only an invoice with something to show carries the key, so every other invoice's data is unchanged. */
+function withPaymentMethods(paymentMethods: InvoicePdfPaymentMethod[]): Pick<InvoicePdfData, 'paymentMethods'> {
+  return paymentMethods.length ? { paymentMethods } : {};
 }
 
 /** Only an invoice with a signature or stamp carries the key, so every other invoice's data is unchanged. */

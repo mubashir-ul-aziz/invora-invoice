@@ -3,7 +3,7 @@ import type { z } from 'zod';
 import { businessCardFormSchema } from '@/domain/businessCard/validation';
 import { EMPTY_BUSINESS_CARD_INPUT, socialLinkValue, type BusinessCard, type BusinessCardInput } from '@/domain/businessCard/types';
 
-import { bankAccountNumberField, brandImageUriField, invoicePrefixField, signatoryTextField } from './validation';
+import { brandImageUriField, invoicePrefixField, signatoryTextField } from './validation';
 import { EMPTY_BUSINESS_PROFILE_INPUT, type BusinessProfile, type BusinessProfileInput } from './types';
 
 /**
@@ -17,7 +17,6 @@ import { EMPTY_BUSINESS_PROFILE_INPUT, type BusinessProfile, type BusinessProfil
  */
 export const businessFormSchema = businessCardFormSchema.extend({
   invoicePrefix: invoicePrefixField,
-  bankAccountNumber: bankAccountNumberField,
   signatureUri: brandImageUriField,
   stampUri: brandImageUriField,
   signatoryName: signatoryTextField('name'),
@@ -36,7 +35,6 @@ export function businessToFormDefaults(profile: BusinessProfile | null, card: Bu
     ownerName: cardInput.ownerName ?? '',
     logoUri: profileInput.logoUri ?? cardInput.logoUri ?? '',
     phone: profileInput.phone ?? cardInput.phone ?? '',
-    bankAccountNumber: profileInput.bankAccountNumber ?? '',
     signatureUri: profileInput.signatureUri ?? '',
     stampUri: profileInput.stampUri ?? '',
     signatoryName: profileInput.signatoryName ?? '',
@@ -54,14 +52,16 @@ export function businessToFormDefaults(profile: BusinessProfile | null, card: Bu
   };
 }
 
-/** Validated flat form output -> the shape `BusinessRepository.saveProfile` expects. */
+/**
+ * Validated flat form output -> the shape `BusinessRepository.saveProfile` expects. `bankAccountNumber` is left out
+ * on purpose: payment methods replaced that field, and a save without it keeps the stored legacy value untouched.
+ */
 export function businessFormToProfileInput(values: BusinessFormOutput): BusinessProfileInput {
   return {
     businessName: values.businessName,
     logoUri: values.logoUri,
     address: values.address,
     phone: values.phone,
-    bankAccountNumber: values.bankAccountNumber,
     signatureUri: values.signatureUri,
     stampUri: values.stampUri,
     signatoryName: values.signatoryName,

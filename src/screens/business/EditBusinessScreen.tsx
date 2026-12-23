@@ -8,6 +8,7 @@ import { Text } from '@/components/shared/ScaledText';
 
 import { CurrencyField } from '@/components/business/CurrencyField';
 import { SignatureStampSection } from '@/components/business/SignatureStampSection';
+import { ActionButton } from '@/components/businessCard/ActionButton';
 import { FormField } from '@/components/businessCard/FormField';
 import { LogoPicker } from '@/components/businessCard/LogoPicker';
 import { BottomActionBar } from '@/components/shared/BottomActionBar';
@@ -156,16 +157,6 @@ export function EditBusinessScreen({ navigation, route }: Props) {
           keyboardType="phone-pad"
         />
         <Field
-          name="bankAccountNumber"
-          label="Bank Account Number"
-          control={control}
-          errors={errors}
-          autoCapitalize="characters"
-          autoCorrect={false}
-          maxLength={35}
-          placeholder="Shown on your invoice PDFs"
-        />
-        <Field
           name="email"
           label="Email Address"
           control={control}
@@ -221,6 +212,23 @@ export function EditBusinessScreen({ navigation, route }: Props) {
             )}
           </Text>
         </View>
+      </View>
+
+      {/* Payment Methods: managed on their own screen (bank, wallet, PayPal, payment link). */}
+      <View style={styles.card}>
+        <View style={styles.cardHeaderRow}>
+          <Feather name="dollar-sign" size={16} color={colors.primary} />
+          <Text style={styles.cardTitle}>Payment Methods</Text>
+        </View>
+        <Text style={styles.sectionHint}>
+          Bank accounts, mobile wallets, PayPal and payment links, shown on your invoices so clients know how to pay.
+        </Text>
+        <ActionButton
+          label="Manage payment methods"
+          icon="credit-card"
+          onPress={() => navigation.navigate('PaymentMethods')}
+          testID="action-payment-methods"
+        />
       </View>
 
       {/* Signature & Stamp (printed at the bottom of invoice PDFs) */}

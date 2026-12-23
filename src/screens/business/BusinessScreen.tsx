@@ -225,6 +225,13 @@ export function BusinessScreen({ navigation }: Props) {
           testID="settings-row-invoice"
         />
         <SettingsRow
+          icon="dollar-sign"
+          label="Payment methods"
+          description="Bank, wallet, PayPal or payment link shown on invoices"
+          onPress={() => navigation.navigate('PaymentMethods')}
+          testID="settings-row-payment-methods"
+        />
+        <SettingsRow
           icon="layers"
           label="Invoice type"
           description="Which fields appear on an invoice line item"

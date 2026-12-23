@@ -1,4 +1,4 @@
-import type { business, socialLink, item, customer, invoice, invoiceItem, payment } from '@/data/db/schema';
+import type { business, socialLink, paymentMethod, item, customer, invoice, invoiceItem, payment } from '@/data/db/schema';
 
 /**
  * The current backup format, shared by Google Drive, cloud and local-file
@@ -52,6 +52,8 @@ export const MAX_LOGO_BYTES = 5 * 1024 * 1024;
 export interface BackupTables {
   business: (typeof business.$inferSelect)[];
   socialLinks: (typeof socialLink.$inferSelect)[];
+  /** Absent from backups made before payment methods existed; they restore with none (see `validation.ts`). */
+  paymentMethods: (typeof paymentMethod.$inferSelect)[];
   items: (typeof item.$inferSelect)[];
   customers: (typeof customer.$inferSelect)[];
   invoices: (typeof invoice.$inferSelect)[];
@@ -63,6 +65,7 @@ export interface BackupTables {
 export const BACKUP_TABLE_NAMES = [
   'business',
   'socialLinks',
+  'paymentMethods',
   'items',
   'customers',
   'invoices',
@@ -79,6 +82,7 @@ export function countBackupTables(tables: BackupTables): BackupCounts {
   return {
     business: tables.business.length,
     socialLinks: tables.socialLinks.length,
+    paymentMethods: tables.paymentMethods.length,
     items: tables.items.length,
     customers: tables.customers.length,
     invoices: tables.invoices.length,

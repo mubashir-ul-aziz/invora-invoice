@@ -15,6 +15,7 @@ import {
   schema,
 } from './schema';
 import { backfillInvoiceSnapshots } from './invoiceSnapshotBackfill';
+import { copyLegacyBankAccount } from './legacyBankAccount';
 
 const DATABASE_NAME = 'metriqo.db';
 
@@ -57,6 +58,8 @@ export function getDatabase(): Promise<void> {
       await ensureUserIdentityColumns(sqliteConnection);
       await ensureBackupLogColumns(sqliteConnection);
       await restartInvoiceNumberingOnce(sqliteConnection);
+      // Must never stop the app opening; on failure the marker isn't set, so it retries next launch.
+      await copyLegacyBankAccountOnce(sqliteConnection).catch(() => undefined);
       // Must never stop the app opening. It only fills empty columns, so a failure just retries next launch.
       await backfillInvoiceSnapshots(sqliteConnection).catch(() => undefined);
       drizzleDb = drizzle(sqliteConnection, { schema });
@@ -239,6 +242,24 @@ async function restartInvoiceNumberingOnce(db: SQLite.SQLiteDatabase): Promise<v
   await db.execAsync(
     `BEGIN; UPDATE business SET next_invoice_number = 1; PRAGMA user_version = ${INVOICE_NUMBER_RESTART_DB_VERSION}; COMMIT;`,
   );
+}
+
+/** `PRAGMA user_version` once the legacy bank account number has been copied into a payment method. */
+const LEGACY_BANK_COPY_DB_VERSION = 2;
+
+/**
+ * One-time step for the switch from the single "Bank Account Number" field to payment methods: copies the number
+ * into a Bank payment method (`copyLegacyBankAccount`). Runs once per database, marked by `PRAGMA user_version`, so
+ * deleting that method later never brings it back. `business.bank_account_number` itself is left as it is.
+ * A no-op on a fresh install or when no number was ever saved.
+ */
+async function copyLegacyBankAccountOnce(db: SQLite.SQLiteDatabase): Promise<void> {
+  const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version;');
+  if ((row?.user_version ?? 0) >= LEGACY_BANK_COPY_DB_VERSION) {
+    return;
+  }
+  await copyLegacyBankAccount(db);
+  await db.execAsync(`PRAGMA user_version = ${LEGACY_BANK_COPY_DB_VERSION};`);
 }
 
 /**

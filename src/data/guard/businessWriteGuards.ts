@@ -5,6 +5,7 @@ import type { CustomerRepository } from '../customer/CustomerRepository';
 import type { InvoiceRepository } from '../invoice/InvoiceRepository';
 import type { ItemRepository } from '../item/ItemRepository';
 import type { PaymentRepository } from '../payment/PaymentRepository';
+import type { PaymentMethodRepository } from '../paymentMethod/PaymentMethodRepository';
 
 /**
  * Read-only protection at the repository layer.
@@ -44,6 +45,8 @@ export const ITEM_REPOSITORY_WRITES = ['create', 'update', 'delete'] as const sa
 export const INVOICE_REPOSITORY_WRITES = ['create', 'update', 'cancel', 'delete'] as const satisfies readonly (keyof InvoiceRepository)[];
 
 export const PAYMENT_REPOSITORY_WRITES = ['create', 'update', 'delete'] as const satisfies readonly (keyof PaymentRepository)[];
+
+export const PAYMENT_METHOD_REPOSITORY_WRITES = ['create', 'update', 'delete', 'reorder'] as const satisfies readonly (keyof PaymentMethodRepository)[];
 
 /** `restoreAll` replaces every business table with a backup's contents. */
 export const BACKUP_REPOSITORY_WRITES = ['restoreAll'] as const satisfies readonly (keyof BackupRepository)[];
@@ -92,5 +95,7 @@ export const guardInvoiceRepository = (repo: InvoiceRepository, assertWritable: 
   guardWrites(repo, INVOICE_REPOSITORY_WRITES, assertWritable);
 export const guardPaymentRepository = (repo: PaymentRepository, assertWritable: () => void) =>
   guardWrites(repo, PAYMENT_REPOSITORY_WRITES, assertWritable);
+export const guardPaymentMethodRepository = (repo: PaymentMethodRepository, assertWritable: () => void) =>
+  guardWrites(repo, PAYMENT_METHOD_REPOSITORY_WRITES, assertWritable);
 export const guardBackupRepository = (repo: BackupRepository, assertWritable: () => void) =>
   guardWrites(repo, BACKUP_REPOSITORY_WRITES, assertWritable);

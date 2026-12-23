@@ -52,6 +52,7 @@
     "expo-store-review": "~57.0.3",
     "expo-web-browser": "~57.0.3",
     "pdf-lib": "^1.17.1",
+    "qrcode": "^1.5.4",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-hook-form": "^7.87.0",

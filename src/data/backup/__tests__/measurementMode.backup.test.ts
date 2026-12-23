@@ -2,7 +2,7 @@ jest.mock('@/data/db/client', () => require('@/data/db/testSqliteDatabase').mock
 
 import { SqliteBackupRepository } from '@/data/backup/SqliteBackupRepository';
 import { __resetDatabaseForTests } from '@/data/db/client';
-import { business, customer, invoice, invoiceItem, item, payment, socialLink } from '@/data/db/schema';
+import { business, customer, invoice, invoiceItem, item, payment, paymentMethod, socialLink } from '@/data/db/schema';
 import { getTestDatabase } from '@/data/db/testSqliteDatabase';
 import { SqliteInvoiceRepository } from '@/data/invoice/SqliteInvoiceRepository';
 import { computeChecksum } from '@/domain/backup/checksum';
@@ -91,6 +91,7 @@ describe('backup round trip on real SQLite', () => {
     const exported: BackupTables = {
       business: await db.select().from(business),
       socialLinks: await db.select().from(socialLink),
+      paymentMethods: await db.select().from(paymentMethod),
       items: await db.select().from(item),
       customers: await db.select().from(customer),
       invoices: await db.select().from(invoice),

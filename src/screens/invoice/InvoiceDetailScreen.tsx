@@ -7,6 +7,7 @@ import { Text } from '@/components/shared/ScaledText';
 import { guardBusinessWrite } from '@/components/account/guardBusinessWrite';
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { InvoiceLineRow } from '@/components/invoice/InvoiceLineRow';
+import { InvoicePaymentMethodsReadOnly } from '@/components/invoice/InvoicePaymentMethodsReadOnly';
 import { InvoiceStatusBadge } from '@/components/invoice/InvoiceStatusBadge';
 import { InvoiceTotalsSummary } from '@/components/invoice/InvoiceTotalsSummary';
 import { PaymentListRow } from '@/components/payment/PaymentListRow';
@@ -20,12 +21,14 @@ import { describeLineMeasurement } from '@/domain/invoiceType/calculators';
 import { getInvoiceTypeDefinition } from '@/domain/invoiceType/invoiceTypeRegistry';
 import { summarizeInvoicePayments, type InvoicePaymentSummary } from '@/domain/payment/calculations';
 import type { Payment } from '@/domain/payment/types';
+import { invoicePaymentMethodsToShow } from '@/domain/paymentMethod/invoiceDisplay';
 import { formatDisplayDate } from '@/domain/shared/dateDisplay';
 import { formatTimestamp } from '@/domain/shared/formatting';
 import { todayLocalIso } from '@/domain/shared/localDate';
 import { openEmail, openGoogleMaps, openPhone, openWebsite } from '@/lib/linking';
 import type { RootStackParamList } from '@/navigation/types';
 import { InvoiceCurrencyProvider, useCurrencyCode } from '@/state/currencyContext';
+import { useBusinessProfileStore } from '@/state/businessProfileStore';
 import { useCustomerStore } from '@/state/customerStore';
 import { useInvoiceDraftStore } from '@/state/invoiceDraftStore';
 import { useInvoiceSettingsStore } from '@/state/invoiceSettingsStore';
@@ -89,6 +92,15 @@ export function InvoiceDetailScreen({ navigation, route }: Props) {
   const [payments, setPayments] = useState<Payment[]>([]);
   const [paymentSummary, setPaymentSummary] = useState<InvoicePaymentSummary | null>(null);
   const [customer, setCustomer] = useState<Customer | null>(null);
+  // Only for invoices saved before payment methods existed: like the PDF, they show the profile's old bank number.
+  const legacyBankAccountNumber = useBusinessProfileStore((state) => state.profile?.bankAccountNumber ?? null);
+
+  useEffect(() => {
+    const profileStore = useBusinessProfileStore.getState();
+    if (profileStore.status === 'idle') {
+      void profileStore.load();
+    }
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -528,6 +540,9 @@ export function InvoiceDetailScreen({ navigation, route }: Props) {
             </View>
             <InvoiceTotalsSummary totals={totals} testID="invoice-detail-totals" />
           </View>
+
+          {/* Payment Methods card: what this invoice's "How to Pay" box shows, read-only (hidden when none). */}
+          <InvoicePaymentMethodsReadOnly methods={invoicePaymentMethodsToShow(invoice.paymentMethods, legacyBankAccountNumber)} />
 
           {/* Payment History card */}
           {!!paymentSummary && (

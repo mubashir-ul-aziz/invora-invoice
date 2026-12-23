@@ -231,7 +231,7 @@ describe('previewBackup', () => {
       createdAt: new Date(1000).toISOString(),
       appVersion: '1.0.0',
       businessName: 'Acme Tiles',
-      counts: { business: 1, socialLinks: 1, items: 1, customers: 1, invoices: 1, invoiceItems: 1, payments: 1 },
+      counts: { business: 1, socialLinks: 1, paymentMethods: 1, items: 1, customers: 1, invoices: 1, invoiceItems: 1, payments: 1 },
       hasLogo: true,
       sizeBytes: 1234,
     });

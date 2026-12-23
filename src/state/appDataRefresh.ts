@@ -10,6 +10,7 @@ import { useInvoiceSettingsStore } from './invoiceSettingsStore';
 import { useInvoiceStore } from './invoiceStore';
 import { useInvoiceTypeStore } from './invoiceTypeStore';
 import { useItemStore } from './itemStore';
+import { usePaymentMethodStore } from './paymentMethodStore';
 import { usePaymentStore } from './paymentStore';
 import { useSubscriptionStore } from './subscriptionStore';
 
@@ -34,6 +35,7 @@ export async function refreshAppDataAfterRestore(): Promise<void> {
     useInvoiceStore.getState().load,
     useInvoiceTypeStore.getState().load,
     useItemStore.getState().load,
+    usePaymentMethodStore.getState().load,
     usePaymentStore.getState().load,
   ];
   useInvoiceDraftStore.getState().reset();

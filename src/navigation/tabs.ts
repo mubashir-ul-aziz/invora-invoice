@@ -53,6 +53,7 @@ const ACTION_BAR_SCREENS = new Set<keyof RootStackParamList>([
   'EditBusiness',
   'EditBusinessCard',
   'InvoiceSettings',
+  'PaymentMethodForm',
   'CustomInvoiceType',
   'CreateInvoiceItems',
   'EditInvoiceLine',
@@ -70,6 +71,8 @@ const ACTION_BAR_SCREENS = new Set<keyof RootStackParamList>([
  */
 const FOCUSED_FLOW_SCREENS = new Set<keyof RootStackParamList>([
   ...ACTION_BAR_SCREENS,
+  // Adds with a floating button rather than a bottom action bar, but stays a focused flow like its form.
+  'PaymentMethods',
   'EditInvoice',
   'Pricing',
   'UpgradeStorage',

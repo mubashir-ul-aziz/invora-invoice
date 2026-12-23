@@ -58,11 +58,10 @@ function render(profile: Partial<BusinessProfile>, template: InvoiceTemplate = '
 const header = (html: string) => html.slice(html.indexOf('<div class="header">'), html.indexOf('<div class="section two-col">'));
 const contact = (html: string) => /<div class="muted header-contact">.*?<\/div>/.exec(html)?.[0] ?? '';
 
-const bank = (html: string) => /<div class="muted header-bank">.*?<\/div>/.exec(html)?.[0] ?? '';
 
 describe('invoice PDF header layout', () => {
   it.each<InvoiceTemplate>(['classic', 'modern', 'compact'])(
-    'left column: logo | name + address, then phone | email | website, bank account; right: invoice, number, status (%s)',
+    'left column: logo | name + address, then phone | email | website; right: invoice, number, status (%s)',
     (template) => {
       const h = header(render({ taxId: 'TAX-9' }, template, 'data:image/png;base64,AAAA'));
       const order = [
@@ -70,7 +69,6 @@ describe('invoice PDF header layout', () => {
         '<div class="business-name">Acme</div>',
         '<div class="muted header-address">1 Main St</div>',
         '<div class="muted header-contact">',
-        '<div class="muted header-bank">',
         '<div class="header-invoice">',
         '<div class="invoice-title">Invoice</div>',
         '<div class="invoice-number">INV-01</div>\n      <div style="margin-top:6px" class="status-badge">',
@@ -93,13 +91,11 @@ describe('invoice PDF header layout', () => {
     );
   });
 
-  it('always prints the bank account on its own line below the contact row', () => {
-    expect(bank(render({}))).toBe(
-      '<div class="muted header-bank">Bank account: <span class="contact-value">GB82WEST12345698765432</span></div>',
-    );
-    expect(contact(render({}))).not.toContain('Bank account');
-    // Still printed when the contact row is empty.
-    expect(bank(render({ phone: null, email: null, website: null }))).toContain('GB82WEST12345698765432');
+  it('no longer prints the legacy bank account number in the header (it moved to the How to Pay box)', () => {
+    const h = header(render({}));
+    expect(h).not.toContain('GB82WEST12345698765432');
+    expect(h).not.toContain('header-bank');
+    expect(render({})).toContain('Account Number: GB82WEST12345698765432');
   });
 
   it('shows only the filled fields, with no empty labels or stray separators', () => {
@@ -176,17 +172,14 @@ describe('invoice PDF header layout', () => {
     expect(h).toContain('<div class="muted header-address">Unit 4, Block B<br>Industrial Estate<br>Karachi</div>');
   });
 
-  it('prints long values in full: a 35-character bank account, long email, website, name and address', () => {
+  it('prints long values in full: long email, website, name and address', () => {
     const long = {
       businessName: 'The Very Long Business Name Trading And General Supplies Company International',
       email: 'accounts.receivable.department@very-long-business-domain-name.example.com',
       website: 'https://www.very-long-business-domain-name.example.com/invoices/and/more/path',
-      bankAccountNumber: 'LC55HEMM000100010012001200023015AB9',
       address: 'Office 1204, 12th Floor, Some Very Long Tower Name, Plot 45-C, Main Boulevard, Phase 6, City, Country',
     };
-    expect(long.bankAccountNumber).toHaveLength(35);
     const h = header(render(long));
-    expect(h).toContain(`Bank account: <span class="contact-value">${long.bankAccountNumber}</span>`);
     expect(h).toContain(`>${long.email}</a>`);
     expect(h).toContain(`<a href="${long.website}">${long.website}</a>`);
     expect(h).toContain(long.address);

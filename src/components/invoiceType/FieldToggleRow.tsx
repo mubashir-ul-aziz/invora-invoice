@@ -4,6 +4,7 @@ import { Pressable, View } from 'react-native';
 import { Text } from '@/components/shared/ScaledText';
 
 import { Glyph, type GlyphName } from '@/components/shared/CurrencyIcon';
+import { ToggleSwitch } from '@/components/shared/ToggleSwitch';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 interface Props {
@@ -15,6 +16,8 @@ interface Props {
   /** Optional leading icon square and a one-line description beneath the label — used by the Custom Invoice Type builder's Stitch-restyled rows. Callers that don't pass these (e.g. the Security screen's toggles) keep the plain label+switch layout. */
   icon?: GlyphName;
   description?: string;
+  /** Show the whole description, wrapping onto more lines. Off by default: the Invoice Type builder keeps it to one line. */
+  wrapDescription?: boolean;
   onToggle: () => void;
   testID?: string;
 }
@@ -36,6 +39,7 @@ export function FieldToggleRow({
   disabledHint = 'Always included',
   icon,
   description,
+  wrapDescription = false,
   onToggle,
   testID,
 }: Props) {
@@ -59,22 +63,16 @@ export function FieldToggleRow({
       <View style={styles.textCol}>
         <Text style={styles.label}>{label}</Text>
         {!!description && (
-          <Text style={styles.description} numberOfLines={1}>
+          <Text style={styles.description} numberOfLines={wrapDescription ? undefined : 1}>
             {description}
           </Text>
         )}
         {!!disabled && <Text style={styles.lockedHint}>{disabledHint}</Text>}
       </View>
-      <View style={[styles.switch, checked && styles.switchOn, disabled && styles.switchDisabled]}>
-        <View style={[styles.switchThumb, checked && styles.switchThumbOn]} />
-      </View>
+      <ToggleSwitch checked={checked} disabled={disabled} />
     </Pressable>
   );
 }
-
-const SWITCH_WIDTH = 42;
-const SWITCH_HEIGHT = 24;
-const THUMB_SIZE = 18;
 
 const useStyles = makeStyles((colors) => ({
   row: {
@@ -98,21 +96,4 @@ const useStyles = makeStyles((colors) => ({
   label: { fontSize: 14, fontWeight: '600', color: colors.text },
   description: { fontSize: 11, color: colors.textMuted },
   lockedHint: { fontSize: 11, color: colors.textMuted },
-  switch: {
-    width: SWITCH_WIDTH,
-    height: SWITCH_HEIGHT,
-    borderRadius: SWITCH_HEIGHT / 2,
-    backgroundColor: colors.background,
-    padding: 2,
-    flexShrink: 0,
-  },
-  switchOn: { backgroundColor: colors.primary },
-  switchDisabled: { opacity: 0.85 },
-  switchThumb: {
-    width: THUMB_SIZE,
-    height: THUMB_SIZE,
-    borderRadius: THUMB_SIZE / 2,
-    backgroundColor: colors.surface,
-  },
-  switchThumbOn: { transform: [{ translateX: SWITCH_WIDTH - THUMB_SIZE - 4 }] },
 }));

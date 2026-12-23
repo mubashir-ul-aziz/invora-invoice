@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import type { BackupTables } from '@/domain/backup/types';
 
 import { getDatabase, getDrizzle } from '../db/client';
-import { backupState, business, customer, invoice, invoiceItem, item, payment, socialLink } from '../db/schema';
+import { backupState, business, customer, invoice, invoiceItem, item, payment, paymentMethod, socialLink } from '../db/schema';
 import type { BackupRepository, BackupSnapshot } from './BackupRepository';
 
 /** Keeps every `INSERT ... VALUES (...), (...), ...` well under SQLite's bound-parameter limit even for a business with thousands of invoice lines — see "Test: Backup with large data". */
@@ -23,7 +23,7 @@ export class SqliteBackupRepository implements BackupRepository {
   }
 
   /**
-   * Reads the revision and all seven tables inside **one synchronous
+   * Reads the revision and every backed-up table inside **one synchronous
    * transaction** — the same expo-sqlite sync pattern `restoreAll()` relies
    * on. JavaScript can't run anything else until it returns, so no write can
    * land between two tables (previously seven independent async selects,
@@ -44,6 +44,7 @@ export class SqliteBackupRepository implements BackupRepository {
         tables: {
           business: tx.select().from(business).orderBy(business.id).all(),
           socialLinks: tx.select().from(socialLink).orderBy(socialLink.id).all(),
+          paymentMethods: tx.select().from(paymentMethod).orderBy(paymentMethod.id).all(),
           items: tx.select().from(item).orderBy(item.id).all(),
           customers: tx.select().from(customer).orderBy(customer.id).all(),
           invoices: tx.select().from(invoice).orderBy(invoice.id).all(),
@@ -86,6 +87,7 @@ export class SqliteBackupRepository implements BackupRepository {
       tx.delete(payment).run();
       tx.delete(invoice).run();
       tx.delete(socialLink).run();
+      tx.delete(paymentMethod).run();
       tx.delete(customer).run();
       tx.delete(item).run();
       tx.delete(business).run();
@@ -98,6 +100,7 @@ export class SqliteBackupRepository implements BackupRepository {
       insertInChunks(tables.customers, (chunk) => tx.insert(customer).values(chunk).run());
       insertInChunks(tables.items, (chunk) => tx.insert(item).values(chunk).run());
       insertInChunks(tables.socialLinks, (chunk) => tx.insert(socialLink).values(chunk).run());
+      insertInChunks(tables.paymentMethods, (chunk) => tx.insert(paymentMethod).values(chunk).run());
       insertInChunks(tables.invoices, (chunk) => tx.insert(invoice).values(chunk).run());
       insertInChunks(tables.invoiceItems, (chunk) => tx.insert(invoiceItem).values(chunk).run());
       insertInChunks(tables.payments, (chunk) => tx.insert(payment).values(chunk).run());

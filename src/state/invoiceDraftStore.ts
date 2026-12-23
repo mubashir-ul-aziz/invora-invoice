@@ -45,6 +45,16 @@ interface InvoiceDraftState {
    * current selection when saved) and for invoices that predate snapshots.
    */
   frozenCustomFieldKeys: FieldKey[] | null;
+  /**
+   * Ids of the saved payment methods ticked for this invoice (`domain/paymentMethod`). Null = not decided yet:
+   * Review fills in the default for a new invoice. For an edited invoice it starts as the ids of its frozen methods.
+   */
+  paymentMethodIds: string[] | null;
+  /**
+   * Edit only: whether the owner changed the ticks. Untouched, the invoice keeps the exact payment details it was
+   * issued with (or the legacy bank account, for an invoice from before payment methods).
+   */
+  paymentMethodsTouched: boolean;
   items: InvoiceItemInput[];
 
   /** Begins a brand-new invoice. The customer is set separately, once picked. `dueDate`, when given, prefills from the business's default payment terms. */
@@ -64,6 +74,8 @@ interface InvoiceDraftState {
   addLine: (line: InvoiceItemInput) => number;
   updateLine: (index: number, line: InvoiceItemInput) => void;
   removeLine: (index: number) => void;
+  /** Ticks the given saved payment methods (at most `MAX_PAYMENT_METHODS_PER_INVOICE`; Review enforces it). */
+  setPaymentMethodIds: (ids: string[]) => void;
   reset: () => void;
 }
 
@@ -79,6 +91,8 @@ const INITIAL_STATE: Pick<
   | 'terms'
   | 'currency'
   | 'frozenCustomFieldKeys'
+  | 'paymentMethodIds'
+  | 'paymentMethodsTouched'
   | 'items'
 > = {
   mode: null,
@@ -91,6 +105,8 @@ const INITIAL_STATE: Pick<
   terms: null,
   currency: null,
   frozenCustomFieldKeys: null,
+  paymentMethodIds: null,
+  paymentMethodsTouched: false,
   items: [],
 };
 
@@ -121,6 +137,9 @@ export const useInvoiceDraftStore = create<InvoiceDraftState>((set, get) => ({
       currency: invoice.currency ?? null,
       frozenCustomFieldKeys: invoice.customFieldKeys ?? null,
       items: invoice.items.map(invoiceItemInputFromSnapshot),
+      // An invoice from before payment methods (null) starts with nothing ticked and keeps its legacy bank line.
+      paymentMethodIds: (invoice.paymentMethods ?? []).map((method) => method.id),
+      paymentMethodsTouched: false,
     });
   },
 
@@ -141,6 +160,9 @@ export const useInvoiceDraftStore = create<InvoiceDraftState>((set, get) => ({
       currency: invoice.currency ?? null,
       frozenCustomFieldKeys: null,
       items: invoice.items.map(invoiceItemInputFromSnapshot),
+      // The copy offers the same methods, where they are still saved; Review drops any that aren't.
+      paymentMethodIds: invoice.paymentMethods ? invoice.paymentMethods.map((method) => method.id) : null,
+      paymentMethodsTouched: false,
     });
   },
 
@@ -149,6 +171,8 @@ export const useInvoiceDraftStore = create<InvoiceDraftState>((set, get) => ({
   setInvoiceType: (invoiceTypeId) => set({ invoiceTypeId }),
 
   setDetails: ({ issueDate, dueDate, notes, terms }) => set({ issueDate, dueDate, notes, terms }),
+
+  setPaymentMethodIds: (ids) => set({ paymentMethodIds: ids, paymentMethodsTouched: true }),
 
   addLine: (line) => {
     const index = get().items.length;

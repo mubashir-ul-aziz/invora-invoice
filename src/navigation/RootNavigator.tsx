@@ -9,6 +9,8 @@ import { BusinessScreen } from '@/screens/business/BusinessScreen';
 import { BusinessSettingsScreen } from '@/screens/business/BusinessSettingsScreen';
 import { EditBusinessScreen } from '@/screens/business/EditBusinessScreen';
 import { InvoiceSettingsScreen } from '@/screens/business/InvoiceSettingsScreen';
+import { PaymentMethodFormScreen } from '@/screens/paymentMethod/PaymentMethodFormScreen';
+import { PaymentMethodsScreen } from '@/screens/paymentMethod/PaymentMethodsScreen';
 import { DigitalCardScreen } from '@/screens/businessCard/DigitalCardScreen';
 import { QRCodeScreen } from '@/screens/businessCard/QRCodeScreen';
 import { ShareCardScreen } from '@/screens/businessCard/ShareCardScreen';
@@ -59,6 +61,8 @@ import type { RootStackParamList } from './types';
 const Gated = {
   EditBusinessScreen: withReadOnlyGate(EditBusinessScreen),
   InvoiceSettingsScreen: withReadOnlyGate(InvoiceSettingsScreen),
+  PaymentMethodsScreen: withReadOnlyGate(PaymentMethodsScreen),
+  PaymentMethodFormScreen: withReadOnlyGate(PaymentMethodFormScreen),
   InvoiceTypeSelectionScreen: withReadOnlyGate(InvoiceTypeSelectionScreen),
   CustomInvoiceTypeScreen: withReadOnlyGate(CustomInvoiceTypeScreen),
   CreateItemScreen: withReadOnlyGate(CreateItemScreen),
@@ -142,6 +146,16 @@ function TabStack({ initialRouteName }: { initialRouteName: keyof RootStackParam
         name="BusinessSettings"
         component={BusinessSettingsScreen}
         options={{ title: 'Business Settings' }}
+      />
+      <Stack.Screen
+        name="PaymentMethods"
+        component={Gated.PaymentMethodsScreen}
+        options={{ title: 'Payment Methods' }}
+      />
+      <Stack.Screen
+        name="PaymentMethodForm"
+        component={Gated.PaymentMethodFormScreen}
+        options={{ title: 'Payment Method' }}
       />
       <Stack.Screen
         name="InvoiceSettings"

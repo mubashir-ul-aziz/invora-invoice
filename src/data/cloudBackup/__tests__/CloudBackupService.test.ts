@@ -56,6 +56,7 @@ describe('CloudBackupService.backupNow', () => {
     expect(entry.counts).toEqual({
       business: 0,
       socialLinks: 0,
+      paymentMethods: 0,
       items: 0,
       customers: 0,
       invoices: 0,

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Image, View } from 'react-native';
+import QRCode from 'react-native-qrcode-svg';
 import { Text } from '@/components/shared/ScaledText';
 
 import { BrandImage } from '@/components/business/BrandImage';
@@ -20,18 +21,19 @@ interface Props {
  * PDF (`renderInvoiceHtml`), built from the same helpers — so what the business sees here is what the customer
  * receives:
  *
- * 1. Header: logo, business name and address, phone | email | website, bank account; INVOICE, number and status.
+ * 1. Header: logo, business name and address, phone | email | website; INVOICE, number and status.
  * 2. Bill To (name, address, contact) and Details (invoice date, due date, Tax ID).
  * 3. Line items: #, Item, Rate, Amount (`PDF_ITEM_TABLE_COLUMNS`), with each line's description, measurement and
  *    discount/tax inside the Item cell (`getPdfItemDetailLines`) and the rate's unit ("$10.00 / m²").
- * 4. Totals: Subtotal, Discount, Tax, Total, Paid, Remaining (or Overpaid).
- * 5. Payment History.
+ * 4. How to Pay (the invoice's payment methods, with a QR code per payment link) on the left, Totals on the right:
+ *    Subtotal, Discount, Tax, Total, Paid, Remaining (or Overpaid).
+ * 5. Payment History, full width below.
  * 6. Notes and Terms, only when the invoice has them.
  * 7. Signature and/or stamp above a line, with the signatory's name and title, only when the business set them.
  *
- * Only the arrangement differs where a phone is too narrow for the paper's: the totals and Payment History, side by
- * side on the PDF, are stacked here. It shows the layout, not each template's fonts and colours; "Preview PDF" opens
- * the real file.
+ * Only the arrangement differs where a phone is too narrow for the paper's: How to Pay, beside the totals on the
+ * PDF, wraps above them here when both don't fit. It shows the layout, not each template's fonts and colours;
+ * "Preview PDF" opens the real file.
  */
 export function PdfPaperPreview({ data }: Props) {
   const styles = useStyles();
@@ -53,11 +55,6 @@ export function PdfPaperPreview({ data }: Props) {
             </View>
           </View>
           <ContactRow items={businessContact} testID="pdf-preview-business-contact" />
-          {!!data.business.bankAccountNumber && (
-            <Text style={styles.muted} testID="pdf-preview-bank-account">
-              Bank account: {data.business.bankAccountNumber}
-            </Text>
-          )}
         </View>
         <View style={styles.headerInvoice}>
           <Text style={styles.invoiceTitle}>INVOICE</Text>
@@ -103,8 +100,10 @@ export function PdfPaperPreview({ data }: Props) {
         ))}
       </View>
 
-      {/* 4. Totals */}
-      <View style={styles.totals} testID="pdf-preview-totals">
+      {/* 4. How to Pay (left) and Totals (right) */}
+      <View style={styles.summaryRow}>
+      {!!data.paymentMethods?.length && <PaymentDetails data={data} />}
+      <View style={[styles.totals, !!data.paymentMethods?.length && styles.totalsBeside]} testID="pdf-preview-totals">
         <TotalRow label="Subtotal" value={money(data.totals.subtotal)} />
         {!!data.totals.discountTotal && (
           <TotalRow label="Discount" value={formatDiscount(data.totals.discountTotal, data.currency)} testID="pdf-preview-discount" />
@@ -118,6 +117,7 @@ export function PdfPaperPreview({ data }: Props) {
         ) : (
           <TotalRow label="Remaining" value={money(data.payment.remaining)} testID="pdf-preview-remaining" />
         )}
+      </View>
       </View>
 
       {/* 5. Payment History */}
@@ -172,6 +172,41 @@ export function PdfPaperPreview({ data }: Props) {
           </View>
         </View>
       )}
+    </View>
+  );
+}
+
+/**
+ * The "How to Pay" box, as on the PDF: each method's name and "Label: value" lines, its payment link's QR code on
+ * the right, then the invoice number as the payment reference.
+ */
+function PaymentDetails({ data }: { data: InvoicePdfData }) {
+  const styles = useStyles();
+  return (
+    <View style={styles.payBox} testID="pdf-preview-payment-details">
+      <Text style={styles.sectionTitle}>How to Pay</Text>
+      {(data.paymentMethods ?? []).map((method, index) => (
+        <View key={`${method.providerName}-${index}`} style={[styles.payMethod, index > 0 && styles.payMethodDivider]} testID={`pdf-preview-payment-method-${index}`}>
+          <View style={styles.flexShrink}>
+            <Text style={styles.payProvider}>{method.providerName}</Text>
+            {!!method.accountHolder && <Text style={styles.payLine}>Account Holder: {method.accountHolder}</Text>}
+            {!!method.accountId && (
+              <Text style={styles.payLine}>
+                {method.accountIdLabel}: {method.accountId}
+              </Text>
+            )}
+            {!!method.extraDetails && <Text style={styles.payLine}>{method.extraDetails}</Text>}
+            {!!method.paymentLink && <Text style={styles.payLine}>Pay online: {method.paymentLink}</Text>}
+            {!!method.instructions && <Text style={[styles.payLine, styles.payInstructions]}>{method.instructions}</Text>}
+          </View>
+          {!!method.paymentLink && (
+            <View testID={`pdf-preview-payment-qr-${index}`}>
+              <QRCode value={method.paymentLink} size={48} />
+            </View>
+          )}
+        </View>
+      ))}
+      <Text style={[styles.payLine, styles.payReference]}>Reference: {data.invoiceNumber}</Text>
     </View>
   );
 }
@@ -340,7 +375,17 @@ const useStyles = makeStyles((colors) => ({
   itemName: { fontSize: 13, fontWeight: '600', color: colors.text },
   itemDetail: { fontSize: 11, color: colors.textMuted, marginTop: 1 },
 
-  totals: { alignSelf: 'flex-end', minWidth: '60%', gap: 4 },
+  // How to Pay beside the totals, as on the PDF; on a phone too narrow for both, the box wraps above the totals.
+  summaryRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'flex-start', gap: 12 },
+  payBox: { flexGrow: 1, flexBasis: 150, minWidth: 150, borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: 8, gap: 2 },
+  payMethod: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
+  payMethodDivider: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 6, marginTop: 4 },
+  payProvider: { fontSize: 12, fontWeight: '700', color: colors.text },
+  payLine: { fontSize: 11, color: colors.text },
+  payInstructions: { color: colors.textMuted, fontStyle: 'italic' },
+  payReference: { fontWeight: '600', borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 4, marginTop: 4 },
+  totals: { minWidth: '60%', gap: 4 },
+  totalsBeside: { minWidth: '45%' },
   totalRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 16 },
   totalLabel: { fontSize: 12, color: colors.textMuted },
   totalValue: { fontSize: 12, color: colors.text },

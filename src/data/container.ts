@@ -17,6 +17,7 @@ import {
   guardCustomerRepository,
   guardInvoiceRepository,
   guardItemRepository,
+  guardPaymentMethodRepository,
   guardPaymentRepository,
 } from './guard/businessWriteGuards';
 import type { CustomerRepository } from './customer/CustomerRepository';
@@ -31,6 +32,8 @@ import type { ItemRepository } from './item/ItemRepository';
 import { SqliteItemRepository } from './item/SqliteItemRepository';
 import type { PaymentRepository } from './payment/PaymentRepository';
 import { SqlitePaymentRepository } from './payment/SqlitePaymentRepository';
+import type { PaymentMethodRepository } from './paymentMethod/PaymentMethodRepository';
+import { SqlitePaymentMethodRepository } from './paymentMethod/SqlitePaymentMethodRepository';
 import { PaymentBackedPaymentTotalsRepository } from './paymentTotals/PaymentBackedPaymentTotalsRepository';
 import type { PaymentTotalsRepository } from './paymentTotals/PaymentTotalsRepository';
 import type { OnboardingRepository } from './onboarding/OnboardingRepository';
@@ -124,6 +127,7 @@ let customerActivityRepository: CustomerActivityRepository | null = null;
 let dashboardRepository: DashboardRepository | null = null;
 let invoiceRepository: InvoiceRepository | null = null;
 let paymentRepository: PaymentRepository | null = null;
+let paymentMethodRepository: PaymentMethodRepository | null = null;
 let paymentTotalsRepository: PaymentTotalsRepository | null = null;
 let shareLinkService: ShareLinkService | null = null;
 let pdfService: PdfService | null = null;
@@ -203,6 +207,14 @@ export function getPaymentRepository(): PaymentRepository {
     paymentRepository = guardPaymentRepository(new SqlitePaymentRepository(), assertBusinessWritable);
   }
   return paymentRepository;
+}
+
+/** How clients can pay: bank, wallet, PayPal, payment link (`domain/paymentMethod`). */
+export function getPaymentMethodRepository(): PaymentMethodRepository {
+  if (!paymentMethodRepository) {
+    paymentMethodRepository = guardPaymentMethodRepository(new SqlitePaymentMethodRepository(), assertBusinessWritable);
+  }
+  return paymentMethodRepository;
 }
 
 /**

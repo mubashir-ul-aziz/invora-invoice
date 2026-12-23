@@ -6,6 +6,7 @@ describe('countBackupTables', () => {
     expect(countBackupTables(emptyBackupTables())).toEqual({
       business: 0,
       socialLinks: 0,
+      paymentMethods: 0,
       items: 0,
       customers: 0,
       invoices: 0,
@@ -23,6 +24,7 @@ describe('countBackupTables', () => {
     expect(countBackupTables(tables)).toEqual({
       business: 1,
       socialLinks: 0,
+      paymentMethods: 0,
       items: 2,
       customers: 1,
       invoices: 0,

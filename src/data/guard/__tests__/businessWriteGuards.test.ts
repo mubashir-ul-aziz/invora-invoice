@@ -16,6 +16,7 @@ import { InMemoryItemRepository } from '@/data/item/InMemoryItemRepository';
 import { SqliteItemRepository } from '@/data/item/SqliteItemRepository';
 import { InMemoryPaymentRepository } from '@/data/payment/InMemoryPaymentRepository';
 import { SqlitePaymentRepository } from '@/data/payment/SqlitePaymentRepository';
+import { SqlitePaymentMethodRepository } from '@/data/paymentMethod/SqlitePaymentMethodRepository';
 import { EMPTY_BUSINESS_PROFILE_INPUT } from '@/domain/business/types';
 import { EMPTY_CUSTOMER_INPUT } from '@/domain/customer/types';
 import { EMPTY_ITEM_INPUT } from '@/domain/item/types';
@@ -29,6 +30,7 @@ import {
   INVOICE_REPOSITORY_WRITES,
   ITEM_REPOSITORY_WRITES,
   PAYMENT_REPOSITORY_WRITES,
+  PAYMENT_METHOD_REPOSITORY_WRITES,
   guardBusinessCardRepository,
   guardBusinessRepository,
   guardCustomerRepository,
@@ -58,6 +60,7 @@ const READS: Record<string, readonly string[]> = {
   SqliteItemRepository: ['list', 'getById'],
   SqliteInvoiceRepository: ['list', 'getById', 'countCreatedBetween'],
   SqlitePaymentRepository: ['list', 'listByInvoice', 'getById'],
+  SqlitePaymentMethodRepository: ['list'],
   SqliteBackupRepository: ['exportAll', 'exportSnapshot'],
 };
 
@@ -70,6 +73,7 @@ const READS: Record<string, readonly string[]> = {
 const PRIVATE_HELPERS: Record<string, readonly string[]> = {
   SqliteBusinessRepository: ['ensureBusinessCode', 'reserveOneInvoiceNumber'],
   SqlitePaymentRepository: ['isInvoiceCancelled', 'availableFor'],
+  SqlitePaymentMethodRepository: ['read'],
 };
 
 const WRITES: Record<string, readonly string[]> = {
@@ -79,6 +83,7 @@ const WRITES: Record<string, readonly string[]> = {
   SqliteItemRepository: ITEM_REPOSITORY_WRITES,
   SqliteInvoiceRepository: INVOICE_REPOSITORY_WRITES,
   SqlitePaymentRepository: PAYMENT_REPOSITORY_WRITES,
+  SqlitePaymentMethodRepository: PAYMENT_METHOD_REPOSITORY_WRITES,
   SqliteBackupRepository: BACKUP_REPOSITORY_WRITES,
 };
 
@@ -89,6 +94,7 @@ const SQLITE_REPOSITORIES = [
   SqliteItemRepository,
   SqliteInvoiceRepository,
   SqlitePaymentRepository,
+  SqlitePaymentMethodRepository,
   SqliteBackupRepository,
 ];
 

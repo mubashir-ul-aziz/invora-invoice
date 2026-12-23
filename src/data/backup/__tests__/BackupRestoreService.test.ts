@@ -153,14 +153,32 @@ describe('BackupRestoreService — failures leave existing data intact', () => {
 
 describe('BackupRestoreService — other sources', () => {
   it('restores a version-1 backup made by an older build', async () => {
-    const tables = { ...realisticBackupTables(), appSettings: [{ id: 'default', appLockEnabled: 1 }] };
+    // A version-1 file predates payment methods, so it has no paymentMethods table.
+    const { paymentMethods: _none, ...v1Tables } = realisticBackupTables();
+    const tables = { ...v1Tables, appSettings: [{ id: 'default', appLockEnabled: 1 }] };
     const v1 = JSON.stringify({ formatVersion: 1, createdAt: 1, appVersion: '0.9.0', tables, checksum: computeChecksum(JSON.stringify(tables)) });
     const target = createBackupHarness({ seed: otherDevice() });
 
     const result = await target.restoreService.restore(await target.restoreService.prepare(pick(target, v1)));
 
     expect(result.entry).toMatchObject({ status: 'success', formatVersion: 1 });
-    await expect(target.backupRepository.exportAll()).resolves.toEqual(realisticBackupTables());
+    await expect(target.backupRepository.exportAll()).resolves.toEqual({ ...realisticBackupTables(), paymentMethods: [] });
+  });
+
+  it('turns the old bank account number of a version-1 backup into a Bank payment method, keeping the number', async () => {
+    const { paymentMethods: _none, ...v1Tables } = realisticBackupTables();
+    const business = v1Tables.business.map((row) => ({ ...row, bankAccountNumber: 'PK36 0001 2345' }));
+    const tables = { ...v1Tables, business, appSettings: [{ id: 'default', appLockEnabled: 1 }] };
+    const v1 = JSON.stringify({ formatVersion: 1, createdAt: 1, appVersion: '0.9.0', tables, checksum: computeChecksum(JSON.stringify(tables)) });
+    const target = createBackupHarness({ seed: otherDevice() });
+
+    await target.restoreService.restore(await target.restoreService.prepare(pick(target, v1)));
+
+    const restored = await target.backupRepository.exportAll();
+    expect(restored.business[0]).toMatchObject({ bankAccountNumber: 'PK36 0001 2345' });
+    expect(restored.paymentMethods).toEqual([
+      expect.objectContaining({ id: 'pm_legacy_bank', type: 'bank', providerName: 'Bank', accountId: 'PK36 0001 2345', showOnInvoice: 1, isDefault: 1 }),
+    ]);
   });
 
   it('restores a Google Drive backup through the same flow (safety backup first)', async () => {

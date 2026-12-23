@@ -31,7 +31,7 @@ function payment(amount: number, index: number): Payment {
 }
 
 /** The screenshot invoice (INV-03): 8 AREA lines, one with 10% discount and 20% tax, half paid. */
-function inv03(options: { notes?: string | null; terms?: string | null; payments?: number[] } = {}) {
+function inv03Args(options: { notes?: string | null; terms?: string | null; payments?: number[] } = {}) {
   const items = [
     { itemName: 'It 1', length: 3.5, width: 2.25, lengthUnit: 'm', unitPrice: 10 },
     { itemName: 'Item 05', length: 1234.5, width: 1.25, lengthUnit: 'm', unitPrice: 2 },
@@ -41,7 +41,7 @@ function inv03(options: { notes?: string | null; terms?: string | null; payments
   ].map((overrides, index) => line('area', index, overrides));
   const totals = sumInvoiceTotals(items);
   const payments = (options.payments ?? [1797.88]).map(payment);
-  return buildInvoicePdfData({
+  return {
     template: 'classic',
     invoice: {
       id: 'inv', invoiceNumber: 'INV-03', customerId: 'c', customerName: 'Cs 1', invoiceTypeId: 'area',
@@ -58,7 +58,11 @@ function inv03(options: { notes?: string | null; terms?: string | null; payments
     customer: { name: 'Cs 1', address: 'Customer Address', phone: '1470856392', email: 'billing@c.com', website: null } as never,
     fieldConfig: resolveInvoiceFieldConfig({ invoiceTypeId: 'area', customFieldKeys: [] }),
     logoDataUri: null,
-  });
+  } satisfies Parameters<typeof buildInvoicePdfData>[0];
+}
+
+function inv03(options: Parameters<typeof inv03Args>[0] = {}) {
+  return buildInvoicePdfData(inv03Args(options));
 }
 
 /** Visible text of the generated PDF (tags and stylesheet stripped, entities and non-breaking spaces normalised). */
@@ -126,8 +130,12 @@ describe('PdfPaperPreview matches the generated PDF', () => {
     expect(customer.getAllByText('|')).toHaveLength(2);
     expect(view.getByTestId('pdf-preview-tax-id').props.children).toEqual(['Tax ID: ', 'VAT 1234567890']);
     expect(html).toContain('Tax ID: VAT 1234567890');
-    expect(view.getByTestId('pdf-preview-bank-account').props.children).toEqual(['Bank account: ', 'IBAN 5778999']);
-    expect(html).toContain('Bank account: IBAN 5778999');
+    // An invoice from before payment methods: the legacy bank number is in the How to Pay box, not the header.
+    expect(view.queryByTestId('pdf-preview-bank-account')).toBeNull();
+    const pay = within(view.getByTestId('pdf-preview-payment-details'));
+    expect(pay.getByText('Bank')).toBeTruthy();
+    expect(pay.getByText('Account Number: IBAN 5778999')).toBeTruthy();
+    expect(html).toContain('Account Number: IBAN 5778999');
     for (const text of [`Invoice date: ${formatDisplayDate('2026-12-20')}`, `Due date: ${formatDisplayDate('2027-01-20')}`]) {
       expect(view.getByText(text)).toBeTruthy();
       expect(html).toContain(text);
@@ -156,6 +164,42 @@ describe('PdfPaperPreview matches the generated PDF', () => {
     expect(history.getByText('Payment History')).toBeTruthy();
     expect(history.getByText('Cash')).toBeTruthy();
     expect(history.getByText('$1,797.88')).toBeTruthy();
+  });
+
+  it('shows the same How to Pay box as the PDF, with a QR code for a payment link and the invoice number as reference', async () => {
+    const data = buildInvoicePdfData({
+      ...inv03Args(),
+      invoice: {
+        ...inv03Args().invoice,
+        paymentMethods: [
+          { id: 'pm1', type: 'bank', providerName: 'Meezan Bank', accountHolder: 'Ali Traders', accountId: '0123456789', extraDetails: 'IBAN: PK36MEZN0001230123456789', paymentLink: null, instructions: null },
+          { id: 'pm2', type: 'paypal', providerName: 'PayPal', accountHolder: null, accountId: 'pay@ali.test', extraDetails: null, paymentLink: 'https://paypal.me/ali', instructions: 'Add the invoice number' },
+        ],
+      },
+    });
+    const view = await render(<PdfPaperPreview data={data} />);
+    const html = pdfText(renderInvoiceHtml(data));
+    const pay = within(view.getByTestId('pdf-preview-payment-details'));
+    for (const text of [
+      'Meezan Bank',
+      'Account Holder: Ali Traders',
+      'Account Number: 0123456789',
+      'IBAN: PK36MEZN0001230123456789',
+      'PayPal',
+      'PayPal Email: pay@ali.test',
+      'Pay online: https://paypal.me/ali',
+      'Add the invoice number',
+      'Reference: INV-03',
+    ]) {
+      expect(pay.getByText(text)).toBeTruthy();
+      expect(html).toContain(text);
+    }
+    // Only the method with a payment link has a QR code, in the preview and on the PDF.
+    expect(view.queryByTestId('pdf-preview-payment-qr-0')).toBeNull();
+    expect(view.getByTestId('pdf-preview-payment-qr-1')).toBeTruthy();
+    expect(renderInvoiceHtml(data).match(/<div class="pay-qr"><svg/g)).toHaveLength(1);
+    // The legacy number is not shown once the invoice has its own payment methods.
+    expect(html).not.toContain('IBAN 5778999');
   });
 
   it('shows "Overpaid" instead of Remaining, like the PDF', async () => {

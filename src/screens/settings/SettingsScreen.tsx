@@ -156,6 +156,13 @@ export function SettingsScreen({ navigation }: Props) {
           testID="settings-row-tax"
         />
         <SettingsRow
+          icon="credit-card"
+          label="Payment methods"
+          description="Bank, wallet, PayPal or payment link shown on invoices"
+          onPress={() => navigation.navigate('PaymentMethods')}
+          testID="settings-row-payment-methods"
+        />
+        <SettingsRow
           icon="clock"
           label="Payment terms"
           description="Default due date for new invoices"

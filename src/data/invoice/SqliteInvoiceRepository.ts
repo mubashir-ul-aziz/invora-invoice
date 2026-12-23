@@ -22,6 +22,7 @@ import {
   serializeSnapshot,
 } from '@/domain/invoice/partySnapshot';
 import { normalizeLegacyInvoiceTypeId, type InvoiceTypeId } from '@/domain/invoiceType/invoiceTypeRegistry';
+import { parsePaymentMethodsSnapshot, serializePaymentMethodsSnapshot } from '@/domain/paymentMethod/snapshot';
 import { generateLocalId } from '@/lib/id';
 
 import { getDatabase, getDrizzle } from '../db/client';
@@ -79,6 +80,7 @@ function toInvoice(row: typeof invoice.$inferSelect, lines: InvoiceItemSnapshot[
     businessSnapshot: parseBusinessSnapshot(row.businessSnapshot),
     customerSnapshot: parseCustomerSnapshot(row.customerSnapshot),
     customFieldKeys: parseFrozenFieldKeys(row.customFieldKeys),
+    paymentMethods: parsePaymentMethodsSnapshot(row.paymentMethodsSnapshot),
     cancelledAt: row.cancelledAt != null ? new Date(row.cancelledAt).toISOString() : null,
     items: lines,
     createdAt: new Date(row.createdAt).toISOString(),
@@ -173,6 +175,8 @@ export class SqliteInvoiceRepository implements InvoiceRepository {
           businessSnapshot: serializeSnapshot(input.businessSnapshot),
           customerSnapshot: serializeSnapshot(input.customerSnapshot),
           customFieldKeys: input.customFieldKeys ? JSON.stringify(input.customFieldKeys) : null,
+          // Always set on a new invoice: `[]` when none were chosen, so it never reads as a pre-feature (legacy) one.
+          paymentMethodsSnapshot: serializePaymentMethodsSnapshot(input.paymentMethods ?? []),
           createdAt: now,
           updatedAt: now,
         })
@@ -228,6 +232,10 @@ export class SqliteInvoiceRepository implements InvoiceRepository {
           dueDate: input.dueDate,
           notes: input.notes,
           terms: input.terms,
+          // Left out = the frozen payment methods stay exactly as issued.
+          ...(input.paymentMethods != null
+            ? { paymentMethodsSnapshot: serializePaymentMethodsSnapshot(input.paymentMethods) }
+            : {}),
           updatedAt: now,
         })
         .where(eq(invoice.id, id))

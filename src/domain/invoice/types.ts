@@ -1,6 +1,8 @@
 import type { FieldKey } from '@/domain/invoiceType/fieldCatalog';
 import type { InvoiceTypeId } from '@/domain/invoiceType/invoiceTypeRegistry';
 
+import type { InvoicePaymentMethodSnapshot } from '@/domain/paymentMethod/snapshot';
+
 import type { InvoiceBusinessSnapshot, InvoiceCustomerSnapshot } from './partySnapshot';
 
 /**
@@ -211,6 +213,12 @@ export interface Invoice {
   /** The custom-field selection frozen at creation. Only set on `custom` invoices. */
   customFieldKeys?: FieldKey[] | null;
   /**
+   * The payment methods (up to 3) printed in the PDF's "How to Pay" box, frozen when the invoice was saved, and kept
+   * after it is paid. Null/absent = saved before payment methods existed: the PDF shows the legacy bank account
+   * number instead. `[]` = the owner chose none.
+   */
+  paymentMethods?: InvoicePaymentMethodSnapshot[] | null;
+  /**
    * When the invoice was cancelled/voided (ISO timestamp), or null/absent for
    * an active invoice. A cancelled invoice is kept — number, lines and payment
    * history unchanged — but it no longer counts toward sales, outstanding or
@@ -245,16 +253,18 @@ export interface InvoiceInput {
   customerSnapshot?: InvoiceCustomerSnapshot | null;
   /** Filled in by `invoiceStore.create()`. */
   customFieldKeys?: FieldKey[] | null;
+  /** The chosen payment methods, already frozen (`freezeSelectedMethods`). Absent = none chosen (stored as `[]`). */
+  paymentMethods?: InvoicePaymentMethodSnapshot[] | null;
   items: InvoiceItemInput[];
 }
 
 /**
- * What Edit Invoice is allowed to change: dates, notes, terms, and items.
- * The customer and invoice type are fixed at creation — see the doc comments
- * on `Invoice.customerId`/`invoiceTypeId` above — so this intentionally
- * excludes them rather than accepting-and-ignoring them.
+ * What Edit Invoice is allowed to change: dates, notes, terms, items, and the payment methods shown. The customer
+ * and invoice type are fixed at creation — see the doc comments on `Invoice.customerId`/`invoiceTypeId` above — so
+ * this intentionally excludes them rather than accepting-and-ignoring them. `paymentMethods` left out (or null)
+ * keeps the invoice's frozen ones exactly as they are.
  */
-export type InvoiceUpdateInput = Pick<InvoiceInput, 'issueDate' | 'dueDate' | 'notes' | 'terms' | 'items'>;
+export type InvoiceUpdateInput = Pick<InvoiceInput, 'issueDate' | 'dueDate' | 'notes' | 'terms' | 'items' | 'paymentMethods'>;
 
 export type InvoiceStatus = 'unpaid' | 'partial' | 'paid' | 'overdue' | 'cancelled' | 'free';
 

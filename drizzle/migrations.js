@@ -17,6 +17,7 @@ import m0012 from './0012_acoustic_firebird.sql';
 import m0013 from './0013_shallow_la_nuit.sql';
 import m0014 from './0014_mature_marvex.sql';
 import m0015 from './0015_flimsy_riptide.sql';
+import m0016 from './0016_mute_stick.sql';
 
   export default {
     journal,
@@ -36,7 +37,8 @@ m0011,
 m0012,
 m0013,
 m0014,
-m0015
+m0015,
+m0016
     }
   }
   

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { serializeSnapshot, toBusinessSnapshot, toCustomerSnapshot } from '@/domain/invoice/partySnapshot';
+import { LEGACY_BANK_METHOD_ID, LEGACY_BANK_PROVIDER_NAME } from '@/domain/paymentMethod/legacy';
 
 import { computeChecksum } from './checksum';
 import { utf8ByteLength } from './size';
@@ -91,6 +92,33 @@ const socialLinkRow = z.object({
   value: text,
 });
 
+/** SQLite hands booleans over as 0/1; a hand-edited file may say true/false. */
+const flag = (fallback: 0 | 1) =>
+  z
+    .union([z.boolean(), z.number()])
+    .optional()
+    .transform((v) => (v === undefined ? fallback : v === true || v === 1 ? 1 : 0));
+
+const paymentMethodRow = z.object({
+  id,
+  businessId: id,
+  // Anything unrecognised (a newer app's type) restores as Other rather than rejecting the whole backup.
+  type: z
+    .string()
+    .transform((v) => (['bank', 'wallet', 'paypal', 'link', 'other'].includes(v) ? v : 'other') as 'bank' | 'wallet' | 'paypal' | 'link' | 'other'),
+  providerName: z.string().min(1),
+  accountHolder: optText,
+  accountId: optText,
+  extraDetails: optText,
+  paymentLink: optText,
+  instructions: optText,
+  showOnInvoice: flag(1),
+  isDefault: flag(0),
+  sortOrder: z.number().int().default(0),
+  createdAt: timestamp,
+  updatedAt: timestamp,
+});
+
 const itemRow = z.object({
   id,
   name: text,
@@ -142,6 +170,8 @@ const invoiceRow = z.object({
   businessSnapshot: optText,
   customerSnapshot: optText,
   customFieldKeys: optText,
+  /** Absent in backups made before payment methods existed (= legacy: the PDF shows the old bank account number). */
+  paymentMethodsSnapshot: optText,
   /** Additive in format 2: absent in older backups (= not cancelled), so they still restore unchanged. */
   cancelledAt: timestamp.nullable().optional().transform((v) => v ?? null),
   createdAt: timestamp,
@@ -197,6 +227,7 @@ const paymentRow = z.object({
 const ROW_SCHEMAS = {
   business: businessRow,
   socialLinks: socialLinkRow,
+  paymentMethods: paymentMethodRow,
   items: itemRow,
   customers: customerRow,
   invoices: invoiceRow,
@@ -208,6 +239,7 @@ const ROW_SCHEMAS = {
 const TABLE_LABELS: Record<keyof typeof ROW_SCHEMAS, string> = {
   business: 'business profile',
   socialLinks: 'social link',
+  paymentMethods: 'payment method',
   items: 'item',
   customers: 'customer',
   invoices: 'invoice',
@@ -252,6 +284,8 @@ const v2Envelope = z.object({
   tables: z.object({
     business: anyRows,
     socialLinks: anyRows,
+    // Absent from backups made before payment methods existed.
+    paymentMethods: anyRows.optional(),
     items: anyRows,
     customers: anyRows,
     invoices: anyRows,
@@ -333,6 +367,7 @@ function validateRelationships(tables: BackupTables): void {
   const businessIds = assertUnique(tables.business, (r) => r.id, 'business id');
   assertUnique(tables.socialLinks, (r) => r.id, 'social link id');
   assertUnique(tables.socialLinks, (r) => `${r.businessId}/${r.platform}`, 'social link platform');
+  assertUnique(tables.paymentMethods, (r) => r.id, 'payment method id');
   const itemIds = assertUnique(tables.items, (r) => r.id, 'item id');
   const customerIds = assertUnique(tables.customers, (r) => r.id, 'customer id');
   const invoiceIds = assertUnique(tables.invoices, (r) => r.id, 'invoice id');
@@ -342,6 +377,9 @@ function validateRelationships(tables: BackupTables): void {
 
   for (const link of tables.socialLinks) {
     if (!businessIds.has(link.businessId)) throw invalid('a social link belongs to a missing business');
+  }
+  for (const method of tables.paymentMethods) {
+    if (!businessIds.has(method.businessId)) throw invalid('a payment method belongs to a missing business');
   }
   for (const inv of tables.invoices) {
     if (!customerIds.has(inv.customerId)) throw invalid(`invoice ${inv.invoiceNumber} refers to a missing customer`);
@@ -370,6 +408,41 @@ function normalizeV1(tables: BackupTables): BackupTables {
   return {
     ...tables,
     invoices: tables.invoices.map((inv) => (inv.currency ? inv : { ...inv, currency: businessCurrency })),
+  };
+}
+
+/**
+ * A backup made before payment methods existed (no `paymentMethods` table in the file) restores the business's old
+ * single bank account number as a Bank payment method — the same one-time copy a device does on its first launch
+ * after the update (`data/db/legacyBankAccount.ts`). `bankAccountNumber` itself is restored unchanged, and that
+ * backup's invoices keep printing it (their `paymentMethodsSnapshot` is absent).
+ */
+function copyLegacyBankAccount(tables: BackupTables, hadPaymentMethods: boolean): BackupTables {
+  const business = tables.business[0];
+  const number = business?.bankAccountNumber?.trim();
+  if (hadPaymentMethods || !business || !number) {
+    return tables;
+  }
+  return {
+    ...tables,
+    paymentMethods: [
+      {
+        id: LEGACY_BANK_METHOD_ID,
+        businessId: business.id,
+        type: 'bank',
+        providerName: LEGACY_BANK_PROVIDER_NAME,
+        accountHolder: null,
+        accountId: number,
+        extraDetails: null,
+        paymentLink: null,
+        instructions: null,
+        showOnInvoice: 1,
+        isDefault: 1,
+        sortOrder: 0,
+        createdAt: business.updatedAt,
+        updatedAt: business.updatedAt,
+      },
+    ],
   };
 }
 
@@ -474,6 +547,7 @@ export function validateBackupPayload(raw: string): BackupPayload {
     tables = normalizeV1(tables);
   }
   tables = freezeInvoiceParties(tables);
+  tables = copyLegacyBankAccount(tables, Array.isArray(envelope.tables.paymentMethods));
 
   return {
     formatVersion: version,

@@ -4,6 +4,7 @@ import type { InvoiceFieldConfig } from '@/domain/invoiceType/types';
 import type { InvoicePaymentSummary } from '@/domain/payment/calculations';
 import type { InvoiceItemSnapshot } from '@/domain/invoice/types';
 import type { InvoiceTotals } from '@/domain/invoice/calculations';
+import type { InvoicePaymentMethodDisplay } from '@/domain/paymentMethod/invoiceDisplay';
 
 export type { InvoiceTemplate };
 
@@ -25,9 +26,14 @@ export interface InvoicePdfBusiness {
   email: string | null;
   website: string | null;
   taxId: string | null;
-  /** Printed under the business website; null = not set. */
-  bankAccountNumber: string | null;
 }
+
+/**
+ * One payment method in the "How to Pay" box beside the totals: the invoice's frozen copy
+ * (`InvoicePaymentMethodSnapshot`), or for an invoice saved before payment methods existed, its legacy bank account.
+ */
+/** One method in the "How to Pay" box: the same shape Invoice Detail shows (`domain/paymentMethod/invoiceDisplay`). */
+export type InvoicePdfPaymentMethod = InvoicePaymentMethodDisplay;
 
 /** The signature block at the end of the invoice (`domain/business/signature.ts`). */
 export interface InvoicePdfSignature {
@@ -84,4 +90,9 @@ export interface InvoicePdfData {
   pageSize?: PdfPageSize;
   /** Signature and/or stamp, printed after Notes/Terms. Absent or null = the invoice has neither. */
   signature?: InvoicePdfSignature | null;
+  /**
+   * The "How to Pay" box, left of the totals: up to three methods, in order. Absent or empty = no box, and the
+   * totals stand alone on the right as before.
+   */
+  paymentMethods?: InvoicePdfPaymentMethod[];
 }
