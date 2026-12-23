@@ -1,5 +1,7 @@
 import { PDFDocument, PDFString, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
 
+import { getPdfFontSizes } from '@/domain/pdf/fontSizes';
+
 /**
  * `expo-print` renders HTML with the platform's native web view and offers no
  * running footer, and the total page count isn't known until the PDF has been
@@ -16,10 +18,10 @@ import { PDFDocument, PDFString, StandardFonts, rgb, type PDFFont, type PDFPage 
  * left/right margins, and share one baseline so neither can overlap the other
  * or the invoice content above the strip.
  *
- * All three labels use the same 8pt Helvetica, sit on the same baseline (12pt above the page's bottom edge) and so
+ * All three labels use the same Helvetica size (8pt unless set in the env), sit on the same baseline (12pt above the page's bottom edge) and so
  * have the same height and the same gap to the page end.
  */
-const FONT_SIZE = 8;
+const FONT_SIZE = getPdfFontSizes().footer;
 const SIDE_OFFSET = 30;
 const BOTTOM_OFFSET = 12;
 const TEXT_COLOR = rgb(0x66 / 255, 0x66 / 255, 0x66 / 255);

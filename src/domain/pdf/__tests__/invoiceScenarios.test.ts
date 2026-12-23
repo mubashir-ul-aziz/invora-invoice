@@ -238,4 +238,16 @@ describe('PDF pagination layout', () => {
     expect(html).toContain('Terms');
     expect(html).not.toContain('>Notes<');
   });
+
+  it('draws a light line above Notes/Terms and above the signature', () => {
+    const { html } = pdf('general', items, [], { notes: 'Thanks' });
+    expect(html).toMatch(/\.notes-terms \{[^}]*border-top: 1px solid #ddd;/);
+    expect(html).toMatch(/\.signature-block \{[^}]*border-top: 1px solid #ddd;/);
+  });
+
+  it('prints Notes and Terms in one full-width row of two equal columns, 10px apart', () => {
+    const { html } = pdf('general', items, [], { notes: 'Thanks', terms: 'Net 30' });
+    expect(html).toMatch(/\.notes-terms \{ display: flex; gap: 10px; width: 100%;/);
+    expect(html).toMatch(/\.notes-terms > div \{ flex: 1 1 0; min-width: 0;/);
+  });
 });

@@ -25,15 +25,13 @@ interface Props {
  * 2. Bill To (name, address, contact) and Details (invoice date, due date, Tax ID).
  * 3. Line items: #, Item, Rate, Amount (`PDF_ITEM_TABLE_COLUMNS`), with each line's description, measurement and
  *    discount/tax inside the Item cell (`getPdfItemDetailLines`) and the rate's unit ("$10.00 / m²").
- * 4. How to Pay (the invoice's payment methods, with a QR code per payment link) on the left, Totals on the right:
- *    Subtotal, Discount, Tax, Total, Paid, Remaining (or Overpaid).
- * 5. Payment History, full width below.
- * 6. Notes and Terms, only when the invoice has them.
- * 7. Signature and/or stamp above a line, with the signatory's name and title, only when the business set them.
+ * 4. Totals, on the right: Subtotal, Discount, Tax, Total, Paid, Remaining (or Overpaid).
+ * 5. How to Pay: one full-width card per payment method, with a QR code per payment link.
+ * 6. Payment History, full width.
+ * 7. Notes and Terms side by side in two equal columns; only one set = full width, neither = left out.
+ * 8. Signature and/or stamp above a line, with the signatory's name and title, only when the business set them.
  *
- * Only the arrangement differs where a phone is too narrow for the paper's: How to Pay, beside the totals on the
- * PDF, wraps above them here when both don't fit. It shows the layout, not each template's fonts and colours;
- * "Preview PDF" opens the real file.
+ * It shows the layout, not each template's fonts and colours; "Preview PDF" opens the real file.
  */
 export function PdfPaperPreview({ data }: Props) {
   const styles = useStyles();
@@ -100,10 +98,8 @@ export function PdfPaperPreview({ data }: Props) {
         ))}
       </View>
 
-      {/* 4. How to Pay (left) and Totals (right) */}
-      <View style={styles.summaryRow}>
-      {!!data.paymentMethods?.length && <PaymentDetails data={data} />}
-      <View style={[styles.totals, !!data.paymentMethods?.length && styles.totalsBeside]} testID="pdf-preview-totals">
+      {/* 4. Totals */}
+      <View style={styles.totals} testID="pdf-preview-totals">
         <TotalRow label="Subtotal" value={money(data.totals.subtotal)} />
         {!!data.totals.discountTotal && (
           <TotalRow label="Discount" value={formatDiscount(data.totals.discountTotal, data.currency)} testID="pdf-preview-discount" />
@@ -118,9 +114,11 @@ export function PdfPaperPreview({ data }: Props) {
           <TotalRow label="Remaining" value={money(data.payment.remaining)} testID="pdf-preview-remaining" />
         )}
       </View>
-      </View>
 
-      {/* 5. Payment History */}
+      {/* 5. How to Pay */}
+      {!!data.paymentMethods?.length && <PaymentDetails data={data} />}
+
+      {/* 6. Payment History */}
       {data.payments.length > 0 && (
         <View style={styles.section} testID="pdf-preview-payment-history">
           <Text style={styles.sectionTitle}>Payment History</Text>
@@ -141,34 +139,40 @@ export function PdfPaperPreview({ data }: Props) {
         </View>
       )}
 
-      {/* 6. Notes / Terms */}
-      {!!data.notes && (
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Notes</Text>
-          <Text style={styles.body}>{data.notes}</Text>
-        </View>
-      )}
-      {!!data.terms && (
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Terms</Text>
-          <Text style={styles.body}>{data.terms}</Text>
+      {/* 7. Notes / Terms */}
+      {(!!data.notes || !!data.terms) && (
+        <View style={[styles.divided, styles.notesTerms]} testID="pdf-preview-notes-terms">
+          {!!data.notes && (
+            <View style={styles.notesTermsColumn}>
+              <Text style={styles.sectionTitle}>Notes</Text>
+              <Text style={styles.body}>{data.notes}</Text>
+            </View>
+          )}
+          {!!data.terms && (
+            <View style={styles.notesTermsColumn}>
+              <Text style={styles.sectionTitle}>Terms</Text>
+              <Text style={styles.body}>{data.terms}</Text>
+            </View>
+          )}
         </View>
       )}
 
-      {/* 7. Signature / Stamp */}
+      {/* 8. Signature / Stamp */}
       {!!data.signature && (data.signature.signatureDataUri || data.signature.stampDataUri) && (
-        <View style={styles.signatureBlock} testID="pdf-preview-signature">
-          <View style={styles.signatureMarks}>
-            {!!data.signature.stampDataUri && (
-              <BrandImage uri={data.signature.stampDataUri} style={styles.stampImage} testID="pdf-preview-stamp" />
-            )}
-            {!!data.signature.signatureDataUri && (
-              <BrandImage uri={data.signature.signatureDataUri} style={styles.signatureImage} testID="pdf-preview-signature-image" />
-            )}
-          </View>
-          <View style={styles.signatureLine}>
-            {!!data.signature.name && <Text style={styles.signatoryName}>{data.signature.name}</Text>}
-            <Text style={styles.muted}>{data.signature.title || DEFAULT_SIGNATURE_CAPTION}</Text>
+        <View style={styles.divided} testID="pdf-preview-signature">
+          <View style={styles.signatureBlock}>
+            <View style={styles.signatureMarks}>
+              {!!data.signature.stampDataUri && (
+                <BrandImage uri={data.signature.stampDataUri} style={styles.stampImage} testID="pdf-preview-stamp" />
+              )}
+              {!!data.signature.signatureDataUri && (
+                <BrandImage uri={data.signature.signatureDataUri} style={styles.signatureImage} testID="pdf-preview-signature-image" />
+              )}
+            </View>
+            <View style={styles.signatureLine}>
+              {!!data.signature.name && <Text style={styles.signatoryName}>{data.signature.name}</Text>}
+              <Text style={styles.muted}>{data.signature.title || DEFAULT_SIGNATURE_CAPTION}</Text>
+            </View>
           </View>
         </View>
       )}
@@ -177,17 +181,20 @@ export function PdfPaperPreview({ data }: Props) {
 }
 
 /**
- * The "How to Pay" box, as on the PDF: each method's name and "Label: value" lines, its payment link's QR code on
- * the right, then the invoice number as the payment reference.
+ * The "How to Pay" section, as on the PDF: the invoice number as the payment reference, then one full-width card per
+ * method with its name and "Label: value" lines, and its payment link's QR code on the right.
  */
 function PaymentDetails({ data }: { data: InvoicePdfData }) {
   const styles = useStyles();
   return (
-    <View style={styles.payBox} testID="pdf-preview-payment-details">
-      <Text style={styles.sectionTitle}>How to Pay</Text>
+    <View style={styles.paySection} testID="pdf-preview-payment-details">
+      <View style={styles.payHeading}>
+        <Text style={styles.sectionTitle}>How to Pay</Text>
+        <Text style={[styles.payLine, styles.payReference]}>Reference: {data.invoiceNumber}</Text>
+      </View>
       {(data.paymentMethods ?? []).map((method, index) => (
-        <View key={`${method.providerName}-${index}`} style={[styles.payMethod, index > 0 && styles.payMethodDivider]} testID={`pdf-preview-payment-method-${index}`}>
-          <View style={styles.flexShrink}>
+        <View key={`${method.providerName}-${index}`} style={styles.payMethod} testID={`pdf-preview-payment-method-${index}`}>
+          <View style={styles.payBody}>
             <Text style={styles.payProvider}>{method.providerName}</Text>
             {!!method.accountHolder && <Text style={styles.payLine}>Account Holder: {method.accountHolder}</Text>}
             {!!method.accountId && (
@@ -196,7 +203,11 @@ function PaymentDetails({ data }: { data: InvoicePdfData }) {
               </Text>
             )}
             {!!method.extraDetails && <Text style={styles.payLine}>{method.extraDetails}</Text>}
-            {!!method.paymentLink && <Text style={styles.payLine}>Pay online: {method.paymentLink}</Text>}
+            {!!method.paymentLink && (
+              <Text style={styles.payLine} numberOfLines={1}>
+                Pay online: {method.paymentLink}
+              </Text>
+            )}
             {!!method.instructions && <Text style={[styles.payLine, styles.payInstructions]}>{method.instructions}</Text>}
           </View>
           {!!method.paymentLink && (
@@ -206,7 +217,6 @@ function PaymentDetails({ data }: { data: InvoicePdfData }) {
           )}
         </View>
       ))}
-      <Text style={[styles.payLine, styles.payReference]}>Reference: {data.invoiceNumber}</Text>
     </View>
   );
 }
@@ -357,7 +367,11 @@ const useStyles = makeStyles((colors) => ({
   sectionTitle: { fontSize: 11, fontWeight: '700', color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 4 },
   customerName: { fontSize: 13, fontWeight: '700', color: colors.text },
   section: { gap: 2 },
-  signatureBlock: { alignSelf: 'flex-end', width: 180, alignItems: 'center', marginTop: 8 },
+  // The light line above Notes/Terms and above the signature, as on the PDF.
+  divided: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12 },
+  notesTerms: { flexDirection: 'row', gap: 10, width: '100%' },
+  notesTermsColumn: { flex: 1, minWidth: 0, gap: 2 },
+  signatureBlock: { alignSelf: 'flex-end', width: 180, alignItems: 'center' },
   signatureMarks: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 8 },
   signatureImage: { width: 120, height: 44 },
   stampImage: { width: 60, height: 60 },
@@ -375,17 +389,15 @@ const useStyles = makeStyles((colors) => ({
   itemName: { fontSize: 13, fontWeight: '600', color: colors.text },
   itemDetail: { fontSize: 11, color: colors.textMuted, marginTop: 1 },
 
-  // How to Pay beside the totals, as on the PDF; on a phone too narrow for both, the box wraps above the totals.
-  summaryRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'flex-start', gap: 12 },
-  payBox: { flexGrow: 1, flexBasis: 150, minWidth: 150, borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: 8, gap: 2 },
-  payMethod: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
-  payMethodDivider: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 6, marginTop: 4 },
+  paySection: { gap: 8 },
+  payHeading: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  payMethod: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: 8 },
+  payBody: { flex: 1, minWidth: 0, gap: 2 },
   payProvider: { fontSize: 12, fontWeight: '700', color: colors.text },
   payLine: { fontSize: 11, color: colors.text },
   payInstructions: { color: colors.textMuted, fontStyle: 'italic' },
-  payReference: { fontWeight: '600', borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 4, marginTop: 4 },
-  totals: { minWidth: '60%', gap: 4 },
-  totalsBeside: { minWidth: '45%' },
+  payReference: { flexShrink: 1, fontWeight: '600', textAlign: 'right' },
+  totals: { alignSelf: 'flex-end', minWidth: '60%', gap: 4 },
   totalRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 16 },
   totalLabel: { fontSize: 12, color: colors.textMuted },
   totalValue: { fontSize: 12, color: colors.text },

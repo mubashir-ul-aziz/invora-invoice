@@ -1,21 +1,18 @@
 import type { InvoiceItemSnapshot } from '@/domain/invoice/types';
 import type { InvoiceTypeId } from '@/domain/invoiceType/invoiceTypeRegistry';
 
+import { getPdfFontSizes } from './fontSizes';
 import type { PdfTableColumn } from './itemColumns';
 import type { PdfPageSize } from './pageSize';
 
 /** CSS px per pt (the print engine lays the page out at 96 px per inch). */
 const PX_PER_PT = 96 / 72;
 
-/** Page width minus the body's 30px left and right margins (`renderInvoiceHtml`'s BASE_CSS). */
+/** Page width minus the body's 30px left and right margins (`renderInvoiceHtml`'s baseCss). */
 const CONTENT_WIDTH_PX: Record<PdfPageSize, number> = {
   a4: (210 / 25.4) * 96 - 60,
   letter: 8.5 * 96 - 60,
 };
-
-/** Font sizes the item table uses (BASE_CSS): body cells 9.5pt, headers and the note sub-line 9pt. */
-const CELL_FONT_PX = 9.5 * PX_PER_PT;
-const SMALL_FONT_PX = 9 * PX_PER_PT;
 
 /** Left + right cell padding (6px each). */
 const CELL_PADDING_PX = 12;
@@ -62,17 +59,21 @@ function neededWidthPx(
   invoiceTypeId: InvoiceTypeId,
   contentWidth: number,
 ): number {
-  let widest = estimateTextWidthPx(column.label, SMALL_FONT_PX) * BOLD_FACTOR;
+  // The sizes the item table prints at: body cells "medium", headers and the note sub-line "small".
+  const fonts = getPdfFontSizes();
+  const cellFontPx = fonts.medium * PX_PER_PT;
+  const smallFontPx = fonts.small * PX_PER_PT;
+  let widest = estimateTextWidthPx(column.label, smallFontPx) * BOLD_FACTOR;
   items.forEach((item, index) => {
     const value = column.render(item, currency, index);
-    widest = Math.max(widest, estimateTextWidthPx(value, CELL_FONT_PX));
+    widest = Math.max(widest, estimateTextWidthPx(value, cellFontPx));
     const unit = column.renderUnit?.(item, invoiceTypeId);
     if (unit) {
-      const withUnit = estimateTextWidthPx(`${value} ${unit}`, CELL_FONT_PX);
+      const withUnit = estimateTextWidthPx(`${value} ${unit}`, cellFontPx);
       widest = Math.max(widest, Math.min(withUnit, contentWidth * MAX_WITH_UNIT_SHARE - CELL_PADDING_PX));
     }
     const note = column.renderNote?.(item);
-    if (note) widest = Math.max(widest, estimateTextWidthPx(note, SMALL_FONT_PX));
+    if (note) widest = Math.max(widest, estimateTextWidthPx(note, smallFontPx));
   });
   return widest + CELL_PADDING_PX;
 }

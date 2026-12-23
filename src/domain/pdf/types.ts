@@ -29,7 +29,7 @@ export interface InvoicePdfBusiness {
 }
 
 /**
- * One payment method in the "How to Pay" box beside the totals: the invoice's frozen copy
+ * One payment method in the "How to Pay" section below the totals: the invoice's frozen copy
  * (`InvoicePaymentMethodSnapshot`), or for an invoice saved before payment methods existed, its legacy bank account.
  */
 /** One method in the "How to Pay" box: the same shape Invoice Detail shows (`domain/paymentMethod/invoiceDisplay`). */
@@ -91,7 +91,7 @@ export interface InvoicePdfData {
   /** Signature and/or stamp, printed after Notes/Terms. Absent or null = the invoice has neither. */
   signature?: InvoicePdfSignature | null;
   /**
-   * The "How to Pay" box, left of the totals: up to three methods, in order. Absent or empty = no box, and the
+   * The "How to Pay" section, below the totals: up to three methods, in order. Absent or empty = no box, and the
    * totals stand alone on the right as before.
    */
   paymentMethods?: InvoicePdfPaymentMethod[];

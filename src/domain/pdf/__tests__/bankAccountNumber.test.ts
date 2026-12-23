@@ -84,14 +84,14 @@ describe('legacy bank account number on the invoice PDF', () => {
   });
 
   it.each<InvoiceTemplate>(['classic', 'modern', 'compact'])(
-    'an invoice from before payment methods shows it as a Bank method in the How to Pay box, beside the totals (%s)',
+    'an invoice from before payment methods shows it as a Bank method in the How to Pay section, below the totals (%s)',
     (template) => {
       const html = renderInvoiceHtml(build(business, template));
-      const summary = html.slice(html.indexOf('<div class="summary">'), html.indexOf('<div class="totals">'));
-      expect(summary).toContain('How to Pay');
-      expect(summary).toContain('<div class="pay-provider">Bank</div>');
-      expect(summary).toContain('<div>Account Number: PK36 SCBL 0000 0011 2345 6702</div>');
-      expect(summary).toContain('Reference: INV-01');
+      const section = html.slice(html.indexOf('<div class="payment-details">'));
+      expect(section).toContain('How to Pay');
+      expect(section).toContain('<div class="pay-provider">Bank</div>');
+      expect(section).toContain('<div>Account Number: PK36 SCBL 0000 0011 2345 6702</div>');
+      expect(section).toContain('Reference: INV-01');
     },
   );
 

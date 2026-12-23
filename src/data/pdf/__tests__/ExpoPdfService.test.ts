@@ -26,6 +26,12 @@ describe('ExpoPdfService.generatePdf', () => {
     printToFileAsync.mockResolvedValueOnce({ uri: 'file://invoice.pdf' });
     await expect(new ExpoPdfService().generatePdf('<html></html>')).resolves.toBe('file://invoice.pdf');
   });
+
+  it("prints at a fixed text zoom, so the phone's font size setting never changes the PDF", async () => {
+    printToFileAsync.mockResolvedValueOnce({ uri: 'file://invoice.pdf' });
+    await new ExpoPdfService().generatePdf('<html></html>');
+    expect(printToFileAsync).toHaveBeenLastCalledWith(expect.objectContaining({ textZoom: 100 }));
+  });
 });
 
 /** "Powered by Metriqo" footer: the stamped file links every page to EXPO_PUBLIC_PLAY_STORE_URL. */

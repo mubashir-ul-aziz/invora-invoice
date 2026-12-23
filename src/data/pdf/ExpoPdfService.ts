@@ -52,6 +52,9 @@ export class ExpoPdfService implements PdfService {
     const result = await Print.printToFileAsync({
       html,
       base64: true,
+      // Android only: without it the phone's own font size setting enlarges the PDF's text (but not its columns).
+      // The sizes themselves are set in `domain/pdf/fontSizes`.
+      textZoom: 100,
       // A4 or US Letter, in points (M-23) — without these iOS always printed US Letter.
       width: PDF_PAGE_DIMENSIONS[pageSize].width,
       height: PDF_PAGE_DIMENSIONS[pageSize].height,
