@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { Text } from '@/components/shared/ScaledText';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
+import { SteadyHeightView } from '@/components/shared/SteadyHeightView';
 import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
@@ -40,7 +41,7 @@ export function EmptyStateCard({
   const { colors } = useTheme();
   const styles = useStyles();
   return (
-    <View style={styles.centered} testID={testID}>
+    <SteadyHeightView style={styles.centered} testID={testID}>
       <View style={styles.card}>
         <View style={styles.iconCircle}>
           <Feather name={icon} size={24} color={colors.primary} />
@@ -59,12 +60,12 @@ export function EmptyStateCard({
           </View>
         )}
       </View>
-    </View>
+    </SteadyHeightView>
   );
 }
 
 const useStyles = makeStyles((colors) => ({
-  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16 },
+  centered: { alignItems: 'center', justifyContent: 'center', padding: 16 },
   card: {
     ...surfaces.card(colors),
     width: '100%',

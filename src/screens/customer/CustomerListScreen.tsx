@@ -13,6 +13,7 @@ import { DateSectionFooter, DateSectionHeader } from '@/components/shared/DateSe
 import { EmptyStateCard } from '@/components/shared/EmptyStateCard';
 import { FilterChip, FilterChipRow } from '@/components/shared/FilterChips';
 import { FAB_LIST_BOTTOM_PADDING, FloatingActionButton } from '@/components/shared/FloatingActionButton';
+import { SteadyHeightView } from '@/components/shared/SteadyHeightView';
 import { classifyBalanceStatus } from '@/domain/customer/activity';
 import { CustomerHasBillingHistoryError, customerHasBillingHistoryMessage } from '@/domain/customer/errors';
 import type { Customer, CustomerBalanceSummary } from '@/domain/customer/types';
@@ -487,7 +488,7 @@ export function CustomerListScreen({ navigation, route }: Props) {
       )}
 
       {/* Wraps everything between the top of the screen and the bottom nav, so the floating button sits just above the nav. */}
-      <View style={styles.body}>
+      <SteadyHeightView>
         {(status === 'loading' || status === 'idle') && (
           <View style={[styles.centered, { paddingTop: panelOffset }]} testID="customer-list-loading">
             <ActivityIndicator color={colors.primary} />
@@ -507,7 +508,7 @@ export function CustomerListScreen({ navigation, route }: Props) {
             testID="customer-list-empty"
             icon="users"
             title="No customers yet"
-            message="Add your first customer to start sending invoices and tracking payments."
+            message="Add your first customer to start creating invoices and managing payments."
             actionLabel="Add customer"
             actionIcon="user-plus"
             onAction={handleCreate}
@@ -571,7 +572,7 @@ export function CustomerListScreen({ navigation, route }: Props) {
             testID="action-create-customer"
           />
         )}
-      </View>
+      </SteadyHeightView>
     </View>
   );
 }

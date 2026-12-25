@@ -12,6 +12,7 @@ import { DateSectionFooter, DateSectionHeader } from '@/components/shared/DateSe
 import { EmptyStateCard } from '@/components/shared/EmptyStateCard';
 import { FilterChip, FilterChipRow } from '@/components/shared/FilterChips';
 import { FAB_LIST_BOTTOM_PADDING, FloatingActionButton } from '@/components/shared/FloatingActionButton';
+import { SteadyHeightView } from '@/components/shared/SteadyHeightView';
 import { PAYMENT_TERMS_OPTIONS } from '@/domain/business/types';
 import { addDaysIso, todayIsoDate } from '@/domain/invoice/formMapping';
 import { INVOICE_STATUS_LABELS } from '@/domain/invoice/status';
@@ -270,7 +271,7 @@ export function InvoiceListScreen({ navigation, route }: Props) {
       )}
 
       {/* Wraps everything between the top of the screen and the bottom nav, so the floating button sits just above the nav. */}
-      <View style={styles.body}>
+      <SteadyHeightView>
         {(status === 'loading' || status === 'idle') && (
           <View style={[styles.centered, { paddingTop: panelOffset }]} testID="invoice-list-loading">
             <ActivityIndicator color={colors.primary} />
@@ -293,7 +294,7 @@ export function InvoiceListScreen({ navigation, route }: Props) {
             message={
               onSelectInvoice
                 ? 'There are no invoices to choose from yet.'
-                : 'Create your first invoice to start billing your clients.'
+                : 'Create your first invoice to start sending invoices and managing payments.'
             }
             actionLabel={onSelectInvoice ? undefined : 'Create invoice'}
             actionIcon="plus"
@@ -354,7 +355,7 @@ export function InvoiceListScreen({ navigation, route }: Props) {
             testID="action-create-invoice"
           />
         )}
-      </View>
+      </SteadyHeightView>
       {invoiceLimitModal}
     </View>
   );
