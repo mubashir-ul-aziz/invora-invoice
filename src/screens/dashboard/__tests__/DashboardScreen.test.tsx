@@ -11,7 +11,7 @@ import { createDashboardStore } from '@/state/dashboardStore';
 import { useInvoiceDraftStore } from '@/state/invoiceDraftStore';
 import { createInvoiceSettingsStore } from '@/state/invoiceSettingsStore';
 import { createInvoiceTypeStore } from '@/state/invoiceTypeStore';
-import { MIN_TOUCH_TARGET } from '@/theme/colors';
+import { lightColors, MIN_TOUCH_TARGET } from '@/theme/colors';
 
 let mockDashboardStore: ReturnType<typeof createDashboardStore>;
 let mockInvoiceTypeStore: ReturnType<typeof createInvoiceTypeStore>;
@@ -128,6 +128,10 @@ describe('DashboardScreen', () => {
     expect(within(view.getByTestId('summary-total-sales')).getByText('0.00')).toBeTruthy();
     expect(within(view.getByTestId('summary-invoice-count')).getByText('0')).toBeTruthy();
     expect(view.getByTestId('dashboard-recent-empty')).toBeTruthy();
+    const examples = view.getByTestId('dashboard-see-examples');
+    expect(StyleSheet.flatten(examples.props.style)).toMatchObject({ borderWidth: 1, borderColor: lightColors.primary });
+    await fireEvent.press(examples);
+    expect(navigation.navigate).toHaveBeenCalledWith('ExampleInvoices');
   });
 
   it('shows an error state with a retry action', async () => {

@@ -125,6 +125,10 @@ export type RootStackParamList = {
   ReferEarn: undefined;
   /** "How to Use Metriqo" — the first-invoice guide and a replay of the welcome tour. */
   HowToUse: undefined;
+  /** "Example Invoices" — one built-in, view-only invoice per invoice type. */
+  ExampleInvoices: undefined;
+  /** One example invoice; its only action is sharing the PDF. */
+  ExampleInvoice: { typeId: InvoiceTypeId };
   /** "Help & Feedback" — report a problem / suggest a feature / contact support via the user's own email app. */
   HelpFeedback: undefined;
 };

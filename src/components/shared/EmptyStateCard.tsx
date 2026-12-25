@@ -18,13 +18,17 @@ interface Props {
   onAction?: () => void;
   /** `primary` for the screen's one create action; `secondary` for recovery actions like "Clear search". */
   actionVariant?: 'primary' | 'secondary';
+  /** A quieter second choice under the main button. */
+  secondaryActionLabel?: string;
+  onSecondaryAction?: () => void;
   testID?: string;
   actionTestID?: string;
+  secondaryActionTestID?: string;
 }
 
 /**
  * The shared list empty state: a centered white card with an icon, a short
- * message and at most one button. Used for both "no records yet" and "no
+ * message, at most one main button and an optional outlined button under it. Used for both "no records yet" and "no
  * search/filter matches", so every list screen's empty state looks the same.
  */
 export function EmptyStateCard({
@@ -35,8 +39,11 @@ export function EmptyStateCard({
   actionIcon,
   onAction,
   actionVariant = 'primary',
+  secondaryActionLabel,
+  onSecondaryAction,
   testID,
   actionTestID,
+  secondaryActionTestID,
 }: Props) {
   const { colors } = useTheme();
   const styles = useStyles();
@@ -57,6 +64,11 @@ export function EmptyStateCard({
               onPress={onAction}
               testID={actionTestID}
             />
+          </View>
+        )}
+        {!!secondaryActionLabel && !!onSecondaryAction && (
+          <View style={styles.action}>
+            <ActionButton label={secondaryActionLabel} variant="outline" onPress={onSecondaryAction} testID={secondaryActionTestID} />
           </View>
         )}
       </View>

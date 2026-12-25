@@ -58,6 +58,11 @@ export function PdfPaperPreview({ data }: Props) {
         <View style={styles.headerInvoice}>
           <Text style={styles.invoiceTitle}>INVOICE</Text>
           <Text style={styles.invoiceNumber}>{data.invoiceNumber}</Text>
+          {!!data.invoiceFlag && (
+            <Text style={styles.invoiceFlag} testID="pdf-preview-invoice-flag">
+              {data.invoiceFlag}
+            </Text>
+          )}
           <View style={styles.statusBadge}>
             <Text style={styles.statusBadgeText}>{data.statusLabel}</Text>
           </View>
@@ -352,6 +357,7 @@ const useStyles = makeStyles((colors) => ({
   headerInvoice: { alignItems: 'flex-end', maxWidth: '45%' },
   invoiceTitle: { fontSize: 15, fontWeight: '700', letterSpacing: 1, color: colors.text },
   invoiceNumber: { fontSize: 12, fontWeight: '600', color: colors.textMuted, marginTop: 2, textAlign: 'right' },
+  invoiceFlag: { marginTop: 4, borderWidth: 1, borderColor: colors.primary, borderRadius: 4, paddingHorizontal: 6, paddingVertical: 1, fontSize: 11, fontWeight: '700', color: colors.primary },
   statusBadge: { marginTop: 6, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2, backgroundColor: colors.background },
   statusBadgeText: { fontSize: 11, fontWeight: '700', color: colors.primary },
   rule: { height: 2, backgroundColor: colors.text, opacity: 0.8 },

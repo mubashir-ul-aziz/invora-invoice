@@ -10,12 +10,17 @@ interface OnboardingState {
   load: () => Promise<void>;
   /** Finishes (or skips) the first-run tour. The app opens even if saving fails — it just shows again next launch. */
   complete: () => Promise<void>;
+  /** Set by the tour's "See example invoices". The tour runs before any screen exists, so the Dashboard opens them. */
+  examplesRequested: boolean;
+  completeAndOpenExamples: () => Promise<void>;
+  clearExamplesRequest: () => void;
 }
 
 export function createOnboardingStore(repository?: OnboardingRepository) {
   const repo = () => repository ?? getOnboardingRepository();
-  return create<OnboardingState>((set) => ({
+  return create<OnboardingState>((set, get) => ({
     status: 'checking',
+    examplesRequested: false,
 
     load: async () => {
       try {
@@ -34,6 +39,13 @@ export function createOnboardingStore(repository?: OnboardingRepository) {
         // Ignored: worst case the tour shows once more next launch.
       }
     },
+
+    completeAndOpenExamples: async () => {
+      set({ examplesRequested: true });
+      await get().complete();
+    },
+
+    clearExamplesRequest: () => set({ examplesRequested: false }),
   }));
 }
 

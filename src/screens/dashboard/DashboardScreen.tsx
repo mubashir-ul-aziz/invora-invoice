@@ -24,6 +24,7 @@ import { useDashboardStore } from '@/state/dashboardStore';
 import { useInvoiceDraftStore } from '@/state/invoiceDraftStore';
 import { useInvoiceSettingsStore } from '@/state/invoiceSettingsStore';
 import { useInvoiceTypeStore } from '@/state/invoiceTypeStore';
+import { useOnboardingStore } from '@/state/onboardingStore';
 import { useSubscription } from '@/state/useSubscription';
 import { MIN_TOUCH_TARGET, spacing } from '@/theme/colors';
 import { surfaces } from '@/theme/surfaces';
@@ -76,6 +77,15 @@ export function DashboardScreen({ navigation }: Props) {
     return unsubscribe;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigation]);
+
+  // "See example invoices" on the first-run tour, which ends before there is any screen to navigate from.
+  const { examplesRequested, clearExamplesRequest } = useOnboardingStore();
+  useEffect(() => {
+    if (examplesRequested) {
+      clearExamplesRequest();
+      navigation.navigate('ExampleInvoices');
+    }
+  }, [examplesRequested, clearExamplesRequest, navigation]);
 
   // Money totals are shown in the business currency, so only invoices in that currency are added up.
   const businessCurrency = businessProfile?.currency ?? null;
@@ -184,9 +194,17 @@ export function DashboardScreen({ navigation }: Props) {
           </View>
 
           {summary.recentInvoices.length === 0 ? (
-            <Text style={styles.emptyText} testID="dashboard-recent-empty">
-              You haven't created any invoices yet.
-            </Text>
+            <>
+              <Text style={styles.emptyText} testID="dashboard-recent-empty">
+                You haven't created any invoices yet.
+              </Text>
+              <ActionButton
+                label="See example invoices"
+                variant="outline"
+                onPress={() => navigation.navigate('ExampleInvoices')}
+                testID="dashboard-see-examples"
+              />
+            </>
           ) : (
             <View style={styles.recentList}>
               {summary.recentInvoices.map((entry) => (

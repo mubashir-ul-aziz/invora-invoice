@@ -513,6 +513,9 @@ export function CustomerListScreen({ navigation, route }: Props) {
             actionIcon="user-plus"
             onAction={handleCreate}
             actionTestID="action-create-customer"
+            secondaryActionLabel={onSelectCustomer ? undefined : 'See example invoices'}
+            onSecondaryAction={() => navigation.navigate('ExampleInvoices')}
+            secondaryActionTestID="action-see-examples"
           />
         )}
 

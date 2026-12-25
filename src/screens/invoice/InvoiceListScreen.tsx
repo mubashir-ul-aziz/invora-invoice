@@ -300,6 +300,9 @@ export function InvoiceListScreen({ navigation, route }: Props) {
             actionIcon="plus"
             onAction={handleCreate}
             actionTestID="action-create-invoice"
+            secondaryActionLabel={onSelectInvoice ? undefined : 'See example invoices'}
+            onSecondaryAction={() => navigation.navigate('ExampleInvoices')}
+            secondaryActionTestID="action-see-examples"
           />
         )}
 

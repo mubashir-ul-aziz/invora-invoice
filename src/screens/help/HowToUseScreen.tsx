@@ -23,8 +23,18 @@ export function HowToUseScreen({ navigation }: Props) {
   const styles = useStyles();
   const [showTour, setShowTour] = useState(false);
 
+  const openExamples = () => navigation.navigate('ExampleInvoices');
+
   if (showTour) {
-    return <OnboardingTour onDone={() => setShowTour(false)} />;
+    return (
+      <OnboardingTour
+        onDone={() => setShowTour(false)}
+        onSeeExamples={() => {
+          setShowTour(false);
+          openExamples();
+        }}
+      />
+    );
   }
 
   return (
@@ -47,6 +57,13 @@ export function HowToUseScreen({ navigation }: Props) {
       ))}
 
       <View style={styles.actions}>
+        <ActionButton
+          label="See example invoices"
+          icon="file-text"
+          size="large"
+          onPress={openExamples}
+          testID="how-to-use-examples"
+        />
         <ActionButton
           label="Show the welcome tour"
           icon="play-circle"

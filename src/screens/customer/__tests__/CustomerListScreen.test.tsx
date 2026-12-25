@@ -1,4 +1,4 @@
-import { Alert } from 'react-native';
+import { Alert, StyleSheet } from 'react-native';
 import { fireEvent, render, waitFor, within } from '@testing-library/react-native';
 import React from 'react';
 
@@ -10,6 +10,7 @@ import { EMPTY_CUSTOMER_INPUT, type CustomerActivityEntry } from '@/domain/custo
 import { dateSectionLabel } from '@/domain/shared/dateSections';
 import { createCustomerBalancesStore } from '@/state/customerBalancesStore';
 import { toast } from '@/state/toastStore';
+import { lightColors } from '@/theme/colors';
 
 let mockStore: ReturnType<typeof createCustomerStore>;
 // Never wired to the real (SQLite-backed) repository in tests — same reason
@@ -66,6 +67,17 @@ describe('CustomerListScreen', () => {
     expect(view.queryByTestId('customer-filter-all')).toBeNull();
     expect(view.getAllByTestId('action-create-customer')).toHaveLength(1);
     expect(view.getByText('Add customer')).toBeTruthy();
+    const examples = view.getByTestId('action-see-examples');
+    expect(StyleSheet.flatten(examples.props.style)).toMatchObject({ borderWidth: 1, borderColor: lightColors.primary });
+    await fireEvent.press(examples);
+    expect(navigation.navigate).toHaveBeenCalledWith('ExampleInvoices');
+  });
+
+  it('does not offer the example invoices while picking a customer for an invoice', async () => {
+    mockStore = createCustomerStore(new InMemoryCustomerRepository());
+    const view = await renderScreen({ onSelectCustomer: jest.fn() });
+    await waitFor(() => expect(view.getByTestId('customer-list-empty')).toBeTruthy());
+    expect(view.queryByTestId('action-see-examples')).toBeNull();
   });
 
   it('lists saved customers', async () => {

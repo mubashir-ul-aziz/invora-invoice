@@ -1,5 +1,6 @@
 import { act, render, waitFor, fireEvent } from '@testing-library/react-native';
 import React from 'react';
+import { StyleSheet } from 'react-native';
 
 import { VALID_BUSINESS_PROFILE } from '@/domain/business/testFixtures';
 import { useBusinessProfileStore } from '@/state/businessProfileStore';
@@ -12,6 +13,7 @@ import { createInvoiceStore } from '@/state/invoiceStore';
 import { createInvoiceSettingsStore } from '@/state/invoiceSettingsStore';
 import { createInvoiceTypeStore } from '@/state/invoiceTypeStore';
 import { useInvoiceDraftStore } from '@/state/invoiceDraftStore';
+import { lightColors } from '@/theme/colors';
 
 let mockInvoiceStore: ReturnType<typeof createInvoiceStore>;
 let mockInvoiceTypeStore: ReturnType<typeof createInvoiceTypeStore>;
@@ -94,6 +96,10 @@ describe('InvoiceListScreen', () => {
     expect(view.queryByTestId('invoice-status-filter')).toBeNull();
     expect(view.getAllByTestId('action-create-invoice')).toHaveLength(1);
     expect(view.getByText('Create invoice')).toBeTruthy();
+    const examples = view.getByTestId('action-see-examples');
+    expect(StyleSheet.flatten(examples.props.style)).toMatchObject({ borderWidth: 1, borderColor: lightColors.primary });
+    await fireEvent.press(examples);
+    expect(navigation.navigate).toHaveBeenCalledWith('ExampleInvoices');
   });
 
   it('lists saved invoices with their number and customer', async () => {

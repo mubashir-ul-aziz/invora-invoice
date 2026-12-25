@@ -179,6 +179,13 @@ export function SettingsScreen({ navigation }: Props) {
           testID="settings-row-invoice-template"
           tag={activeTemplateLabel ? `${activeTemplateLabel} active` : undefined}
         />
+        <SettingsRow
+          icon="file-text"
+          label="Example invoices"
+          description="See and share a sample of every invoice type"
+          onPress={() => navigation.navigate('ExampleInvoices')}
+          testID="settings-row-example-invoices"
+        />
       </Section>
 
       <Section title="Backup">

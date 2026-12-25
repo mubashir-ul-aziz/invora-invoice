@@ -41,6 +41,8 @@ import { BackupScreen } from '@/screens/backup/BackupScreen';
 import { CloudBackupHistoryScreen } from '@/screens/cloudBackup/CloudBackupHistoryScreen';
 import { CloudBackupScreen } from '@/screens/cloudBackup/CloudBackupScreen';
 import { UpgradeStorageScreen } from '@/screens/cloudBackup/UpgradeStorageScreen';
+import { ExampleInvoiceScreen } from '@/screens/exampleInvoice/ExampleInvoiceScreen';
+import { ExampleInvoicesScreen } from '@/screens/exampleInvoice/ExampleInvoicesScreen';
 import { HelpFeedbackScreen } from '@/screens/help/HelpFeedbackScreen';
 import { HowToUseScreen } from '@/screens/help/HowToUseScreen';
 import { ReferEarnScreen } from '@/screens/referral/ReferEarnScreen';
@@ -292,6 +294,8 @@ function TabStack({ initialRouteName }: { initialRouteName: keyof RootStackParam
       <Stack.Screen name="Pricing" component={PricingScreen} options={{ title: 'Plans & Subscription' }} />
       <Stack.Screen name="ReferEarn" component={ReferEarnScreen} options={{ title: 'Refer & Earn' }} />
       <Stack.Screen name="HowToUse" component={HowToUseScreen} options={{ title: 'How to Use Metriqo' }} />
+      <Stack.Screen name="ExampleInvoices" component={ExampleInvoicesScreen} options={{ title: 'Example Invoices' }} />
+      <Stack.Screen name="ExampleInvoice" component={ExampleInvoiceScreen} options={{ title: 'Example Invoice' }} />
       <Stack.Screen name="HelpFeedback" component={HelpFeedbackScreen} options={{ title: 'Help & Feedback' }} />
     </Stack.Navigator>
   );

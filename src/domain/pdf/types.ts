@@ -70,6 +70,8 @@ export interface InvoicePdfData {
   /** Where Email PDF sends it: the customer's current address, never printed. It can differ from `customer.email`, which is frozen with the invoice. */
   recipientEmail: string | null;
   invoiceNumber: string;
+  /** Printed beside the invoice number to mark a document that isn't a real invoice (`domain/exampleInvoice`). Absent on every real one. */
+  invoiceFlag?: string;
   /** ISO calendar date, `YYYY-MM-DD`. */
   issueDate: string;
   /** ISO calendar date, `YYYY-MM-DD`, or null. */

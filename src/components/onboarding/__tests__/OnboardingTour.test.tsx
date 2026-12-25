@@ -28,4 +28,14 @@ describe('OnboardingTour', () => {
     await fireEvent.press(view.getByTestId('onboarding-skip'));
     expect(onDone).toHaveBeenCalledTimes(1);
   });
+
+  it('offers the example invoices on the last screen only', async () => {
+    const onSeeExamples = jest.fn();
+    const view = await render(<OnboardingTour onDone={jest.fn()} onSeeExamples={onSeeExamples} />);
+    expect(view.queryByTestId('onboarding-see-examples')).toBeNull();
+    await fireEvent.press(view.getByTestId('onboarding-next'));
+    await fireEvent.press(view.getByTestId('onboarding-next'));
+    await fireEvent.press(view.getByTestId('onboarding-see-examples'));
+    expect(onSeeExamples).toHaveBeenCalledTimes(1);
+  });
 });

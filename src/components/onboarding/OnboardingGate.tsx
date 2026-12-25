@@ -14,7 +14,7 @@ import { OnboardingTour } from './OnboardingTour';
  */
 export function OnboardingGate({ children }: { children: React.ReactNode }) {
   const styles = useStyles();
-  const { status, load, complete } = useOnboardingStore();
+  const { status, load, complete, completeAndOpenExamples } = useOnboardingStore();
   const insets = useSafeAreaInsets();
 
   useEffect(() => {
@@ -28,7 +28,7 @@ export function OnboardingGate({ children }: { children: React.ReactNode }) {
   if (status === 'pending') {
     return (
       <View style={[styles.fill, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
-        <OnboardingTour onDone={complete} />
+        <OnboardingTour onDone={complete} onSeeExamples={completeAndOpenExamples} />
       </View>
     );
   }

@@ -81,6 +81,7 @@ const baseCss = (fonts: PdfFontSizes) => `
   .header a, .bill-to-contact a { color: inherit; text-decoration: none; }
   .business-name { font-size: ${fonts.businessName}pt; font-weight: 700; }
   .invoice-title { font-weight: 700; }
+  .invoice-flag { display: inline-block; margin-top: 4px; padding: 1px 8px; border: 1px solid currentColor; border-radius: 4px; font-size: ${fonts.small}pt; font-weight: 700; }
   .invoice-number { font-size: ${fonts.body}pt; font-weight: 600; color: #444; margin-top: 2px; }
   .muted { color: #666; font-size: ${fonts.small}pt; line-height: 1.4; }
   .section { margin-top: 12px; }
@@ -423,7 +424,8 @@ export function renderInvoiceHtml(data: InvoicePdfData): string {
     </div>
     <div class="header-invoice">
       <div class="invoice-title">Invoice</div>
-      <div class="invoice-number">${escapeHtml(data.invoiceNumber)}</div>
+      <div class="invoice-number">${escapeHtml(data.invoiceNumber)}</div>${data.invoiceFlag ? `
+      <div class="invoice-flag">${escapeHtml(data.invoiceFlag)}</div>` : ''}
       <div style="margin-top:6px" class="status-badge">${escapeHtml(data.statusLabel)}</div>
     </div>
   </div>

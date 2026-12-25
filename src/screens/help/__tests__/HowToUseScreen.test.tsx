@@ -31,4 +31,10 @@ describe('HowToUseScreen', () => {
     await fireEvent.press(view.getByTestId('how-to-use-done'));
     expect(navigation.goBack).toHaveBeenCalled();
   });
+
+  it('opens the example invoices', async () => {
+    const view = await renderScreen();
+    await fireEvent.press(view.getByTestId('how-to-use-examples'));
+    expect(navigation.navigate).toHaveBeenCalledWith('ExampleInvoices');
+  });
 });

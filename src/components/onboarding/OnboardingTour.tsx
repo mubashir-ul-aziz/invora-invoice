@@ -10,6 +10,8 @@ import { makeStyles, useTheme } from '@/theme/theme';
 interface Props {
   /** Called on "Skip" and on "Get Started". */
   onDone: () => void;
+  /** Adds "See example invoices" to the last screen. */
+  onSeeExamples?: () => void;
 }
 
 /**
@@ -17,7 +19,7 @@ interface Props {
  * large text and a single big button, so it's easy to follow at any age.
  * Used for the first launch (`OnboardingGate`) and from "How to Use Metriqo".
  */
-export function OnboardingTour({ onDone }: Props) {
+export function OnboardingTour({ onDone, onSeeExamples }: Props) {
   const { colors } = useTheme();
   const styles = useStyles();
   const [index, setIndex] = useState(0);
@@ -67,6 +69,9 @@ export function OnboardingTour({ onDone }: Props) {
           onPress={isLast ? onDone : () => setIndex(index + 1)}
           testID={isLast ? 'onboarding-get-started' : 'onboarding-next'}
         />
+        {isLast && onSeeExamples && (
+          <ActionButton label="See example invoices" size="large" onPress={onSeeExamples} testID="onboarding-see-examples" />
+        )}
       </View>
     </View>
   );
@@ -101,5 +106,5 @@ const useStyles = makeStyles((colors) => ({
   dots: { flexDirection: 'row', gap: 10, marginTop: 8 },
   dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.border },
   dotActive: { backgroundColor: colors.primary },
-  footer: { paddingHorizontal: 24, paddingBottom: 24, paddingTop: 8 },
+  footer: { paddingHorizontal: 24, paddingBottom: 24, paddingTop: 8, gap: 10 },
 }));
