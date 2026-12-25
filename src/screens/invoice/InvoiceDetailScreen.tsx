@@ -25,7 +25,6 @@ import type { Payment } from '@/domain/payment/types';
 import { invoicePaymentMethodsToShow } from '@/domain/paymentMethod/invoiceDisplay';
 import { formatDisplayDate } from '@/domain/shared/dateDisplay';
 import { formatTimestamp } from '@/domain/shared/formatting';
-import { todayLocalIso } from '@/domain/shared/localDate';
 import { openEmail, openGoogleMaps, openPhone, openWebsite } from '@/lib/linking';
 import type { RootStackParamList } from '@/navigation/types';
 import { InvoiceCurrencyProvider, useCurrencyCode } from '@/state/currencyContext';
@@ -62,7 +61,7 @@ function customerFromInvoiceSnapshot(invoice: Invoice): Customer {
 /**
  * Invoice Detail, restyled to match the Stitch "Invoice Detail" design: a
  * Hero Status card (eyebrow names the Pricing Method, status pill, a real link to the
- * customer's own profile, issued/aging dates), a Financial Balances card
+ * customer's own profile, issued/due dates), a Financial Balances card
  * (remaining-due callout, invoiced vs. paid, settlement progress — all
  * computed from the same real `paymentSummary`/`totals` the original screen
  * already loaded), the Line Items + totals card, a Payment History card, a
@@ -322,7 +321,6 @@ export function InvoiceDetailScreen({ navigation, route }: Props) {
   const formatMoney = (amount: number) => formatCurrency(amount, currency);
   const currencyLabel = currency ? `${currency.trim().toUpperCase()} (${getCurrencySymbol(currency)})` : getCurrencySymbol(currency);
   const initials = getInitials(invoice.customerName);
-  const agingLabel = describeAging(invoice.dueDate, invoiceStatus);
   const settlementPercent =
     paymentSummary && totals.grandTotal > 0
       ? Math.max(0, Math.min(100, Math.round((paymentSummary.amountPaid / totals.grandTotal) * 100)))
@@ -393,9 +391,12 @@ export function InvoiceDetailScreen({ navigation, route }: Props) {
                 <Text style={styles.metaValue}>{formatDate(invoice.issueDate)}</Text>
               </View>
               <View style={styles.metaCol}>
-                <Text style={styles.metaLabel}>Aging Timeline</Text>
-                <Text style={[styles.metaValue, invoiceStatus === 'overdue' && styles.metaValueOverdue]}>
-                  {agingLabel}
+                <Text style={styles.metaLabel}>Due Date</Text>
+                <Text
+                  style={[styles.metaValue, invoiceStatus === 'overdue' && styles.metaValueOverdue]}
+                  testID="invoice-detail-due-date"
+                >
+                  {invoice.dueDate ? formatDate(invoice.dueDate) : 'No due date'}
                 </Text>
               </View>
             </View>
@@ -649,32 +650,6 @@ function getInitials(name: string): string {
   return (first + second).toUpperCase();
 }
 
-/** Real aging computation from the invoice's own `dueDate` — never fabricated, matching `computeInvoiceStatus`'s own date math. */
-function describeAging(dueDate: string | null, status: InvoiceWithStatus['status']): string {
-  if (status === 'paid') {
-    return 'Settled';
-  }
-  if (status === 'cancelled') {
-    return 'Cancelled';
-  }
-  if (status === 'free') {
-    return 'Nothing to pay';
-  }
-  if (!dueDate) {
-    return 'No due date';
-  }
-  const today = todayLocalIso();
-  const msPerDay = 24 * 60 * 60 * 1000;
-  const diffDays = Math.round((new Date(`${today}T00:00:00`).getTime() - new Date(`${dueDate}T00:00:00`).getTime()) / msPerDay);
-  if (diffDays > 0) {
-    return `Overdue by ${diffDays} day${diffDays === 1 ? '' : 's'}`;
-  }
-  if (diffDays === 0) {
-    return 'Due today';
-  }
-  return `Due in ${-diffDays} day${-diffDays === 1 ? '' : 's'}`;
-}
-
 const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   scroll: { flex: 1 },
@@ -710,11 +685,12 @@ const useStyles = makeStyles((colors) => ({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     backgroundColor: colors.background,
     borderRadius: 12,
     padding: 10,
   },
-  customerLeft: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1, minWidth: 0 },
+  customerLeft: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 },
   avatar: {
     width: 36,
     height: 36,
@@ -724,7 +700,8 @@ const useStyles = makeStyles((colors) => ({
     justifyContent: 'center',
   },
   avatarText: { fontSize: 13, fontWeight: '700', color: colors.onTintSlate },
-  customerTextCol: { minWidth: 0 },
+  // Takes only the width left beside the avatar, so a long name wraps instead of running off the card.
+  customerTextCol: { flex: 1, minWidth: 0 },
   customerLabel: { fontSize: 11, color: colors.textMuted },
   customerName: { fontSize: 14, fontWeight: '600', color: colors.text, flexShrink: 1 },
 

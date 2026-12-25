@@ -86,6 +86,9 @@ describe('InvoiceDetailScreen dates (BUG-19)', () => {
 
     await waitFor(() => expect(view.getByText(formatDisplayDate('2026-11-13'))).toBeTruthy());
     expect(view.queryByText(/\b11\/13\/2026\b|\b13\/11\/2026\b/)).toBeNull();
+    // The due date is shown as a date too, not as a count of days.
+    expect(view.getByText('Due Date')).toBeTruthy();
+    expect(view.getByTestId('invoice-detail-due-date')).toHaveTextContent(formatDisplayDate('2099-01-01'));
     // The stored date itself is untouched.
     expect((await invoices.getById(created.id))?.issueDate).toBe('2026-11-13');
   });
