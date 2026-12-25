@@ -4,9 +4,9 @@ import { parseDateOrTimestamp } from '@/domain/shared/localDate';
  * List and Invoice List screens (see `components/shared/DateSectionHeader`
  * for the centered pill that renders the label this produces).
  *
- * Both screens already sort their rows newest-first by the same date this
- * groups on (`sortCustomers` by `createdAt`, `sortInvoices` by `issueDate`),
- * so consecutive rows sharing a calendar day collapse into one section.
+ * Consecutive rows sharing a calendar day collapse into one section. Sorted by
+ * that date, each day appears once; in the Customer List's A-Z and Balance
+ * orders a day can deliberately appear more than once.
  */
 
 /** Calendar-day label for an ISO date/datetime string, relative to `now`. */
@@ -37,10 +37,9 @@ export interface DateSection<T> {
 }
 
 /**
- * Groups an already date-sorted list into contiguous same-day sections. Only
- * merges *consecutive* items — callers are responsible for sorting by the
- * same date `getIsoDate` reads, or a single day's items can split across
- * multiple sections.
+ * Groups a list into contiguous same-day sections, keeping its order. Only
+ * merges *consecutive* items, so unless the list is sorted by the same date
+ * `getIsoDate` reads, a single day's items can split across sections.
  */
 export function groupByDateSection<T>(
   items: T[],

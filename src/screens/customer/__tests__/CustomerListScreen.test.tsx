@@ -7,6 +7,7 @@ import { createCustomerStore } from '@/state/customerStore';
 import { InMemoryCustomerRepository } from '@/data/customer/InMemoryCustomerRepository';
 import { customerHasBillingHistoryMessage } from '@/domain/customer/errors';
 import { EMPTY_CUSTOMER_INPUT, type CustomerActivityEntry } from '@/domain/customer/types';
+import { dateSectionLabel } from '@/domain/shared/dateSections';
 import { createCustomerBalancesStore } from '@/state/customerBalancesStore';
 import { toast } from '@/state/toastStore';
 
@@ -74,6 +75,31 @@ describe('CustomerListScreen', () => {
     const view = await renderScreen();
 
     await waitFor(() => expect(view.getByText('Acme Co')).toBeTruthy());
+  });
+
+  it('shows date pills in every sort order without changing the order of the rows', async () => {
+    const repo = new InMemoryCustomerRepository();
+    const base = await repo.create({ ...EMPTY_CUSTOMER_INPUT, name: 'Alpha' });
+    jest.spyOn(repo, 'list').mockResolvedValue([
+      { ...base, id: 'a', name: 'Alpha', createdAt: '2020-03-05T12:00:00.000Z' },
+      { ...base, id: 'b', name: 'Bravo', createdAt: '2020-03-09T12:00:00.000Z' },
+      { ...base, id: 'c', name: 'Charlie', createdAt: '2020-03-05T12:00:00.000Z' },
+    ]);
+    mockStore = createCustomerStore(repo);
+    const view = await renderScreen();
+    const older = dateSectionLabel('2020-03-05T12:00:00.000Z');
+    const newer = dateSectionLabel('2020-03-09T12:00:00.000Z');
+    const shown = () =>
+      view.getAllByText(new RegExp(`^(${older}|${newer}|Alpha|Bravo|Charlie)$`)).map((node) => node.props.children);
+
+    await waitFor(() => expect(shown()).toEqual([newer, 'Bravo', older, 'Alpha', 'Charlie']));
+
+    fireEvent.press(view.getByTestId('customer-sort-toggle')); // A-Z
+    await waitFor(() => expect(shown()).toEqual([older, 'Alpha', newer, 'Bravo', older, 'Charlie']));
+
+    fireEvent.press(view.getByTestId('customer-sort-toggle')); // Balance (all equal here)
+    await waitFor(() => expect(view.getByText('Balance')).toBeTruthy());
+    expect(shown()).toEqual([older, 'Alpha', newer, 'Bravo', older, 'Charlie']);
   });
 
   it('navigates to Create Customer', async () => {

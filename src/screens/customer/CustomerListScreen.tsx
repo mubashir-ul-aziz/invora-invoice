@@ -19,7 +19,7 @@ import type { RootStackParamList } from '@/navigation/types';
 import { useCustomerBalancesStore } from '@/state/customerBalancesStore';
 import { useCustomerStore } from '@/state/customerStore';
 import { otherCurrencyNote } from '@/domain/shared/currencyScope';
-import { groupByDateSection, type DateSection } from '@/domain/shared/dateSections';
+import { groupByDateSection } from '@/domain/shared/dateSections';
 import { useCurrencyCode, useFormatMoney } from '@/state/currencyContext';
 import { toast } from '@/state/toastStore';
 import { surfaces } from '@/theme/surfaces';
@@ -146,14 +146,12 @@ export function CustomerListScreen({ navigation, route }: Props) {
   const hasNoCustomers = status === 'ready' && customers.length === 0 && !filter.searchText;
   const hasNoMatches = status === 'ready' && !hasNoCustomers && visibleCustomers.length === 0;
 
-  // "Newest" groups customers under sticky "Today"/"Yesterday"/date pills by when they were added, like the
-  // Invoice List. A-Z and Balance orders aren't by date, so they stay one plain, header-less section.
-  const sections = useMemo<DateSection<Customer>[]>(
-    () =>
-      sortMode === 'newest'
-        ? groupByDateSection(visibleCustomers, (customer) => customer.createdAt)
-        : [{ title: '', data: visibleCustomers }],
-    [visibleCustomers, sortMode],
+  // Sticky "Today"/"Yesterday"/date pills by when customers were added, like the Invoice List. In A-Z and Balance
+  // order the rows keep that order, so the same date can come up again further down: the stuck pill always
+  // shows the date of the customers currently under it.
+  const sections = useMemo(
+    () => groupByDateSection(visibleCustomers, (customer) => customer.createdAt),
+    [visibleCustomers],
   );
 
   const showSummary = status === 'ready' && loadedBalances.length > 0;
@@ -387,7 +385,7 @@ export function CustomerListScreen({ navigation, route }: Props) {
 
   return (
     <View style={styles.screen} testID="customer-list-screen">
-      {/* Summary, search and filters slide up out of view while scrolling down and back in as soon as the list scrolls up. */}
+      {/* Summary, search and filters scroll away with the list and return when it is back at its top. */}
       {(showSummary || showControlBar) && (
         <Animated.View onLayout={collapsing.panelProps.onLayout} style={[styles.panel, collapsing.panelProps.style]}>
           {showSummary && (
@@ -541,9 +539,7 @@ export function CustomerListScreen({ navigation, route }: Props) {
               {...collapsing.listProps}
               contentContainerStyle={[styles.listContent, { paddingTop: panelOffset }]}
               ItemSeparatorComponent={() => <View style={styles.separator} />}
-              renderSectionHeader={({ section }) =>
-                section.title ? <DateSectionHeader label={section.title} /> : null
-              }
+              renderSectionHeader={({ section }) => <DateSectionHeader label={section.title} />}
               renderSectionFooter={() => <DateSectionFooter />}
               renderItem={({ item: customer }) => (
                 <CustomerListRow
@@ -576,7 +572,8 @@ export function CustomerListScreen({ navigation, route }: Props) {
 }
 
 const useStyles = makeStyles((colors) => ({
-  screen: { flex: 1, backgroundColor: colors.background },
+  // Clips the panel as it slides up, so it never covers the page header above this screen.
+  screen: { flex: 1, backgroundColor: colors.background, overflow: 'hidden' },
   // Absolutely positioned over the list so it can slide out of view while scrolling (`useCollapsingListHeader`).
   panel: {
     position: 'absolute',

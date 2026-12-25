@@ -196,7 +196,7 @@ export function InvoiceListScreen({ navigation, route }: Props) {
   return (
     <View style={styles.screen} testID="invoice-list-screen">
       {/* Search, sort and filters are pointless with nothing to search, so the empty state stands alone.
-          The panel slides up out of view while scrolling down and back in as soon as the list scrolls up. */}
+          The panel scrolls away with the list and returns when the list is back at its top. */}
       {showControlBar && (
         <Animated.View
           onLayout={collapsing.panelProps.onLayout}
@@ -359,7 +359,8 @@ export function InvoiceListScreen({ navigation, route }: Props) {
 }
 
 const useStyles = makeStyles((colors) => ({
-  screen: { flex: 1, backgroundColor: colors.background },
+  // Clips the panel as it slides up, so it never covers the page header above this screen.
+  screen: { flex: 1, backgroundColor: colors.background, overflow: 'hidden' },
   // Absolutely positioned over the list so it can slide out of view while scrolling (`useCollapsingListHeader`).
   controlBar: {
     position: 'absolute',
