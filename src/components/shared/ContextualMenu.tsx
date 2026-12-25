@@ -4,7 +4,9 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Animated, Easing, Modal, Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { SHEET_CLOSE_MS, SHEET_OPEN_MS } from '@/components/shared/OverlayModal';
 import { Text } from '@/components/shared/ScaledText';
+import { useReduceMotion } from '@/lib/useReduceMotion';
 import { MIN_TOUCH_TARGET, radius, spacing } from '@/theme/colors';
 import { makeStyles, useTheme } from '@/theme/theme';
 
@@ -72,8 +74,6 @@ export function useContextualMenu(
   }, [navigation, signature]);
 }
 
-const OPEN_DURATION = 220;
-const CLOSE_DURATION = 180;
 /** iOS reports a closed Modal via `onDismiss`; this is the fallback if that never fires (e.g. under Jest). */
 const IOS_DISMISS_FALLBACK_MS = 450;
 
@@ -109,6 +109,7 @@ export function ContextualMenu({ items, testID = 'header-actions-menu' }: { item
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
+  const reduceMotion = useReduceMotion();
 
   const triggerRef = useRef<View>(null);
   const [frame, setFrame] = useState<TriggerFrame | null>(null);
@@ -158,7 +159,7 @@ export function ContextualMenu({ items, testID = 'header-actions-menu' }: { item
     progress.setValue(0);
     Animated.timing(progress, {
       toValue: 1,
-      duration: OPEN_DURATION,
+      duration: SHEET_OPEN_MS,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: Platform.OS !== 'web',
     }).start();
@@ -173,7 +174,7 @@ export function ContextualMenu({ items, testID = 'header-actions-menu' }: { item
     setOpen(false);
     Animated.timing(progress, {
       toValue: 0,
-      duration: CLOSE_DURATION,
+      duration: SHEET_CLOSE_MS,
       easing: Easing.in(Easing.cubic),
       useNativeDriver: Platform.OS !== 'web',
     }).start(() => {
@@ -260,7 +261,7 @@ export function ContextualMenu({ items, testID = 'header-actions-menu' }: { item
 
           <Animated.View
             // Anchored at the very bottom of the screen; the device's bottom safe area is padding inside the sheet.
-            style={[styles.sheet, { paddingBottom: insets.bottom, transform: [{ translateY }] }]}
+            style={[styles.sheet, { paddingBottom: insets.bottom }, reduceMotion ? { opacity: progress } : { transform: [{ translateY }] }]}
             onLayout={(event) => setSheetHeight(event.nativeEvent.layout.height)}
             testID={`${testID}-sheet`}
           >

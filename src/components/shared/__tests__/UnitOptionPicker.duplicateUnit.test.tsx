@@ -25,7 +25,8 @@ async function addCustomUnit(view: Awaited<ReturnType<typeof render>>, testID: s
   await fireEvent.press(view.getByTestId(`${testID}-trigger`));
   await waitFor(() => expect(view.getByTestId(`${testID}-option-${ADD}`)).toBeTruthy());
   await fireEvent.press(view.getByTestId(`${testID}-option-${ADD}`));
-  await fireEvent.changeText(view.getByTestId(`${testID}-custom-input`), name);
+  // Opens once the unit list has finished closing.
+  await fireEvent.changeText(await view.findByTestId(`${testID}-custom-input`), name);
   await fireEvent.press(view.getByTestId(`${testID}-custom-save`));
 }
 

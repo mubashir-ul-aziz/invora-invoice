@@ -1,7 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import React, { useState } from 'react';
-import { Platform, Pressable, View } from 'react-native';
+import { Platform, View } from 'react-native';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text } from '@/components/shared/ScaledText';
 
 import { toast } from '@/state/toastStore';
@@ -136,7 +137,7 @@ function ActionButton({
   const styles = useStyles();
   const color = danger ? colors.danger : colors.primary;
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
       accessibilityRole="button"
       testID={testID}
@@ -144,7 +145,7 @@ function ActionButton({
     >
       <Feather name={icon} size={14} color={color} />
       <Text style={[styles.actionLabel, { color }]}>{label}</Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 

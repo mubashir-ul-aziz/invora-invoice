@@ -1,7 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import React, { useState } from 'react';
-import { Modal, Platform, Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
+import { OverlayModal } from '@/components/shared/OverlayModal';
 import { Text } from '@/components/shared/ScaledText';
 
 import { accessibleFieldName, hiddenFromScreenReader } from '@/components/businessCard/FormField';
@@ -153,30 +154,33 @@ export function DateField({
         />
       )}
 
-      {open && Platform.OS !== 'android' && Platform.OS !== 'web' && (
-        <Modal transparent animationType="fade" visible={open} onRequestClose={close}>
-          <Pressable style={styles.backdrop} onPress={close} testID={testID ? `${testID}-backdrop` : undefined}>
-            {/* Swallow taps inside the sheet so they don't fall through to the backdrop's dismiss handler. */}
-            <Pressable style={styles.sheet} onPress={() => undefined}>
-              <DateTimePicker
-                value={selectedDate}
-                mode="date"
-                display="inline"
-                maximumDate={maximumDate ?? undefined}
-                minimumDate={minimumDate ?? undefined}
-                onValueChange={(_event, date) => onChange(toLocalIsoDate(date))}
-              />
-              <Pressable
-                accessibilityRole="button"
-                style={styles.doneButton}
-                onPress={close}
-                testID={testID ? `${testID}-done` : undefined}
-              >
-                <Text style={styles.doneButtonText}>Done</Text>
-              </Pressable>
+      {Platform.OS !== 'android' && Platform.OS !== 'web' && (
+        <OverlayModal
+          visible={open}
+          onClose={close}
+          variant="sheet"
+          backdropColor="rgba(0,0,0,0.4)"
+          backdropTestID={testID ? `${testID}-backdrop` : undefined}
+        >
+          <View style={styles.sheet}>
+            <DateTimePicker
+              value={selectedDate}
+              mode="date"
+              display="inline"
+              maximumDate={maximumDate ?? undefined}
+              minimumDate={minimumDate ?? undefined}
+              onValueChange={(_event, date) => onChange(toLocalIsoDate(date))}
+            />
+            <Pressable
+              accessibilityRole="button"
+              style={styles.doneButton}
+              onPress={close}
+              testID={testID ? `${testID}-done` : undefined}
+            >
+              <Text style={styles.doneButtonText}>Done</Text>
             </Pressable>
-          </Pressable>
-        </Modal>
+          </View>
+        </OverlayModal>
       )}
     </View>
   );
@@ -202,11 +206,6 @@ const useStyles = makeStyles((colors) => ({
   error: { fontSize: 12, color: colors.danger },
   clearButton: { alignSelf: 'flex-start', paddingVertical: 2 },
   clearText: { fontSize: 13, fontWeight: '600', color: colors.primary },
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.4)',
-    justifyContent: 'flex-end',
-  },
   sheet: {
     backgroundColor: colors.surface,
     borderTopLeftRadius: 20,

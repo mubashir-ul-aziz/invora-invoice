@@ -1,6 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text } from '@/components/shared/ScaledText';
 
 import { formatUnitPrice } from '@/domain/business/currency';
@@ -85,7 +86,7 @@ export function InvoiceLineRow({
   const subtitle = adjustments ? `${baseSubtitle} · ${adjustments}` : baseSubtitle;
 
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={onPress ? `Edit ${itemName || 'line item'}` : undefined}
       testID={testID}
@@ -111,7 +112,7 @@ export function InvoiceLineRow({
       {(!!onEdit || !!onDelete) && (
         <View style={styles.actions}>
           {!!onEdit && (
-            <Pressable
+            <PressableScale
               accessibilityRole="button"
               accessibilityLabel={`Edit ${itemName || 'line item'}`}
               testID={testID ? `${testID}-quantity` : undefined}
@@ -120,10 +121,10 @@ export function InvoiceLineRow({
               style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}
             >
               <Feather name="edit-2" size={15} color={colors.primary} />
-            </Pressable>
+            </PressableScale>
           )}
           {!!onDelete && (
-            <Pressable
+            <PressableScale
               accessibilityRole="button"
               accessibilityLabel={`Remove ${itemName || 'line item'}`}
               testID={testID ? `${testID}-delete` : undefined}
@@ -132,11 +133,11 @@ export function InvoiceLineRow({
               style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}
             >
               <Feather name="trash-2" size={15} color={colors.danger} />
-            </Pressable>
+            </PressableScale>
           )}
         </View>
       )}
-    </Pressable>
+    </PressableScale>
   );
 }
 

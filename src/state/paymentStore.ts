@@ -11,6 +11,7 @@ import {
 } from '@/domain/payment/types';
 
 import { assertBusinessWritable } from './businessWriteGuard';
+import { useInvoiceStore } from './invoiceStore';
 
 export type PaymentListStatus = 'idle' | 'loading' | 'ready' | 'error';
 
@@ -34,7 +35,11 @@ interface PaymentState {
  * swap the repository via `createPaymentStore` before anything touches the
  * database — same pattern as `itemStore`/`invoiceStore`.
  */
-export function createPaymentStore(repository: PaymentRepository = getPaymentRepository()) {
+export function createPaymentStore(
+  repository: PaymentRepository = getPaymentRepository(),
+  /** Called after a payment is recorded, changed or deleted: the app reloads the invoice list, whose status and amount due depend on it. */
+  onChanged: (() => void) | null = null,
+) {
   return create<PaymentState>((set, get) => ({
     status: 'idle',
     entries: [],
@@ -64,6 +69,7 @@ export function createPaymentStore(repository: PaymentRepository = getPaymentRep
       assertBusinessWritable();
       const created = await repository.create(input);
       await get().load();
+      onChanged?.();
       return created;
     },
 
@@ -71,6 +77,7 @@ export function createPaymentStore(repository: PaymentRepository = getPaymentRep
       assertBusinessWritable();
       const updated = await repository.update(id, input);
       await get().load();
+      onChanged?.();
       return updated;
     },
 
@@ -78,9 +85,14 @@ export function createPaymentStore(repository: PaymentRepository = getPaymentRep
       assertBusinessWritable();
       await repository.delete(id);
       await get().load();
+      onChanged?.();
     },
   }));
 }
 
 /** App-wide singleton store, wired to the real (SQLite) repository. */
-export const usePaymentStore = createPaymentStore();
+export const usePaymentStore = createPaymentStore(undefined, () => {
+  if (useInvoiceStore.getState().status !== 'idle') {
+    void useInvoiceStore.getState().load();
+  }
+});

@@ -2,7 +2,8 @@ import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Constants from 'expo-constants';
 import React, { useEffect, useState } from 'react';
-import { Image, Pressable, ScrollView, View } from 'react-native';
+import { Image, ScrollView, View } from 'react-native';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text } from '@/components/shared/ScaledText';
 
 import { SettingsRow } from '@/components/business/SettingsRow';
@@ -85,7 +86,7 @@ export function SettingsScreen({ navigation }: Props) {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} testID="settings-screen">
       {/* Real business identity header */}
-      <Pressable
+      <PressableScale
         accessibilityRole="button"
         accessibilityLabel="Edit business profile"
         testID="settings-identity-header"
@@ -108,7 +109,7 @@ export function SettingsScreen({ navigation }: Props) {
           <Text style={styles.identityCaption}>Tap to edit business profile</Text>
         </View>
         <Feather name="chevron-right" size={18} color={colors.textMuted} />
-      </Pressable>
+      </PressableScale>
 
       <Section title="Business">
         <SettingsRow

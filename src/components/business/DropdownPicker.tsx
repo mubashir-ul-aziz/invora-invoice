@@ -1,8 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
-import { FlatList, Modal, Pressable, View } from 'react-native';
+import { FlatList, Pressable, View } from 'react-native';
+import { OverlayModal } from '@/components/shared/OverlayModal';
 import { Text, TextInput } from '@/components/shared/ScaledText';
-import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 
 import { accessibleFieldName, hiddenFromScreenReader } from '@/components/businessCard/FormField';
 import { surfaces } from '@/theme/surfaces';
@@ -83,61 +83,58 @@ export function DropdownPicker<T extends string | number | null>({
         </Text>
       )}
 
-      <Modal transparent animationType="fade" visible={open} onRequestClose={close}>
-        {/* Shrinks above the keyboard so the centered sheet (and its search input) stays in view. */}
-        <KeyboardAvoidingView behavior="padding" style={styles.keyboardArea}>
-          <Pressable
-            style={styles.backdrop}
-            onPress={close}
-            testID={testID ? `${testID}-backdrop` : undefined}
-          >
-            {/* Swallow taps inside the sheet so they don't fall through to the backdrop's dismiss handler. */}
-            <Pressable style={styles.sheet} onPress={() => undefined}>
-              <Text style={styles.sheetTitle}>{label}</Text>
-              {searchPlaceholder !== undefined && (
-                <TextInput
-                  value={query}
-                  onChangeText={setQuery}
-                  placeholder={searchPlaceholder}
-                  placeholderTextColor={colors.placeholderText}
-                  autoCorrect={false}
-                  accessibilityLabel={searchPlaceholder}
-                  style={styles.search}
-                  testID={testID ? `${testID}-search` : undefined}
-                />
-              )}
-              <FlatList
-                data={visibleOptions}
-                keyboardShouldPersistTaps="handled"
-                ListEmptyComponent={<Text style={styles.empty}>No matches</Text>}
-                keyExtractor={(option) => String(option.value)}
-                renderItem={({ item: option }) => {
-                  const selected = option.value === value;
-                  return (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={option.label}
-                      accessibilityState={{ selected }}
-                      testID={testID ? `${testID}-option-${String(option.value)}` : undefined}
-                      onPress={() => handleSelect(option)}
-                      style={({ pressed }) => [
-                        styles.option,
-                        selected && styles.optionSelected,
-                        pressed && !selected && styles.optionPressed,
-                      ]}
-                    >
-                      <Text style={[styles.optionLabel, selected && styles.optionLabelSelected]}>
-                        {option.label}
-                      </Text>
-                      {selected && <Feather name="check" size={18} color={colors.primary} />}
-                    </Pressable>
-                  );
-                }}
-              />
-            </Pressable>
-          </Pressable>
-        </KeyboardAvoidingView>
-      </Modal>
+      <OverlayModal
+        visible={open}
+        onClose={close}
+        variant="dialog"
+        backdropColor="rgba(0,0,0,0.4)"
+        backdropTestID={testID ? `${testID}-backdrop` : undefined}
+        avoidKeyboard
+      >
+        <View style={styles.sheet}>
+          <Text style={styles.sheetTitle}>{label}</Text>
+          {searchPlaceholder !== undefined && (
+            <TextInput
+              value={query}
+              onChangeText={setQuery}
+              placeholder={searchPlaceholder}
+              placeholderTextColor={colors.placeholderText}
+              autoCorrect={false}
+              accessibilityLabel={searchPlaceholder}
+              style={styles.search}
+              testID={testID ? `${testID}-search` : undefined}
+            />
+          )}
+          <FlatList
+            data={visibleOptions}
+            keyboardShouldPersistTaps="handled"
+            ListEmptyComponent={<Text style={styles.empty}>No matches</Text>}
+            keyExtractor={(option) => String(option.value)}
+            renderItem={({ item: option }) => {
+              const selected = option.value === value;
+              return (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={option.label}
+                  accessibilityState={{ selected }}
+                  testID={testID ? `${testID}-option-${String(option.value)}` : undefined}
+                  onPress={() => handleSelect(option)}
+                  style={({ pressed }) => [
+                    styles.option,
+                    selected && styles.optionSelected,
+                    pressed && !selected && styles.optionPressed,
+                  ]}
+                >
+                  <Text style={[styles.optionLabel, selected && styles.optionLabelSelected]}>
+                    {option.label}
+                  </Text>
+                  {selected && <Feather name="check" size={18} color={colors.primary} />}
+                </Pressable>
+              );
+            }}
+          />
+        </View>
+      </OverlayModal>
     </View>
   );
 }
@@ -172,13 +169,6 @@ const useStyles = makeStyles((colors) => ({
   empty: { fontSize: 14, color: colors.textMuted, padding: 10 },
   triggerLabel: { fontSize: 15, color: colors.text },
 
-  keyboardArea: { flex: 1 },
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.4)',
-    justifyContent: 'center',
-    padding: 24,
-  },
   sheet: {
     ...surfaces.modal(colors),
     padding: 16,

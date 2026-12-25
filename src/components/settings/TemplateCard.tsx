@@ -1,6 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text } from '@/components/shared/ScaledText';
 
 import type { InvoiceTemplate } from '@/domain/business/types';
@@ -35,7 +36,7 @@ export function TemplateCard({ template, label, description, selected, onPress, 
   const { colors } = useTheme();
   const styles = useStyles();
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="radio"
       accessibilityLabel={label}
       accessibilityState={{ selected }}
@@ -66,7 +67,7 @@ export function TemplateCard({ template, label, description, selected, onPress, 
       <TemplatePreview template={template} />
 
       <Text style={styles.description}>{description}</Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 

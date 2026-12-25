@@ -1,7 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useMemo } from 'react';
-import { ActivityIndicator, Pressable, SectionList, View } from 'react-native';
+import { ActivityIndicator, SectionList, View } from 'react-native';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text, TextInput } from '@/components/shared/ScaledText';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
@@ -206,7 +207,7 @@ export function PaymentHistoryScreen({ navigation, route }: Props) {
         />
       )}
 
-      <Pressable
+      <PressableScale
         accessibilityRole="button"
         accessibilityLabel="Record payment"
         testID="action-record-payment"
@@ -215,7 +216,7 @@ export function PaymentHistoryScreen({ navigation, route }: Props) {
       >
         <Feather name="plus" size={18} color={colors.primaryText} />
         <Text style={styles.fabText}>Record Payment</Text>
-      </Pressable>
+      </PressableScale>
     </View>
   );
 }

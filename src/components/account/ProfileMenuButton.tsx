@@ -1,6 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
+import { OverlayModal } from '@/components/shared/OverlayModal';
 import { Text } from '@/components/shared/ScaledText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -64,71 +65,76 @@ export function ProfileMenuButton() {
         {readOnly && !busy && <View style={styles.badge} testID="header-profile-readonly-badge" />}
       </Pressable>
 
-      <Modal visible={open} transparent statusBarTranslucent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setOpen(false)} testID="profile-menu-backdrop">
-          {/* Swallow taps on the card itself so they don't close the menu. */}
-          <Pressable style={[styles.menu, { marginTop: insets.top + HEADER_BAR_HEIGHT - 8 }]} onPress={() => undefined} testID="profile-menu">
-            {signedIn ? (
-              <View style={styles.identity}>
-                <View style={styles.avatar}>
-                  <Text style={styles.avatarText}>{initialOf(profile?.name, profile?.email)}</Text>
-                </View>
-                <View style={styles.identityText}>
-                  {!!profile?.name && (
-                    <Text style={styles.name} numberOfLines={1} testID="profile-menu-name">
-                      {profile.name}
-                    </Text>
-                  )}
-                  {!!profile?.email && (
-                    <Text style={styles.email} numberOfLines={1} testID="profile-menu-email">
-                      {profile.email}
-                    </Text>
-                  )}
-                  <Text style={styles.caption}>Signed in with Google</Text>
-                </View>
+      <OverlayModal
+        visible={open}
+        onClose={() => setOpen(false)}
+        variant="dialog"
+        backdropColor="transparent"
+        backdropLabel="Close account menu"
+        backdropTestID="profile-menu-backdrop"
+        contentStyle={styles.menuArea}
+      >
+        <View style={[styles.menu, { marginTop: insets.top + HEADER_BAR_HEIGHT - 8 }]} testID="profile-menu">
+          {signedIn ? (
+            <View style={styles.identity}>
+              <View style={styles.avatar}>
+                <Text style={styles.avatarText}>{initialOf(profile?.name, profile?.email)}</Text>
               </View>
-            ) : (
-              <View style={styles.identity}>
-                <View style={[styles.avatar, styles.avatarGuest]}>
-                  <Feather name="user" size={18} color={colors.textMuted} />
-                </View>
-                <View style={styles.identityText}>
-                  <Text style={styles.name}>Not signed in</Text>
-                  <Text style={styles.caption} testID="profile-menu-status">
-                    {readOnly ? 'Your data is read-only. Sign in to make changes.' : 'Using Metriqo as a guest'}
+              <View style={styles.identityText}>
+                {!!profile?.name && (
+                  <Text style={styles.name} numberOfLines={1} testID="profile-menu-name">
+                    {profile.name}
                   </Text>
-                </View>
+                )}
+                {!!profile?.email && (
+                  <Text style={styles.email} numberOfLines={1} testID="profile-menu-email">
+                    {profile.email}
+                  </Text>
+                )}
+                <Text style={styles.caption}>Signed in with Google</Text>
               </View>
-            )}
+            </View>
+          ) : (
+            <View style={styles.identity}>
+              <View style={[styles.avatar, styles.avatarGuest]}>
+                <Feather name="user" size={18} color={colors.textMuted} />
+              </View>
+              <View style={styles.identityText}>
+                <Text style={styles.name}>Not signed in</Text>
+                <Text style={styles.caption} testID="profile-menu-status">
+                  {readOnly ? 'Your data is read-only. Sign in to make changes.' : 'Using Metriqo as a guest'}
+                </Text>
+              </View>
+            </View>
+          )}
 
-            {signedIn ? (
-              <Pressable
-                onPress={() => run(signOut)}
-                disabled={!!busy}
-                accessibilityRole="button"
-                accessibilityLabel="Sign Out"
-                testID="profile-menu-sign-out"
-                style={({ pressed }) => [styles.menuItem, pressed && styles.menuItemPressed]}
-              >
-                <Feather name="log-out" size={16} color={colors.danger} />
-                <Text style={[styles.menuItemLabel, styles.destructive]}>Sign Out</Text>
-              </Pressable>
-            ) : (
-              <Pressable
-                onPress={() => run(signIn)}
-                disabled={!!busy}
-                accessibilityRole="button"
-                accessibilityLabel="Sign In with Google"
-                testID="profile-menu-sign-in"
-                style={({ pressed }) => [styles.menuItem, pressed && styles.menuItemPressed]}
-              >
-                <Feather name="log-in" size={16} color={colors.primary} />
-                <Text style={[styles.menuItemLabel, styles.primaryLabel]}>Sign In with Google</Text>
-              </Pressable>
-            )}
-          </Pressable>
-        </Pressable>
-      </Modal>
+          {signedIn ? (
+            <Pressable
+              onPress={() => run(signOut)}
+              disabled={!!busy}
+              accessibilityRole="button"
+              accessibilityLabel="Sign Out"
+              testID="profile-menu-sign-out"
+              style={({ pressed }) => [styles.menuItem, pressed && styles.menuItemPressed]}
+            >
+              <Feather name="log-out" size={16} color={colors.danger} />
+              <Text style={[styles.menuItemLabel, styles.destructive]}>Sign Out</Text>
+            </Pressable>
+          ) : (
+            <Pressable
+              onPress={() => run(signIn)}
+              disabled={!!busy}
+              accessibilityRole="button"
+              accessibilityLabel="Sign In with Google"
+              testID="profile-menu-sign-in"
+              style={({ pressed }) => [styles.menuItem, pressed && styles.menuItemPressed]}
+            >
+              <Feather name="log-in" size={16} color={colors.primary} />
+              <Text style={[styles.menuItemLabel, styles.primaryLabel]}>Sign In with Google</Text>
+            </Pressable>
+          )}
+        </View>
+      </OverlayModal>
     </>
   );
 }
@@ -157,7 +163,8 @@ const useStyles = makeStyles((colors) => ({
     borderColor: colors.surface,
   },
 
-  backdrop: { flex: 1, alignItems: 'flex-end' },
+  // Grows out of the header's profile button.
+  menuArea: { justifyContent: 'flex-start', alignItems: 'flex-end', padding: 0, transformOrigin: 'top right' },
   menu: {
     ...surfaces.flat(colors),
     ...surfaces.floating(colors),

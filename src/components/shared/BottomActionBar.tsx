@@ -1,6 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text } from '@/components/shared/ScaledText';
 
 import { radius, spacing } from '@/theme/colors';
@@ -69,7 +70,7 @@ function BarButton({ action, style, color }: { action: BottomAction; style: obje
   const styles = useStyles();
   const { label, onPress, disabled, icon, testID, accessibilityLabel = label } = action;
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled: !!disabled }}
@@ -83,7 +84,7 @@ function BarButton({ action, style, color }: { action: BottomAction; style: obje
       <Text style={[styles.label, { color }]} numberOfLines={2}>
         {label}
       </Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 

@@ -2,6 +2,8 @@ import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, View } from 'react-native';
+import { SlidingHighlight } from '@/components/shared/SlidingHighlight';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text } from '@/components/shared/ScaledText';
 
 import { guardBusinessWrite } from '@/components/account/guardBusinessWrite';
@@ -258,7 +260,7 @@ export function CustomerDetailScreen({ navigation, route }: Props) {
             )}
             {!!customer.phone && (
               <View style={styles.chipsRow}>
-                <Pressable
+                <PressableScale
                   accessibilityRole="button"
                   accessibilityLabel="Call customer"
                   testID="action-call"
@@ -267,7 +269,7 @@ export function CustomerDetailScreen({ navigation, route }: Props) {
                 >
                   <Feather name="phone" size={12} color={colors.primary} />
                   <Text style={styles.contactChipText}>{customer.phone}</Text>
-                </Pressable>
+                </PressableScale>
               </View>
             )}
           </View>
@@ -345,7 +347,7 @@ export function CustomerDetailScreen({ navigation, route }: Props) {
 
       {/* Quick Action Buttons Row */}
       <View style={styles.ctaRow}>
-        <Pressable
+        <PressableScale
           accessibilityRole="button"
           accessibilityLabel="Create invoice"
           testID="action-create-invoice"
@@ -354,8 +356,8 @@ export function CustomerDetailScreen({ navigation, route }: Props) {
         >
           <Feather name="plus" size={18} color={colors.primaryText} />
           <Text style={styles.ctaPrimaryText}>Create Invoice</Text>
-        </Pressable>
-        <Pressable
+        </PressableScale>
+        <PressableScale
           accessibilityRole="button"
           accessibilityLabel="Record payment"
           testID="action-record-payment"
@@ -364,13 +366,13 @@ export function CustomerDetailScreen({ navigation, route }: Props) {
         >
           <Feather name="credit-card" size={18} color={colors.success} />
           <Text style={styles.ctaSecondaryText}>Record Payment</Text>
-        </Pressable>
+        </PressableScale>
       </View>
 
       {/* Contact quick-actions — Stitch shows a single "mail" icon button here; the rest appear when the matching field is set (same behavior this screen already had). */}
       <View style={styles.iconRow}>
         {!!customer.email && (
-          <Pressable
+          <PressableScale
             accessibilityRole="button"
             accessibilityLabel="Email customer"
             testID="action-email"
@@ -378,10 +380,10 @@ export function CustomerDetailScreen({ navigation, route }: Props) {
             style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
           >
             <Feather name="mail" size={18} color={colors.textMuted} />
-          </Pressable>
+          </PressableScale>
         )}
         {!!customer.phone && (
-          <Pressable
+          <PressableScale
             accessibilityRole="button"
             accessibilityLabel="WhatsApp customer"
             testID="action-whatsapp"
@@ -389,10 +391,10 @@ export function CustomerDetailScreen({ navigation, route }: Props) {
             style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
           >
             <Feather name="message-circle" size={18} color={colors.textMuted} />
-          </Pressable>
+          </PressableScale>
         )}
         {!!customer.website && (
-          <Pressable
+          <PressableScale
             accessibilityRole="button"
             accessibilityLabel="Open website"
             testID="action-website"
@@ -400,10 +402,10 @@ export function CustomerDetailScreen({ navigation, route }: Props) {
             style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
           >
             <Feather name="globe" size={18} color={colors.textMuted} />
-          </Pressable>
+          </PressableScale>
         )}
         {!!customer.address && (
-          <Pressable
+          <PressableScale
             accessibilityRole="button"
             accessibilityLabel="Get directions"
             testID="action-directions"
@@ -411,16 +413,17 @@ export function CustomerDetailScreen({ navigation, route }: Props) {
             style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
           >
             <Feather name="map-pin" size={18} color={colors.textMuted} />
-          </Pressable>
+          </PressableScale>
         )}
       </View>
 
       {/* Interactive Segmented Tabs */}
       <View style={styles.tabsWrap}>
+        <SlidingHighlight index={activeTab === 'invoices' ? 0 : 1} count={2} inset={4} gap={4} style={styles.tabHighlight} />
         <Pressable
           testID="customer-detail-tab-invoices"
           onPress={() => setActiveTab('invoices')}
-          style={[styles.tab, activeTab === 'invoices' && styles.tabActive]}
+          style={styles.tab}
         >
           <Text style={[styles.tabText, activeTab === 'invoices' && styles.tabTextActive]}>Invoices</Text>
           <View style={styles.tabCount}>
@@ -430,7 +433,7 @@ export function CustomerDetailScreen({ navigation, route }: Props) {
         <Pressable
           testID="customer-detail-tab-payments"
           onPress={() => setActiveTab('payments')}
-          style={[styles.tab, activeTab === 'payments' && styles.tabActive]}
+          style={styles.tab}
         >
           <Text style={[styles.tabText, activeTab === 'payments' && styles.tabTextActive]}>Payments</Text>
           <View style={styles.tabCount}>
@@ -510,7 +513,7 @@ function InvoiceLedgerRow({
   const formatMoney = useInvoiceFormatMoney(invoice.currency);
 
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={`Open invoice ${invoice.invoiceNumber}`}
       testID={testID}
@@ -541,7 +544,7 @@ function InvoiceLedgerRow({
           {itemSummary(entry)}
         </Text>
       </View>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -693,7 +696,7 @@ const useStyles = makeStyles((colors) => ({
     paddingVertical: 9,
     borderRadius: 10,
   },
-  tabActive: { ...surfaces.raised(colors), backgroundColor: colors.surface },
+  tabHighlight: { ...surfaces.raised(colors), backgroundColor: colors.surface, borderRadius: 10 },
   tabText: { fontSize: 13, fontWeight: '700', color: colors.textMuted },
   tabTextActive: { color: colors.primary },
   tabCount: { paddingHorizontal: 6, paddingVertical: 1, borderRadius: 999, backgroundColor: colors.background },

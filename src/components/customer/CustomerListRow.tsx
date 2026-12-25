@@ -1,6 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text } from '@/components/shared/ScaledText';
 
 import { formatAmount } from '@/domain/business/currency';
@@ -75,7 +76,7 @@ export function CustomerListRow({ customer, balance, balanceStatus, onPress, onE
   const currencySymbol = useCurrencySymbol();
 
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={`Open ${customer.name}`}
       testID={testID}
@@ -127,7 +128,7 @@ export function CustomerListRow({ customer, balance, balanceStatus, onPress, onE
           </View>
         ) : (
           <View style={styles.actions}>
-            <Pressable
+            <PressableScale
               accessibilityRole="button"
               accessibilityLabel={`Edit ${customer.name}`}
               testID={testID ? `${testID}-edit` : undefined}
@@ -136,8 +137,8 @@ export function CustomerListRow({ customer, balance, balanceStatus, onPress, onE
               style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}
             >
               <Feather name="edit-2" size={15} color={colors.textMuted} />
-            </Pressable>
-            <Pressable
+            </PressableScale>
+            <PressableScale
               accessibilityRole="button"
               accessibilityLabel={`Delete ${customer.name}`}
               testID={testID ? `${testID}-delete` : undefined}
@@ -146,11 +147,11 @@ export function CustomerListRow({ customer, balance, balanceStatus, onPress, onE
               style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}
             >
               <Feather name="trash-2" size={15} color={colors.danger} />
-            </Pressable>
+            </PressableScale>
           </View>
         )}
       </View>
-    </Pressable>
+    </PressableScale>
   );
 }
 

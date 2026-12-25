@@ -1,7 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Pressable, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, View } from 'react-native';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text, TextInput } from '@/components/shared/ScaledText';
 
 import { guardBusinessWrite } from '@/components/account/guardBusinessWrite';
@@ -186,7 +187,7 @@ export function ItemListScreen({ navigation, route }: Props) {
             )}
           </View>
           {!requiredPricingMethodId && (
-            <Pressable
+            <PressableScale
               accessibilityRole="button"
               accessibilityLabel="Toggle sort order"
               testID="item-sort-toggle"
@@ -195,7 +196,7 @@ export function ItemListScreen({ navigation, route }: Props) {
             >
               <Feather name="repeat" size={16} color={colors.primary} />
               <Text style={styles.sortButtonText}>{sortMode === 'name' ? 'A-Z' : 'Price'}</Text>
-            </Pressable>
+            </PressableScale>
           )}
         </View>
 
@@ -281,7 +282,7 @@ export function ItemListScreen({ navigation, route }: Props) {
         />
       )}
 
-      <Pressable
+      <PressableScale
         accessibilityRole="button"
         accessibilityLabel="Add new item"
         testID="action-create-item"
@@ -290,7 +291,7 @@ export function ItemListScreen({ navigation, route }: Props) {
       >
         <Feather name="plus" size={18} color={colors.primaryText} />
         <Text style={styles.fabText}>Add Item</Text>
-      </Pressable>
+      </PressableScale>
     </View>
   );
 }

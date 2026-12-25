@@ -1,7 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React from 'react';
-import { Image, Pressable, View } from 'react-native';
+import { Image, View } from 'react-native';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text } from '@/components/shared/ScaledText';
 import QRCode from 'react-native-qrcode-svg';
 
@@ -90,7 +91,7 @@ function ActionRow({
   const { colors } = useTheme();
   const styles = useStyles();
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={label}
       testID={testID}
@@ -103,7 +104,7 @@ function ActionRow({
     >
       <Feather name={icon} size={18} color={primary ? colors.primaryText : colors.text} />
       <Text style={[styles.actionButtonText, primary && styles.actionButtonTextPrimary]}>{label}</Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 

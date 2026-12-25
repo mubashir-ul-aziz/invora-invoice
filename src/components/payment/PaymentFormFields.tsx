@@ -1,7 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
 import { Controller, useController, type Control } from 'react-hook-form';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text } from '@/components/shared/ScaledText';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
@@ -74,23 +75,23 @@ export function PaymentFormFields({ control, errors, minPaymentDate, onFullPay, 
         <PriceField name="amount" label="Amount Received *" control={control} errors={errors} maxAmount={maxAmount} />
         {!!onFullPay && (
           <View style={styles.presetRow}>
-            <Pressable
+            <PressableScale
               accessibilityRole="button"
               testID="full-pay-button"
               onPress={onFullPay}
               style={({ pressed }) => [styles.presetChip, styles.presetChipPrimary, pressed && styles.pressed]}
             >
               <Text style={styles.presetChipPrimaryText}>Pay in Full</Text>
-            </Pressable>
+            </PressableScale>
             {!!onHalfPay && (
-              <Pressable
+              <PressableScale
                 accessibilityRole="button"
                 testID="half-pay-button"
                 onPress={onHalfPay}
                 style={({ pressed }) => [styles.presetChip, pressed && styles.pressed]}
               >
                 <Text style={styles.presetChipText}>50%</Text>
-              </Pressable>
+              </PressableScale>
             )}
           </View>
         )}
@@ -140,7 +141,7 @@ function MethodField({ control }: { control: PaymentFormControl }) {
         const selected = value === option.value;
         const style = METHOD_STYLE[option.value as PaymentMethod];
         return (
-          <Pressable
+          <PressableScale
             key={option.value}
             accessibilityRole="radio"
             accessibilityLabel={PAYMENT_METHOD_LABELS[option.value as PaymentMethod]}
@@ -153,7 +154,7 @@ function MethodField({ control }: { control: PaymentFormControl }) {
             <Text style={[styles.methodLabel, selected && { color: style.fg, fontWeight: '700' }]} numberOfLines={1}>
               {option.label}
             </Text>
-          </Pressable>
+          </PressableScale>
         );
       })}
     </View>

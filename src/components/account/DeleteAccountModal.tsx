@@ -1,7 +1,9 @@
 import { Feather } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import React, { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
+import { OverlayModal } from '@/components/shared/OverlayModal';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text } from '@/components/shared/ScaledText';
 
 import { NO_EMAIL_APP_MESSAGE, openSupportEmail } from '@/components/help/supportEmail';
@@ -100,84 +102,71 @@ export function DeleteAccountModal({
   };
 
   return (
-    <Modal
+    <OverlayModal
       visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
-      statusBarTranslucent
+      onClose={onClose}
+      variant="dialog"
+      backdropColor="rgba(15, 23, 42, 0.55)"
+      backdropLabel="Close Delete Account"
+      backdropTestID="delete-account-modal-backdrop"
+      contentStyle={styles.dialogArea}
       testID="delete-account-modal"
     >
-      <View style={styles.backdrop}>
-        <Pressable
-          style={StyleSheet.absoluteFill}
-          accessibilityRole="button"
-          accessibilityLabel="Close Delete Account"
-          onPress={onClose}
-          testID="delete-account-modal-backdrop"
-        />
-        <View style={styles.card} accessibilityViewIsModal>
-          <ScrollView contentContainerStyle={styles.cardContent} bounces={false}>
-            <View style={styles.headerRow}>
-              <View style={styles.iconCircle}>
-                <Feather name="user-x" size={22} color={colors.danger} />
+      <View style={styles.card}>
+        <ScrollView contentContainerStyle={styles.cardContent} bounces={false}>
+          <View style={styles.headerRow}>
+            <View style={styles.iconCircle}>
+              <Feather name="user-x" size={22} color={colors.danger} />
+            </View>
+            <Text style={styles.title} accessibilityRole="header">
+              Delete your account
+            </Text>
+          </View>
+
+          <View style={styles.points}>
+            {POINTS.map((point) => (
+              <View key={point.icon} style={styles.pointRow}>
+                <Feather name={point.icon} size={16} color={colors.textMuted} style={styles.pointIcon} />
+                <Text style={styles.pointText}>{point.text}</Text>
               </View>
-              <Text style={styles.title} accessibilityRole="header">
-                Delete your account
-              </Text>
-            </View>
+            ))}
+          </View>
 
-            <View style={styles.points}>
-              {POINTS.map((point) => (
-                <View key={point.icon} style={styles.pointRow}>
-                  <Feather name={point.icon} size={16} color={colors.textMuted} style={styles.pointIcon} />
-                  <Text style={styles.pointText}>{point.text}</Text>
-                </View>
-              ))}
-            </View>
+          {supportEmail ? (
+            <Text style={styles.caption} selectable testID="delete-account-support-email">
+              Requests go to {supportEmail}
+            </Text>
+          ) : null}
 
-            {supportEmail ? (
-              <Text style={styles.caption} selectable testID="delete-account-support-email">
-                Requests go to {supportEmail}
-              </Text>
-            ) : null}
-
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Request Account Deletion"
-              accessibilityState={{ disabled: sending }}
-              disabled={sending}
-              onPress={onRequest}
-              testID="delete-account-request"
-              style={({ pressed }) => [styles.dangerButton, pressed && styles.pressed]}
-            >
-              <Feather name="mail" size={18} color={colors.primaryText} />
-              <Text style={styles.dangerButtonText}>Request Account Deletion</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Cancel"
-              onPress={onClose}
-              testID="delete-account-cancel"
-              style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}
-            >
-              <Text style={styles.secondaryButtonText}>Cancel</Text>
-            </Pressable>
-          </ScrollView>
-        </View>
+          <PressableScale
+            accessibilityRole="button"
+            accessibilityLabel="Request Account Deletion"
+            accessibilityState={{ disabled: sending }}
+            disabled={sending}
+            onPress={onRequest}
+            testID="delete-account-request"
+            style={({ pressed }) => [styles.dangerButton, pressed && styles.pressed]}
+          >
+            <Feather name="mail" size={18} color={colors.primaryText} />
+            <Text style={styles.dangerButtonText}>Request Account Deletion</Text>
+          </PressableScale>
+          <PressableScale
+            accessibilityRole="button"
+            accessibilityLabel="Cancel"
+            onPress={onClose}
+            testID="delete-account-cancel"
+            style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}
+          >
+            <Text style={styles.secondaryButtonText}>Cancel</Text>
+          </PressableScale>
+        </ScrollView>
       </View>
-    </Modal>
+    </OverlayModal>
   );
 }
 
 const useStyles = makeStyles((colors) => ({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.55)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: spacing.lg,
-  },
+  dialogArea: { alignItems: 'center', padding: spacing.lg },
   card: {
     ...surfaces.modal(colors),
     width: '100%',

@@ -1,8 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+import { OverlayModal } from '@/components/shared/OverlayModal';
 import { Text } from '@/components/shared/ScaledText';
-import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 
 import { DropdownPicker } from '@/components/business/DropdownPicker';
 import { ActionButton } from '@/components/businessCard/ActionButton';
@@ -194,51 +194,55 @@ export function UnitOptionPicker({ label, kind, value, onChange, testID, labelSu
             <Feather name="chevron-down" size={18} color={colors.textMuted} />
           </Pressable>
 
-          <Modal transparent animationType="fade" visible={listOpen} onRequestClose={closeList}>
-            <Pressable style={styles.backdrop} onPress={closeList} testID={testID ? `${testID}-backdrop` : undefined}>
-              <Pressable style={[styles.sheet, styles.listSheet]} onPress={() => undefined}>
-                <Text style={styles.sheetTitle}>{label.replace(/\s*\*$/, '')}</Text>
-                <ScrollView style={styles.listScroll} keyboardShouldPersistTaps="handled" testID={testID ? `${testID}-list` : undefined}>
-                  {sections.current.map((option) => renderOption(option, suffixed(option)))}
+          <OverlayModal
+            visible={listOpen}
+            onClose={closeList}
+            variant="dialog"
+            backdropColor="rgba(0,0,0,0.4)"
+            backdropTestID={testID ? `${testID}-backdrop` : undefined}
+          >
+            <View style={[styles.sheet, styles.listSheet]}>
+              <Text style={styles.sheetTitle}>{label.replace(/\s*\*$/, '')}</Text>
+              <ScrollView style={styles.listScroll} keyboardShouldPersistTaps="handled" testID={testID ? `${testID}-list` : undefined}>
+                {sections.current.map((option) => renderOption(option, suffixed(option)))}
 
-                  {sections.others.length > 0 && (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="All Units"
-                      accessibilityState={{ expanded: allUnitsExpanded }}
-                      testID={testID ? `${testID}-all-units` : undefined}
-                      onPress={() => setAllUnitsExpanded((open) => !open)}
-                      style={({ pressed }) => [styles.option, styles.allUnitsRow, pressed && styles.optionPressed]}
-                    >
-                      <Text style={styles.allUnitsLabel}>All Units</Text>
-                      <Feather name={allUnitsExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.primary} />
-                    </Pressable>
-                  )}
-
-                  {allUnitsExpanded &&
-                    sections.others.map((group) => (
-                      <View key={group.kind} testID={testID ? `${testID}-group-${group.kind}` : undefined}>
-                        <Text style={styles.groupTitle}>{group.title}</Text>
-                        {group.options.map((option) => renderOption(option, option.label))}
-                      </View>
-                    ))}
-                </ScrollView>
-
-                {!labelSuffix && (
-                  // Outside the scroll area so it is always reachable, however long the list gets.
+                {sections.others.length > 0 && (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel="Add custom unit"
-                    testID={testID ? `${testID}-option-${ADD_CUSTOM_UNIT}` : undefined}
-                    onPress={() => selectFromList(ADD_CUSTOM_UNIT)}
-                    style={({ pressed }) => [styles.option, styles.addCustomRow, pressed && styles.optionPressed]}
+                    accessibilityLabel="All Units"
+                    accessibilityState={{ expanded: allUnitsExpanded }}
+                    testID={testID ? `${testID}-all-units` : undefined}
+                    onPress={() => setAllUnitsExpanded((open) => !open)}
+                    style={({ pressed }) => [styles.option, styles.allUnitsRow, pressed && styles.optionPressed]}
                   >
-                    <Text style={styles.addCustomLabel}>+ Add custom unit</Text>
+                    <Text style={styles.allUnitsLabel}>All Units</Text>
+                    <Feather name={allUnitsExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.primary} />
                   </Pressable>
                 )}
-              </Pressable>
-            </Pressable>
-          </Modal>
+
+                {allUnitsExpanded &&
+                  sections.others.map((group) => (
+                    <View key={group.kind} testID={testID ? `${testID}-group-${group.kind}` : undefined}>
+                      <Text style={styles.groupTitle}>{group.title}</Text>
+                      {group.options.map((option) => renderOption(option, option.label))}
+                    </View>
+                  ))}
+              </ScrollView>
+
+              {!labelSuffix && (
+                // Outside the scroll area so it is always reachable, however long the list gets.
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Add custom unit"
+                  testID={testID ? `${testID}-option-${ADD_CUSTOM_UNIT}` : undefined}
+                  onPress={() => selectFromList(ADD_CUSTOM_UNIT)}
+                  style={({ pressed }) => [styles.option, styles.addCustomRow, pressed && styles.optionPressed]}
+                >
+                  <Text style={styles.addCustomLabel}>+ Add custom unit</Text>
+                </Pressable>
+              )}
+            </View>
+          </OverlayModal>
         </View>
       ) : (
         <DropdownPicker
@@ -254,50 +258,44 @@ export function UnitOptionPicker({ label, kind, value, onChange, testID, labelSu
         />
       )}
 
-      <Modal transparent animationType="fade" visible={modalOpen} onRequestClose={closeModal}>
-        {/* Shrinks above the keyboard so the centered sheet (and its input) stays in view. */}
-        <KeyboardAvoidingView behavior="padding" style={styles.keyboardArea}>
-          <Pressable style={styles.backdrop} onPress={closeModal} testID={testID ? `${testID}-custom-backdrop` : undefined}>
-            {/* Swallow taps inside the sheet so they don't fall through to the backdrop's dismiss handler. */}
-            <Pressable style={styles.sheet} onPress={() => undefined}>
-              <Text style={styles.sheetTitle}>Add custom unit</Text>
-              <FormField
-                label="Unit name"
-                value={draft}
-                onChangeText={(text) => {
-                  setDraft(text);
-                  setDraftError(undefined);
-                }}
-                error={draftError}
-                placeholder="e.g. roll, sqft, bag"
-                autoFocus
-                testID={testID ? `${testID}-custom-input` : undefined}
-              />
-              <View style={styles.sheetActions}>
-                <ActionButton label="Cancel" onPress={closeModal} testID={testID ? `${testID}-custom-cancel` : undefined} />
-                <ActionButton
-                  label="Add"
-                  variant="primary"
-                  onPress={handleSaveCustomUnit}
-                  testID={testID ? `${testID}-custom-save` : undefined}
-                />
-              </View>
-            </Pressable>
-          </Pressable>
-        </KeyboardAvoidingView>
-      </Modal>
+      <OverlayModal
+        visible={modalOpen}
+        onClose={closeModal}
+        variant="dialog"
+        backdropColor="rgba(0,0,0,0.4)"
+        backdropTestID={testID ? `${testID}-custom-backdrop` : undefined}
+        avoidKeyboard
+      >
+        <View style={styles.sheet}>
+          <Text style={styles.sheetTitle}>Add custom unit</Text>
+          <FormField
+            label="Unit name"
+            value={draft}
+            onChangeText={(text) => {
+              setDraft(text);
+              setDraftError(undefined);
+            }}
+            error={draftError}
+            placeholder="e.g. roll, sqft, bag"
+            autoFocus
+            testID={testID ? `${testID}-custom-input` : undefined}
+          />
+          <View style={styles.sheetActions}>
+            <ActionButton label="Cancel" onPress={closeModal} testID={testID ? `${testID}-custom-cancel` : undefined} />
+            <ActionButton
+              label="Add"
+              variant="primary"
+              onPress={handleSaveCustomUnit}
+              testID={testID ? `${testID}-custom-save` : undefined}
+            />
+          </View>
+        </View>
+      </OverlayModal>
     </>
   );
 }
 
 const useStyles = makeStyles((colors) => ({
-  keyboardArea: { flex: 1 },
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.4)',
-    justifyContent: 'center',
-    padding: 24,
-  },
   sheet: {
     ...surfaces.modal(colors),
     padding: 16,

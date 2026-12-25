@@ -1,4 +1,4 @@
-import { act, fireEvent, render, within } from '@testing-library/react-native';
+import { act, fireEvent, render, within, waitFor } from '@testing-library/react-native';
 import React from 'react';
 import { Dimensions, StyleSheet, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -207,7 +207,7 @@ describe('PaymentMethodsScreen cards', () => {
     await fireEvent.press(view.getByTestId('payment-method-sheet-edit'));
 
     expect(navigation.navigate).toHaveBeenCalledWith('PaymentMethodForm', { methodId: 'pm1' });
-    expect(view.queryByTestId('payment-method-sheet')).toBeNull();
+    await waitFor(() => expect(view.queryByTestId('payment-method-sheet')).toBeNull());
   });
 });
 

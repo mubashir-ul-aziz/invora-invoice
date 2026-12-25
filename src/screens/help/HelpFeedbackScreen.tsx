@@ -2,7 +2,8 @@ import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Constants from 'expo-constants';
 import React, { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text } from '@/components/shared/ScaledText';
 
 import { FormField } from '@/components/businessCard/FormField';
@@ -89,7 +90,7 @@ export function HelpFeedbackScreen({ supportEmail: supportEmailOverride, emailCl
         {FEEDBACK_CATEGORIES.map((option) => {
           const isSelected = option.value === category;
           return (
-            <Pressable
+            <PressableScale
               key={option.value}
               accessibilityRole="radio"
               accessibilityState={{ checked: isSelected }}
@@ -107,7 +108,7 @@ export function HelpFeedbackScreen({ supportEmail: supportEmailOverride, emailCl
                 <Text style={styles.optionLabel}>{option.label}</Text>
                 <Text style={styles.optionDescription}>{option.description}</Text>
               </View>
-            </Pressable>
+            </PressableScale>
           );
         })}
       </View>

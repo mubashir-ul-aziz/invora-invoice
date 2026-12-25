@@ -1,7 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import React, { useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable } from 'react-native';
+import { ActivityIndicator, Alert, Linking } from 'react-native';
 
+import { PressableScale } from '@/components/shared/PressableScale';
 import { isDictationSupported, useDictation } from '@/lib/speech/useDictation';
 import { toast } from '@/state/toastStore';
 import { MIN_TOUCH_TARGET, radius } from '@/theme/colors';
@@ -129,7 +130,7 @@ function DictationButtonInner({
 
   return (
     <>
-      <Pressable
+      <PressableScale
         onPress={handlePress}
         disabled={disabled || requesting}
         accessibilityRole="button"
@@ -143,7 +144,7 @@ function DictationButtonInner({
         ) : (
           <Feather name="mic" size={20} color={colors.primary} />
         )}
-      </Pressable>
+      </PressableScale>
       <DictationSheet
         visible={open}
         state={dictation.state}

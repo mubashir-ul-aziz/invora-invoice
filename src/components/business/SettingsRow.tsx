@@ -1,6 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text } from '@/components/shared/ScaledText';
 
 import { Glyph, type GlyphName } from '@/components/shared/CurrencyIcon';
@@ -23,7 +24,7 @@ export function SettingsRow({ label, description, onPress, testID, icon, tag }: 
   const { colors } = useTheme();
   const styles = useStyles();
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={label}
       testID={testID}
@@ -47,7 +48,7 @@ export function SettingsRow({ label, description, onPress, testID, icon, tag }: 
         {!!description && <Text style={styles.description}>{description}</Text>}
       </View>
       <Feather name="chevron-right" size={18} color={colors.textMuted} />
-    </Pressable>
+    </PressableScale>
   );
 }
 

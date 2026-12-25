@@ -1,7 +1,8 @@
 import React from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { OverlayModal } from '@/components/shared/OverlayModal';
 import { radius, spacing } from '@/theme/colors';
 import { makeStyles } from '@/theme/theme';
 
@@ -46,40 +47,29 @@ export function BottomSheet({
   const maxHeight = Math.round(windowHeight * maxHeightRatio);
 
   return (
-    <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
-      <View style={styles.root}>
-        <Pressable
-          style={[StyleSheet.absoluteFill, styles.backdrop]}
-          onPress={onClose}
-          accessibilityRole="button"
-          accessibilityLabel="Close"
-          testID={`${testID}-backdrop`}
-        />
-        <View
-          style={[styles.sheet, { maxHeight }, !footer && { paddingBottom: insets.bottom + spacing.lg }]}
-          accessibilityLabel={accessibilityLabel}
-          testID={testID}
+    <OverlayModal visible={visible} onClose={onClose} variant="sheet" backdropTestID={`${testID}-backdrop`}>
+      <View
+        style={[styles.sheet, { maxHeight }, !footer && { paddingBottom: insets.bottom + spacing.lg }]}
+        accessibilityLabel={accessibilityLabel}
+        testID={testID}
+      >
+        <View style={styles.handle} />
+        {header ? <View style={styles.header}>{header}</View> : null}
+        <ScrollView
+          style={styles.body}
+          contentContainerStyle={styles.bodyContent}
+          keyboardShouldPersistTaps="handled"
+          testID={`${testID}-scroll`}
         >
-          <View style={styles.handle} />
-          {header ? <View style={styles.header}>{header}</View> : null}
-          <ScrollView
-            style={styles.body}
-            contentContainerStyle={styles.bodyContent}
-            keyboardShouldPersistTaps="handled"
-            testID={`${testID}-scroll`}
-          >
-            {children}
-          </ScrollView>
-          {footer ? <View style={{ paddingBottom: insets.bottom }}>{footer}</View> : null}
-        </View>
+          {children}
+        </ScrollView>
+        {footer ? <View style={{ paddingBottom: insets.bottom }}>{footer}</View> : null}
       </View>
-    </Modal>
+    </OverlayModal>
   );
 }
 
 const useStyles = makeStyles((colors) => ({
-  root: { flex: 1, justifyContent: 'flex-end' },
-  backdrop: { backgroundColor: 'rgba(15, 23, 42, 0.45)' },
   sheet: {
     backgroundColor: colors.surface,
     borderTopLeftRadius: radius.xl,

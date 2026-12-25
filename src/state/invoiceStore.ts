@@ -153,6 +153,8 @@ export function createInvoiceStore(
   // Serializes create(): the limit check, the insert and the usage counter
   // bump must not interleave, or two quick taps could both pass the check.
   let createQueue: Promise<unknown> = Promise.resolve();
+  /** The filter `entries` was loaded with; null before the first load. */
+  let loadedFilter: InvoiceFilter | null = null;
 
   return create<InvoiceState>((set, get) => ({
     status: 'idle',
@@ -166,9 +168,17 @@ export function createInvoiceStore(
     },
 
     load: async () => {
-      set({ status: 'loading', error: null });
+      const filter = get().filter;
+      const { status, entries: shown } = get();
+      // Keep the current list on screen while it reloads, rather than blanking it to a spinner. Not when it belongs to
+      // another customer, and not when an empty list was only empty because of a different search.
+      const keepShowing =
+        status === 'ready' &&
+        loadedFilter !== null &&
+        loadedFilter.customerId === filter.customerId &&
+        (shown.length > 0 || (loadedFilter.searchText === filter.searchText && loadedFilter.status === filter.status));
+      set({ status: keepShowing ? 'ready' : 'loading', error: null });
       try {
-        const filter = get().filter;
         const invoices = await invoiceRepository.list(filter);
         const amounts = await paymentTotalsRepository.getTotalPaidForInvoices(
           invoices.map((invoice) => invoice.id),
@@ -176,6 +186,7 @@ export function createInvoiceStore(
         const entries = invoices
           .map((invoice) => withStatus(invoice, amounts[invoice.id] ?? 0))
           .filter((entry) => filter.status === 'all' || entry.status === filter.status);
+        loadedFilter = filter;
         set({ entries, status: 'ready' });
       } catch (err) {
         set({ status: 'error', error: err instanceof Error ? err.message : String(err) });

@@ -1,6 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
+import { OverlayModal } from '@/components/shared/OverlayModal';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text } from '@/components/shared/ScaledText';
 
 import { UsageMeter } from '@/components/subscription/UsageMeter';
@@ -36,62 +38,61 @@ export function InvoiceLimitModal({ visible, usage, planLabel, onUpgrade, onDism
   const copy = describeInvoiceLimitReached(usage?.limit);
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onDismiss} testID={testID ?? 'invoice-limit-modal'}>
-      <View style={styles.backdrop}>
-        <Pressable style={StyleSheet.absoluteFill} accessibilityLabel="Dismiss" onPress={onDismiss} testID="invoice-limit-modal-backdrop" />
-        <View style={styles.sheet}>
-          <View style={styles.iconCircle}>
-            <Feather name="lock" size={24} color={colors.primary} />
-          </View>
-
-          <Text style={styles.title}>{copy.title}</Text>
-          <Text style={styles.message}>{copy.message}</Text>
-
-          <View style={styles.usageCard} testID="invoice-limit-modal-usage">
-            <View style={styles.usageTopRow}>
-              <Text style={styles.usagePlanLabel}>{planLabel}</Text>
-              {usage && (
-                <Text style={styles.usageCount}>
-                  {usage.used}
-                  {usage.limit !== null ? ` / ${usage.limit}` : ''}
-                </Text>
-              )}
-            </View>
-            <UsageMeter usage={usage} />
-          </View>
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="View plans"
-            testID="invoice-limit-modal-upgrade"
-            onPress={onUpgrade}
-            style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}
-          >
-            <Feather name="arrow-up-circle" size={16} color={colors.primaryText} />
-            <Text style={styles.primaryButtonText}>View Plans</Text>
-          </Pressable>
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Not now"
-            testID="invoice-limit-modal-dismiss"
-            onPress={onDismiss}
-            style={({ pressed }) => [styles.dismissButton, pressed && styles.pressed]}
-          >
-            <Text style={styles.dismissText}>Not now</Text>
-          </Pressable>
+    <OverlayModal
+      visible={visible}
+      onClose={onDismiss}
+      variant="sheet"
+      backdropLabel="Dismiss"
+      backdropTestID="invoice-limit-modal-backdrop"
+      testID={testID ?? 'invoice-limit-modal'}
+    >
+      <View style={styles.sheet}>
+        <View style={styles.iconCircle}>
+          <Feather name="lock" size={24} color={colors.primary} />
         </View>
+
+        <Text style={styles.title}>{copy.title}</Text>
+        <Text style={styles.message}>{copy.message}</Text>
+
+        <View style={styles.usageCard} testID="invoice-limit-modal-usage">
+          <View style={styles.usageTopRow}>
+            <Text style={styles.usagePlanLabel}>{planLabel}</Text>
+            {usage && (
+              <Text style={styles.usageCount}>
+                {usage.used}
+                {usage.limit !== null ? ` / ${usage.limit}` : ''}
+              </Text>
+            )}
+          </View>
+          <UsageMeter usage={usage} />
+        </View>
+
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel="View plans"
+          testID="invoice-limit-modal-upgrade"
+          onPress={onUpgrade}
+          style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}
+        >
+          <Feather name="arrow-up-circle" size={16} color={colors.primaryText} />
+          <Text style={styles.primaryButtonText}>View Plans</Text>
+        </PressableScale>
+
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel="Not now"
+          testID="invoice-limit-modal-dismiss"
+          onPress={onDismiss}
+          style={({ pressed }) => [styles.dismissButton, pressed && styles.pressed]}
+        >
+          <Text style={styles.dismissText}>Not now</Text>
+        </PressableScale>
       </View>
-    </Modal>
+    </OverlayModal>
   );
 }
 
 const useStyles = makeStyles((colors) => ({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.45)',
-    justifyContent: 'flex-end',
-  },
   sheet: {
     backgroundColor: colors.surface,
     borderTopLeftRadius: radius.xl,

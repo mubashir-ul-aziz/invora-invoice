@@ -1,7 +1,9 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Alert, View } from 'react-native';
+import { AnimatedRows } from '@/components/shared/AnimatedRows';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text } from '@/components/shared/ScaledText';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
@@ -26,11 +28,16 @@ import { useInvoiceSettingsStore } from '@/state/invoiceSettingsStore';
 import { useInvoiceTypeStore } from '@/state/invoiceTypeStore';
 import { toast } from '@/state/toastStore';
 import { surfaces } from '@/theme/surfaces';
+import { useStableKeys } from '@/lib/useStableKeys';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 import { SHOW_CATALOG_ADD_BUTTON } from './invoiceItemsVisibility';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CreateInvoiceItems'>;
+
+const ITEMS_GAP = 8;
+/** New lines are added from another screen, so wait until that one has mostly slid away. */
+const ROW_ENTER_DELAY_MS = 200;
 
 /**
  * "Create Invoice – Items", restyled to match the Stitch "Line Items"
@@ -71,6 +78,7 @@ export function CreateInvoiceItemsScreen({ navigation }: Props) {
   });
 
   const totals = calculateInvoiceTotals(draft.items.map(toLineCalcInput), draft.invoiceTypeId);
+  const lineKeys = useStableKeys(draft.items);
 
   /**
    * §19 of the brief: an invoice with zero items can switch Pricing Method
@@ -259,42 +267,43 @@ export function CreateInvoiceItemsScreen({ navigation }: Props) {
               </View>
             </View>
 
-            {draft.items.length === 0 && (
-              <View style={styles.emptyCard}>
-                <View style={styles.emptyIconCircle}>
-                  <Feather name="package" size={22} color={colors.textMuted} />
+            <AnimatedRows gap={ITEMS_GAP} enterDelay={ROW_ENTER_DELAY_MS}>
+              {draft.items.length === 0 && (
+                <View key="empty" style={styles.emptyCard}>
+                  <View style={styles.emptyIconCircle}>
+                    <Feather name="package" size={22} color={colors.textMuted} />
+                  </View>
+                  <Text style={styles.emptyTitle} testID="invoice-items-empty">
+                    No items added yet
+                  </Text>
+                  <Text style={styles.emptySubtitle}>Tap "Add Line Item" below to add what you sold.</Text>
                 </View>
-                <Text style={styles.emptyTitle} testID="invoice-items-empty">
-                  No items added yet
-                </Text>
-                <Text style={styles.emptySubtitle}>Tap "Add Line Item" below to add what you sold.</Text>
-              </View>
-            )}
-
-            {draft.items.map((line, index) => {
-              const calc = calculateLineTotal(toLineCalcInput(line), draft.invoiceTypeId);
-              return (
-                <InvoiceLineRow
-                  key={index}
-                  itemName={line.itemName}
-                  quantity={line.quantity}
-                  unit={line.unit}
-                  measurementLabel={describeLineMeasurement(draft.invoiceTypeId, line)}
-                  priceMode={line.priceMode}
-                  unitPrice={line.unitPrice}
-                  lineTotal={calc.lineTotal}
-                  discountPercent={line.discountPercent}
-                  taxPercent={line.taxPercent}
-                  onPress={() => navigation.navigate('EditInvoiceLine', { lineIndex: index })}
-                  onEdit={() => navigation.navigate('EditInvoiceLine', { lineIndex: index })}
-                  onDelete={() => handleRemoveLine(index)}
-                  testID={`invoice-line-${index}`}
-                />
-              );
-            })}
+              )}
+              {draft.items.map((line, index) => {
+                const calc = calculateLineTotal(toLineCalcInput(line), draft.invoiceTypeId);
+                return (
+                  <InvoiceLineRow
+                    key={lineKeys[index]}
+                    itemName={line.itemName}
+                    quantity={line.quantity}
+                    unit={line.unit}
+                    measurementLabel={describeLineMeasurement(draft.invoiceTypeId, line)}
+                    priceMode={line.priceMode}
+                    unitPrice={line.unitPrice}
+                    lineTotal={calc.lineTotal}
+                    discountPercent={line.discountPercent}
+                    taxPercent={line.taxPercent}
+                    onPress={() => navigation.navigate('EditInvoiceLine', { lineIndex: index })}
+                    onEdit={() => navigation.navigate('EditInvoiceLine', { lineIndex: index })}
+                    onDelete={() => handleRemoveLine(index)}
+                    testID={`invoice-line-${index}`}
+                  />
+                );
+              })}
+            </AnimatedRows>
 
             {SHOW_CATALOG_ADD_BUTTON && (
-              <Pressable
+              <PressableScale
                 accessibilityRole="button"
                 accessibilityLabel="Add Line Item"
                 testID="action-add-item"
@@ -303,11 +312,11 @@ export function CreateInvoiceItemsScreen({ navigation }: Props) {
               >
                 <Feather name="plus-circle" size={18} color={colors.primary} />
                 <Text style={styles.addItemButtonText}>Add Line Item</Text>
-              </Pressable>
+              </PressableScale>
             )}
             {/* The custom-line flow, now the one visible way to add a line — labelled
                 simply "Add Line Item" and styled as the primary add button. */}
-            <Pressable
+            <PressableScale
               accessibilityRole="button"
               accessibilityLabel="Add Line Item"
               testID="action-add-manual-line"
@@ -316,7 +325,7 @@ export function CreateInvoiceItemsScreen({ navigation }: Props) {
             >
               <Feather name="plus-circle" size={18} color={colors.primary} />
               <Text style={styles.addItemButtonText}>Add Line Item</Text>
-            </Pressable>
+            </PressableScale>
           </View>
         </KeyboardAvoidingScreen>
       </View>
@@ -364,7 +373,7 @@ const useStyles = makeStyles((colors) => ({
     gap: 4,
   },
 
-  itemsSection: { gap: 8 },
+  itemsSection: { gap: ITEMS_GAP },
   itemsHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   itemsHeaderLeft: { flexDirection: 'row', alignItems: 'baseline', gap: 6, flexShrink: 1 },
   sectionTitle: { fontSize: 15, fontWeight: '700', color: colors.text },

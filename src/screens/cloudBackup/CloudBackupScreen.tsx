@@ -1,7 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text } from '@/components/shared/ScaledText';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
@@ -155,7 +156,7 @@ export function CloudBackupScreen({ navigation }: Props) {
             <Text style={styles.warningBody}>
               Avoid interrupted backups — upgrade to the {plusPlan.label} plan for more room.
             </Text>
-            <Pressable
+            <PressableScale
               accessibilityRole="button"
               accessibilityLabel="Upgrade storage plan"
               onPress={() => navigation.navigate('UpgradeStorage')}
@@ -163,7 +164,7 @@ export function CloudBackupScreen({ navigation }: Props) {
             >
               <Text style={styles.warningButtonText}>Upgrade Storage Plan</Text>
               <Feather name="arrow-right" size={14} color={colors.primaryText} />
-            </Pressable>
+            </PressableScale>
           </View>
         </View>
       )}
@@ -205,7 +206,7 @@ export function CloudBackupScreen({ navigation }: Props) {
       </View>
       {busy && <ActivityIndicator color={colors.primary} testID="cloud-backup-busy" />}
 
-      <Pressable
+      <PressableScale
         accessibilityRole="button"
         accessibilityLabel="View cloud backup history"
         testID="cloud-backup-history-link"
@@ -222,7 +223,7 @@ export function CloudBackupScreen({ navigation }: Props) {
           </Text>
         </View>
         <Feather name="chevron-right" size={18} color={colors.textMuted} />
-      </Pressable>
+      </PressableScale>
     </ScrollView>
   );
 }

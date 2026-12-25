@@ -1,9 +1,11 @@
 import { Feather } from '@expo/vector-icons';
 import React, { useContext, useEffect } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
+import { OverlayModal } from '@/components/shared/OverlayModal';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { MAX_FONT_SCALE, Text } from '@/components/shared/ScaledText';
 import { VOLUME_BAR_COUNT } from '@/lib/speech/dictationConfig';
 import type { DictationState } from '@/lib/speech/useDictation';
@@ -87,100 +89,99 @@ export function DictationSheet({
   const placeholder = paused ? 'Paused' : 'Listening…';
 
   return (
-    <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onCancel}>
-      <View style={styles.root}>
-        <Pressable
-          style={[StyleSheet.absoluteFill, styles.backdrop]}
-          onPress={onCancel}
-          accessibilityRole="button"
-          accessibilityLabel="Cancel dictation"
-          testID="dictation-backdrop"
-        />
-        <View style={[styles.sheet, { paddingBottom: bottomInset + spacing.lg }]} testID="dictation-sheet">
-          <View style={styles.handle} />
+    <OverlayModal
+      visible={visible}
+      onClose={onCancel}
+      variant="sheet"
+      // Same dim as the app's other modals (HelpSupportModal).
+      backdropColor="rgba(15, 23, 42, 0.55)"
+      backdropLabel="Cancel dictation"
+      backdropTestID="dictation-backdrop"
+    >
+      <View style={[styles.sheet, { paddingBottom: bottomInset + spacing.lg }]} testID="dictation-sheet">
+        <View style={styles.handle} />
 
-          <ScrollView style={{ maxHeight: transcriptMaxHeight }} testID="dictation-transcript-scroll">
-            <Text
-              style={[styles.transcript, !transcript && styles.transcriptPlaceholder]}
-              accessibilityLiveRegion="polite"
-              testID="dictation-transcript"
-            >
-              {transcript || placeholder}
-            </Text>
-          </ScrollView>
+        <ScrollView style={{ maxHeight: transcriptMaxHeight }} testID="dictation-transcript-scroll">
+          <Text
+            style={[styles.transcript, !transcript && styles.transcriptPlaceholder]}
+            accessibilityLiveRegion="polite"
+            testID="dictation-transcript"
+          >
+            {transcript || placeholder}
+          </Text>
+        </ScrollView>
 
-          {listening && <Text style={styles.hint}>{DICTATION_HINT}</Text>}
-          {paused && <Text style={styles.hint}>Paused. Tap the mic to keep talking, or ✓ to insert.</Text>}
-          {!!notice && <Text style={styles.hint} testID="dictation-notice">{notice}</Text>}
-          {tooFar && (
-            <Text style={styles.error} accessibilityRole="alert" accessibilityLiveRegion="assertive" testID="dictation-too-far">
-              {TOO_FAR_MESSAGE}
-            </Text>
-          )}
-          {!!errorMessage && (
-            <Text style={styles.error} accessibilityRole="alert" accessibilityLiveRegion="assertive" testID="dictation-error">
-              {errorMessage}
-            </Text>
-          )}
+        {listening && <Text style={styles.hint}>{DICTATION_HINT}</Text>}
+        {paused && <Text style={styles.hint}>Paused. Tap the mic to keep talking, or ✓ to insert.</Text>}
+        {!!notice && <Text style={styles.hint} testID="dictation-notice">{notice}</Text>}
+        {tooFar && (
+          <Text style={styles.error} accessibilityRole="alert" accessibilityLiveRegion="assertive" testID="dictation-too-far">
+            {TOO_FAR_MESSAGE}
+          </Text>
+        )}
+        {!!errorMessage && (
+          <Text style={styles.error} accessibilityRole="alert" accessibilityLiveRegion="assertive" testID="dictation-error">
+            {errorMessage}
+          </Text>
+        )}
 
-          {/* Row 1: level graph + elapsed time */}
-          <View style={styles.levelRow}>
-            <VoiceLevelBars levels={volumeHistory} active={listening} />
-            <Text
-              style={styles.timer}
-              accessibilityLabel={`Elapsed ${formatElapsed(elapsedMs)}`}
-              testID="dictation-timer"
-            >
-              {formatElapsed(elapsedMs)}
-            </Text>
-          </View>
+        {/* Row 1: level graph + elapsed time */}
+        <View style={styles.levelRow}>
+          <VoiceLevelBars levels={volumeHistory} active={listening} />
+          <Text
+            style={styles.timer}
+            accessibilityLabel={`Elapsed ${formatElapsed(elapsedMs)}`}
+            testID="dictation-timer"
+          >
+            {formatElapsed(elapsedMs)}
+          </Text>
+        </View>
 
-          {/* Row 2: Cancel · Pause/Resume · Confirm */}
-          <View style={styles.buttonRow}>
-            <Pressable
-              onPress={onCancel}
-              accessibilityRole="button"
-              accessibilityLabel="Cancel dictation"
-              testID="dictation-cancel"
-              style={({ pressed }) => [styles.roundButton, styles.cancelButton, pressed && styles.pressed]}
-            >
-              <Feather name="x" size={24} color={colors.primaryText} />
-            </Pressable>
-            <Pressable
-              onPress={onTogglePause}
-              disabled={!listening && !paused}
-              accessibilityRole="button"
-              accessibilityLabel={paused ? 'Resume dictation' : 'Pause dictation'}
-              accessibilityState={{ disabled: !listening && !paused }}
-              testID="dictation-pause"
-              style={({ pressed }) => [
-                styles.roundButton,
-                styles.neutralButton,
-                !listening && !paused && styles.disabled,
-                pressed && styles.pressed,
-              ]}
-            >
-              <Feather name={paused ? 'mic' : 'pause'} size={24} color={colors.text} />
-            </Pressable>
-            <Pressable
-              onPress={onConfirm}
-              disabled={finalizing}
-              accessibilityRole="button"
-              accessibilityLabel="Insert dictated text"
-              accessibilityState={{ disabled: finalizing, busy: finalizing }}
-              testID="dictation-confirm"
-              style={({ pressed }) => [styles.roundButton, styles.confirmButton, pressed && styles.pressed]}
-            >
-              {finalizing ? (
-                <ActivityIndicator color={colors.primaryText} testID="dictation-confirm-spinner" />
-              ) : (
-                <Feather name="check" size={24} color={colors.primaryText} />
-              )}
-            </Pressable>
-          </View>
+        {/* Row 2: Cancel · Pause/Resume · Confirm */}
+        <View style={styles.buttonRow}>
+          <PressableScale
+            onPress={onCancel}
+            accessibilityRole="button"
+            accessibilityLabel="Cancel dictation"
+            testID="dictation-cancel"
+            style={({ pressed }) => [styles.roundButton, styles.cancelButton, pressed && styles.pressed]}
+          >
+            <Feather name="x" size={24} color={colors.primaryText} />
+          </PressableScale>
+          <PressableScale
+            onPress={onTogglePause}
+            disabled={!listening && !paused}
+            accessibilityRole="button"
+            accessibilityLabel={paused ? 'Resume dictation' : 'Pause dictation'}
+            accessibilityState={{ disabled: !listening && !paused }}
+            testID="dictation-pause"
+            style={({ pressed }) => [
+              styles.roundButton,
+              styles.neutralButton,
+              !listening && !paused && styles.disabled,
+              pressed && styles.pressed,
+            ]}
+          >
+            <Feather name={paused ? 'mic' : 'pause'} size={24} color={colors.text} />
+          </PressableScale>
+          <PressableScale
+            onPress={onConfirm}
+            disabled={finalizing}
+            accessibilityRole="button"
+            accessibilityLabel="Insert dictated text"
+            accessibilityState={{ disabled: finalizing, busy: finalizing }}
+            testID="dictation-confirm"
+            style={({ pressed }) => [styles.roundButton, styles.confirmButton, pressed && styles.pressed]}
+          >
+            {finalizing ? (
+              <ActivityIndicator color={colors.primaryText} testID="dictation-confirm-spinner" />
+            ) : (
+              <Feather name="check" size={24} color={colors.primaryText} />
+            )}
+          </PressableScale>
         </View>
       </View>
-    </Modal>
+    </OverlayModal>
   );
 }
 
@@ -220,9 +221,6 @@ function VoiceBar({ level }: { level: number }) {
 }
 
 const useStyles = makeStyles((colors) => ({
-  root: { flex: 1, justifyContent: 'flex-end' },
-  // Same dim as the app's other modals (HelpSupportModal).
-  backdrop: { backgroundColor: 'rgba(15, 23, 42, 0.55)' },
   sheet: {
     backgroundColor: colors.surface,
     borderTopLeftRadius: radius.xl,

@@ -3,7 +3,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
+import { ActivityIndicator, Alert, View } from 'react-native';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text } from '@/components/shared/ScaledText';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
@@ -263,7 +264,7 @@ function EditPaymentForm({
           )}
         </View>
 
-        <Pressable
+        <PressableScale
           accessibilityRole="button"
           accessibilityLabel={`Open invoice ${payment.invoiceNumber}`}
           testID="action-open-invoice"
@@ -284,7 +285,7 @@ function EditPaymentForm({
             </View>
           </View>
           <Feather name="external-link" size={16} color={colors.primary} />
-        </Pressable>
+        </PressableScale>
 
         <Text style={styles.recordedText}>Recorded {formatTimestamp(payment.createdAt)}</Text>
       </View>

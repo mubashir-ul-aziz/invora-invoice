@@ -2,6 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text } from '@/components/shared/ScaledText';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
@@ -142,7 +143,7 @@ export function DashboardScreen({ navigation }: Props) {
         />
 
         {!!subscription.usage && (
-          <Pressable
+          <PressableScale
             accessibilityRole="button"
             accessibilityLabel="View plans and invoice usage"
             testID="dashboard-usage"
@@ -150,7 +151,7 @@ export function DashboardScreen({ navigation }: Props) {
             style={styles.usageCard}
           >
             <UsageMeter usage={subscription.usage} />
-          </Pressable>
+          </PressableScale>
         )}
 
         <DashboardSummaryCard summary={summary} testID="dashboard-summary" />

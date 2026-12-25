@@ -32,12 +32,14 @@ export interface MainTabSpec {
    * keeps its filters, search and scroll).
    */
   opensAtRoot?: boolean;
+  /** Built shortly after the app starts, so its first opening shows the list at once instead of a blank page. */
+  preload?: boolean;
 }
 
 export const MAIN_TABS: readonly MainTabSpec[] = [
   { key: 'dashboard', route: 'DashboardTab', rootScreen: 'Dashboard', label: 'Dashboard', icon: 'grid', testID: 'tab-dashboard' },
-  { key: 'invoices', route: 'InvoicesTab', rootScreen: 'InvoiceList', label: 'Invoices', icon: 'file-text', testID: 'tab-invoices', opensAtRoot: true },
-  { key: 'customers', route: 'CustomersTab', rootScreen: 'CustomerList', label: 'Customers', icon: 'users', testID: 'tab-customers', opensAtRoot: true },
+  { key: 'invoices', route: 'InvoicesTab', rootScreen: 'InvoiceList', label: 'Invoices', icon: 'file-text', testID: 'tab-invoices', opensAtRoot: true, preload: true },
+  { key: 'customers', route: 'CustomersTab', rootScreen: 'CustomerList', label: 'Customers', icon: 'users', testID: 'tab-customers', opensAtRoot: true, preload: true },
   { key: 'settings', route: 'SettingsTab', rootScreen: 'Settings', label: 'Settings', icon: 'settings', testID: 'tab-settings' },
 ];
 

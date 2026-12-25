@@ -1,8 +1,10 @@
 import { Feather } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
+import { OverlayModal } from '@/components/shared/OverlayModal';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text } from '@/components/shared/ScaledText';
 import { useSecurityStore } from '@/state/securityStore';
 import { toast } from '@/state/toastStore';
@@ -19,8 +21,32 @@ interface Props {
   onClose: () => void;
 }
 
+interface DialogProps {
+  /** Null keeps the dialog closed. */
+  mode: Props['mode'] | null;
+  onClose: () => void;
+}
+
 /** Turning App Lock on or off from the Security screen. App Lock only turns on after the chosen way to unlock has worked once. */
-export function AppLockDialog({ mode, onClose }: Props) {
+export function AppLockDialog({ mode, onClose }: DialogProps) {
+  const styles = useStyles();
+  return (
+    <OverlayModal
+      visible={!!mode}
+      onClose={onClose}
+      variant="dialog"
+      backdropColor="rgba(15, 23, 42, 0.55)"
+      dismissOnBackdrop={false}
+      contentStyle={styles.dialogArea}
+      testID="app-lock-dialog"
+    >
+      {!!mode && <AppLockDialogCard mode={mode} onClose={onClose} />}
+    </OverlayModal>
+  );
+}
+
+/** Separate from the overlay so each opening starts fresh, on the first step with no error. */
+function AppLockDialogCard({ mode, onClose }: Props) {
   const styles = useStyles();
   const { deviceSecurityAvailable, enableWithPin, enableWithDevice, disableLock } = useSecurityStore();
   const [choosingPin, setChoosingPin] = useState(false);
@@ -51,64 +77,60 @@ export function AppLockDialog({ mode, onClose }: Props) {
   };
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent testID="app-lock-dialog">
-      <View style={styles.backdrop}>
-        <View style={styles.card} accessibilityViewIsModal>
-          <ScrollView contentContainerStyle={styles.content} bounces={false}>
-            {mode === 'turn-off' ? (
-              <PinCheck
-                title="Enter your PIN to turn off App Lock"
-                onSuccess={turnOff}
-                onForgotVerified={turnOff}
-                onCancel={onClose}
-              />
-            ) : choosingPin ? (
-              <PinSetup
-                canReset={deviceSecurityAvailable}
-                onSave={async (pin) => {
-                  await enableWithPin(pin);
-                  onClose();
-                  toast.success('App Lock is on');
-                }}
-                onCancel={() => setChoosingPin(false)}
-              />
-            ) : (
-              <>
-                <Text style={styles.title} accessibilityRole="header">
-                  How do you want to unlock Metriqo?
-                </Text>
-                <MethodOption
-                  icon="hash"
-                  label="Metriqo PIN"
-                  description="A 4-digit PIN only for this app"
-                  disabled={busy}
-                  onPress={() => setChoosingPin(true)}
-                  testID="lock-method-pin"
-                />
-                <MethodOption
-                  icon="smartphone"
-                  label="Phone security"
-                  description={
-                    deviceSecurityAvailable
-                      ? "Your phone's own PIN, pattern, password, fingerprint or face"
-                      : 'Not available: this phone has no screen lock'
-                  }
-                  disabled={busy || !deviceSecurityAvailable}
-                  onPress={usePhoneSecurity}
-                  testID="lock-method-device"
-                />
-                {!!error && (
-                  <Text style={styles.error} accessibilityLiveRegion="polite" testID="app-lock-dialog-error">
-                    {error}
-                  </Text>
-                )}
-                <ActionButton label="Cancel" variant="text" onPress={onClose} testID="app-lock-dialog-cancel" />
-              </>
+    <View style={styles.card}>
+      <ScrollView contentContainerStyle={styles.content} bounces={false}>
+        {mode === 'turn-off' ? (
+          <PinCheck
+            title="Enter your PIN to turn off App Lock"
+            onSuccess={turnOff}
+            onForgotVerified={turnOff}
+            onCancel={onClose}
+          />
+        ) : choosingPin ? (
+          <PinSetup
+            canReset={deviceSecurityAvailable}
+            onSave={async (pin) => {
+              await enableWithPin(pin);
+              onClose();
+              toast.success('App Lock is on');
+            }}
+            onCancel={() => setChoosingPin(false)}
+          />
+        ) : (
+          <>
+            <Text style={styles.title} accessibilityRole="header">
+              How do you want to unlock Metriqo?
+            </Text>
+            <MethodOption
+              icon="hash"
+              label="Metriqo PIN"
+              description="A 4-digit PIN only for this app"
+              disabled={busy}
+              onPress={() => setChoosingPin(true)}
+              testID="lock-method-pin"
+            />
+            <MethodOption
+              icon="smartphone"
+              label="Phone security"
+              description={
+                deviceSecurityAvailable
+                  ? "Your phone's own PIN, pattern, password, fingerprint or face"
+                  : 'Not available: this phone has no screen lock'
+              }
+              disabled={busy || !deviceSecurityAvailable}
+              onPress={usePhoneSecurity}
+              testID="lock-method-device"
+            />
+            {!!error && (
+              <Text style={styles.error} accessibilityLiveRegion="polite" testID="app-lock-dialog-error">
+                {error}
+              </Text>
             )}
-          </ScrollView>
-        </View>
-      </View>
-    </Modal>
+            <ActionButton label="Cancel" variant="text" onPress={onClose} testID="app-lock-dialog-cancel" />
+          </>
+        )}
+      </ScrollView>
+    </View>
   );
 }
 
@@ -125,7 +147,7 @@ function MethodOption({ icon, label, description, disabled, onPress, testID }: M
   const { colors } = useTheme();
   const styles = useStyles();
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={`${label}. ${description}`}
       accessibilityState={{ disabled }}
@@ -139,18 +161,12 @@ function MethodOption({ icon, label, description, disabled, onPress, testID }: M
         <Text style={styles.optionLabel}>{label}</Text>
         <Text style={styles.optionDescription}>{description}</Text>
       </View>
-    </Pressable>
+    </PressableScale>
   );
 }
 
 const useStyles = makeStyles((colors) => ({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.55)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: spacing.lg,
-  },
+  dialogArea: { alignItems: 'center', padding: spacing.lg },
   card: { ...surfaces.modal(colors), width: '100%', maxWidth: 440, maxHeight: '95%' },
   content: { padding: spacing.xl, gap: spacing.md },
   title: { fontSize: 18, lineHeight: 24, fontWeight: '700', color: colors.text },

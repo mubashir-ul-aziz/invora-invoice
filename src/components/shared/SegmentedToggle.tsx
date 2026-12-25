@@ -2,6 +2,7 @@ import React from 'react';
 import { Pressable, View } from 'react-native';
 import { MAX_FONT_SCALE_TIGHT, Text } from '@/components/shared/ScaledText';
 
+import { SlidingHighlight } from '@/components/shared/SlidingHighlight';
 import { makeStyles } from '@/theme/theme';
 
 interface Props<T extends string> {
@@ -21,6 +22,7 @@ export function SegmentedToggle<T extends string>({ options, value, onChange, te
   const styles = useStyles();
   return (
     <View style={styles.toggle} testID={testID}>
+      <SlidingHighlight index={options.findIndex((option) => option.value === value)} count={options.length} inset={3} gap={3} style={styles.highlight} />
       {options.map((option) => {
         const selected = value === option.value;
         return (
@@ -31,7 +33,7 @@ export function SegmentedToggle<T extends string>({ options, value, onChange, te
             accessibilityState={{ selected }}
             testID={`${testID}-${option.value}`}
             onPress={() => onChange(option.value)}
-            style={[styles.option, selected && styles.optionSelected]}
+            style={styles.option}
           >
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE_TIGHT} style={[styles.optionText, selected && styles.optionTextSelected]}>{option.label}</Text>
           </Pressable>
@@ -44,7 +46,7 @@ export function SegmentedToggle<T extends string>({ options, value, onChange, te
 const useStyles = makeStyles((colors) => ({
   toggle: { flexDirection: 'row', backgroundColor: colors.background, borderRadius: 10, padding: 3, gap: 3 },
   option: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 9, borderRadius: 8 },
-  optionSelected: { backgroundColor: colors.primary },
+  highlight: { backgroundColor: colors.primary, borderRadius: 8 },
   optionText: { fontSize: 13, fontWeight: '600', color: colors.text },
   optionTextSelected: { color: colors.primaryText },
 }));

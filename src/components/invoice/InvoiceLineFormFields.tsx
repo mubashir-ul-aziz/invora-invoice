@@ -1,7 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
 import { Controller, useController, useWatch, type Control } from 'react-hook-form';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text } from '@/components/shared/ScaledText';
 
 import { DropdownPicker } from '@/components/business/DropdownPicker';
@@ -552,7 +553,7 @@ function DiscountPresetChip({ value, control }: { value: string; control: Invoic
   const currentValue = typeof field.value === 'string' ? field.value : '';
   const selected = currentValue === value;
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={`${value}% discount`}
       accessibilityState={{ selected }}
@@ -560,7 +561,7 @@ function DiscountPresetChip({ value, control }: { value: string; control: Invoic
       style={[styles.presetChip, selected && styles.presetChipSelected]}
     >
       <Text style={[styles.presetChipText, selected && styles.presetChipTextSelected]}>{value}%</Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 

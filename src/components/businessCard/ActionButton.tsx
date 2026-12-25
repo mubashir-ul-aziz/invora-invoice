@@ -1,6 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable } from 'react-native';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text } from '@/components/shared/ScaledText';
 
 import { Glyph, type GlyphName } from '@/components/shared/CurrencyIcon';
@@ -29,7 +29,7 @@ export function ActionButton({ label, onPress, disabled, testID, variant = 'seco
   const iconColor = variant === 'primary' ? colors.primaryText : variant === 'text' ? colors.primary : colors.text;
 
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!disabled }}
@@ -55,7 +55,7 @@ export function ActionButton({ label, onPress, disabled, testID, variant = 'seco
       >
         {label}
       </Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 

@@ -1,7 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text } from '@/components/shared/ScaledText';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
@@ -102,7 +103,7 @@ function QuickShareButton({
   const { colors } = useTheme();
   const styles = useStyles();
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={label}
       testID={testID}
@@ -113,7 +114,7 @@ function QuickShareButton({
         <Feather name={icon} size={20} color={colors.primary} />
       </View>
       <Text style={styles.quickShareLabel}>{label}</Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 

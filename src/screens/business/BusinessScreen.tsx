@@ -1,7 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Image, ScrollView, View } from 'react-native';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text } from '@/components/shared/ScaledText';
 
 import { SettingsRow } from '@/components/business/SettingsRow';
@@ -295,7 +296,7 @@ function ContactRow({
         </Text>
       </View>
       {!!onPress && !!actionIcon && (
-        <Pressable
+        <PressableScale
           accessibilityRole="button"
           accessibilityLabel={label}
           testID={testID}
@@ -304,7 +305,7 @@ function ContactRow({
           style={({ pressed }) => [styles.contactAction, pressed && styles.pressed]}
         >
           <Feather name={actionIcon} size={16} color={colors.primary} />
-        </Pressable>
+        </PressableScale>
       )}
     </View>
   );
@@ -324,7 +325,7 @@ function QuickTile({
   const { colors } = useTheme();
   const styles = useStyles();
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={label}
       testID={testID}
@@ -337,7 +338,7 @@ function QuickTile({
       <Text style={styles.quickTileLabel} numberOfLines={1}>
         {label}
       </Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 

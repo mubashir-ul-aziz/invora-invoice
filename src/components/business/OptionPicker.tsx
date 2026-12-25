@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text } from '@/components/shared/ScaledText';
 
 import { makeStyles } from '@/theme/theme';
@@ -37,7 +38,7 @@ export function OptionPicker<T extends string | number | null>({
         {options.map((option) => {
           const selected = option.value === value;
           return (
-            <Pressable
+            <PressableScale
               key={String(option.value)}
               accessibilityRole="button"
               accessibilityLabel={option.label}
@@ -53,7 +54,7 @@ export function OptionPicker<T extends string | number | null>({
               <Text style={[styles.chipLabel, selected && styles.chipLabelSelected]}>
                 {option.label}
               </Text>
-            </Pressable>
+            </PressableScale>
           );
         })}
       </View>

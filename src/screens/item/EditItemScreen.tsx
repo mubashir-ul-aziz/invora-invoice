@@ -3,7 +3,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { ActivityIndicator, Modal, Pressable, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text } from '@/components/shared/ScaledText';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
@@ -11,6 +12,7 @@ import { ItemFormFields } from '@/components/item/ItemFormFields';
 import { BottomActionBar } from '@/components/shared/BottomActionBar';
 import { useContextualMenu } from '@/components/shared/ContextualMenu';
 import { KeyboardAvoidingScreen } from '@/components/shared/KeyboardAvoidingScreen';
+import { OverlayModal } from '@/components/shared/OverlayModal';
 import type { Item } from '@/domain/item/types';
 import { formValuesToItemInput, itemToFormDefaults } from '@/domain/item/formMapping';
 import { itemFormSchema, type ItemFormOutput, type ItemFormValues } from '@/domain/item/validation';
@@ -177,7 +179,7 @@ export function EditItemScreen({ navigation, route }: Props) {
             <Text style={styles.idBadgeText}>ID: {item.id.slice(0, 8).toUpperCase()}</Text>
           </View>
         </View>
-        <Pressable
+        <PressableScale
           accessibilityRole="button"
           accessibilityLabel="Save"
           testID="action-save-top"
@@ -186,47 +188,47 @@ export function EditItemScreen({ navigation, route }: Props) {
           style={({ pressed }) => [styles.savePill, pressed && styles.pressed]}
         >
           <Text style={styles.savePillText}>Save</Text>
-        </Pressable>
+        </PressableScale>
       </View>
 
       <ItemFormFields control={control} errors={errors} />
 
       {/* Deletion confirmation modal — opened from "Delete Item" in the header's ☰ menu. */}
-      <Modal
+      <OverlayModal
         visible={deleteModalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setDeleteModalVisible(false)}
+        onClose={() => setDeleteModalVisible(false)}
+        variant="sheet"
+        backdropColor="rgba(11,28,48,0.4)"
+        dismissOnBackdrop={false}
+        testID="confirm-delete-modal"
       >
-        <View style={styles.modalBackdrop} testID="confirm-delete-modal">
-          <View style={styles.modalCard}>
-            <View style={styles.modalIcon}>
-              <Feather name="trash-2" size={24} color={colors.danger} />
-            </View>
-            <Text style={styles.modalTitle}>Confirm Deletion?</Text>
-            <Text style={styles.modalMessage}>
-              Are you sure you want to remove <Text style={styles.modalMessageBold}>{item.name}</Text>? This action
-              cannot be undone.
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              testID="confirm-delete-btn"
-              onPress={handleDelete}
-              style={({ pressed }) => [styles.modalDeleteButton, pressed && styles.pressed]}
-            >
-              <Text style={styles.modalDeleteButtonText}>Yes, Delete Item</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              testID="cancel-delete-btn"
-              onPress={() => setDeleteModalVisible(false)}
-              style={({ pressed }) => [styles.modalCancelButton, pressed && styles.pressed]}
-            >
-              <Text style={styles.modalCancelButtonText}>Keep Item</Text>
-            </Pressable>
+        <View style={styles.modalCard}>
+          <View style={styles.modalIcon}>
+            <Feather name="trash-2" size={24} color={colors.danger} />
           </View>
+          <Text style={styles.modalTitle}>Confirm Deletion?</Text>
+          <Text style={styles.modalMessage}>
+            Are you sure you want to remove <Text style={styles.modalMessageBold}>{item.name}</Text>? This action
+            cannot be undone.
+          </Text>
+          <PressableScale
+            accessibilityRole="button"
+            testID="confirm-delete-btn"
+            onPress={handleDelete}
+            style={({ pressed }) => [styles.modalDeleteButton, pressed && styles.pressed]}
+          >
+            <Text style={styles.modalDeleteButtonText}>Yes, Delete Item</Text>
+          </PressableScale>
+          <PressableScale
+            accessibilityRole="button"
+            testID="cancel-delete-btn"
+            onPress={() => setDeleteModalVisible(false)}
+            style={({ pressed }) => [styles.modalCancelButton, pressed && styles.pressed]}
+          >
+            <Text style={styles.modalCancelButtonText}>Keep Item</Text>
+          </PressableScale>
         </View>
-      </Modal>
+      </OverlayModal>
     </KeyboardAvoidingScreen>
   );
 }
@@ -245,7 +247,6 @@ const useStyles = makeStyles((colors) => ({
   savePill: { ...surfaces.flat(colors), paddingHorizontal: 14, paddingVertical: 7, borderRadius: 12, backgroundColor: colors.surface },
   savePillText: { fontSize: 14, fontWeight: '700', color: colors.primary },
 
-  modalBackdrop: { flex: 1, backgroundColor: 'rgba(11,28,48,0.4)', justifyContent: 'flex-end' },
   modalCard: {
     backgroundColor: colors.surface,
     borderTopLeftRadius: 20,

@@ -1,7 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, View } from 'react-native';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text } from '@/components/shared/ScaledText';
 
 import { guardBusinessWrite } from '@/components/account/guardBusinessWrite';
@@ -365,7 +366,7 @@ export function InvoiceDetailScreen({ navigation, route }: Props) {
               <InvoiceStatusBadge status={invoiceStatus} testID="invoice-detail-status" />
             </View>
 
-            <Pressable
+            <PressableScale
               accessibilityRole="button"
               accessibilityLabel={`Open customer ${invoice.customerName}`}
               testID="action-open-customer"
@@ -384,7 +385,7 @@ export function InvoiceDetailScreen({ navigation, route }: Props) {
                 </View>
               </View>
               <Feather name="chevron-right" size={18} color={colors.textMuted} />
-            </Pressable>
+            </PressableScale>
 
             <View style={styles.metaGrid}>
               <View style={styles.metaCol}>
@@ -463,7 +464,7 @@ export function InvoiceDetailScreen({ navigation, route }: Props) {
           {!!customer && (customer.phone || customer.email || customer.website || customer.address) && (
             <View style={styles.row}>
               {!!customer.phone && (
-                <Pressable
+                <PressableScale
                   accessibilityRole="button"
                   accessibilityLabel="Call"
                   testID="action-call"
@@ -471,10 +472,10 @@ export function InvoiceDetailScreen({ navigation, route }: Props) {
                   style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
                 >
                   <Feather name="phone" size={18} color={colors.textMuted} />
-                </Pressable>
+                </PressableScale>
               )}
               {!!customer.email && (
-                <Pressable
+                <PressableScale
                   accessibilityRole="button"
                   accessibilityLabel="Email"
                   testID="action-email"
@@ -482,10 +483,10 @@ export function InvoiceDetailScreen({ navigation, route }: Props) {
                   style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
                 >
                   <Feather name="mail" size={18} color={colors.textMuted} />
-                </Pressable>
+                </PressableScale>
               )}
               {!!customer.website && (
-                <Pressable
+                <PressableScale
                   accessibilityRole="button"
                   accessibilityLabel="Website"
                   testID="action-website"
@@ -493,10 +494,10 @@ export function InvoiceDetailScreen({ navigation, route }: Props) {
                   style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
                 >
                   <Feather name="globe" size={18} color={colors.textMuted} />
-                </Pressable>
+                </PressableScale>
               )}
               {!!customer.address && (
-                <Pressable
+                <PressableScale
                   accessibilityRole="button"
                   accessibilityLabel="Directions"
                   testID="action-directions"
@@ -504,7 +505,7 @@ export function InvoiceDetailScreen({ navigation, route }: Props) {
                   style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
                 >
                   <Feather name="map-pin" size={18} color={colors.textMuted} />
-                </Pressable>
+                </PressableScale>
               )}
             </View>
           )}

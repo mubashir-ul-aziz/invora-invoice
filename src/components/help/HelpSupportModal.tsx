@@ -1,6 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Linking, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, ScrollView, View } from 'react-native';
+import { OverlayModal } from '@/components/shared/OverlayModal';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text } from '@/components/shared/ScaledText';
 
 import { getSupportEmail } from '@/domain/feedback/feedback';
@@ -45,82 +47,69 @@ export function HelpSupportModal({
   };
 
   return (
-    <Modal
+    <OverlayModal
       visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
-      statusBarTranslucent
+      onClose={onClose}
+      variant="dialog"
+      backdropColor="rgba(15, 23, 42, 0.55)"
+      backdropLabel="Close Help and Support"
+      backdropTestID="help-support-modal-backdrop"
+      contentStyle={styles.dialogArea}
       testID="help-support-modal"
     >
-      <View style={styles.backdrop}>
-        <Pressable
-          style={StyleSheet.absoluteFill}
-          accessibilityRole="button"
-          accessibilityLabel="Close Help and Support"
-          onPress={onClose}
-          testID="help-support-modal-backdrop"
-        />
-        <View style={styles.card} accessibilityViewIsModal>
-          <ScrollView contentContainerStyle={styles.cardContent} bounces={false}>
-            <View style={styles.headerRow}>
-              <View style={styles.iconCircle}>
-                <Feather name="life-buoy" size={24} color={colors.primary} />
-              </View>
-              <Text style={styles.title} accessibilityRole="header">
-                Help & Support
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Close"
-                hitSlop={6}
-                onPress={onClose}
-                testID="help-support-modal-close"
-                style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}
-              >
-                <Feather name="x" size={20} color={colors.text} />
-              </Pressable>
+      <View style={styles.card}>
+        <ScrollView contentContainerStyle={styles.cardContent} bounces={false}>
+          <View style={styles.headerRow}>
+            <View style={styles.iconCircle}>
+              <Feather name="life-buoy" size={24} color={colors.primary} />
             </View>
-
-            <Text style={styles.message}>
-              Need help with Metriqo? Have a question, found a problem, or want to suggest a feature? We&apos;re happy
-              to hear from you.
+            <Text style={styles.title} accessibilityRole="header">
+              Help & Support
             </Text>
-
-            {supportEmail ? (
-              <View style={styles.emailBox} testID="help-support-modal-email">
-                <Feather name="mail" size={20} color={colors.textMuted} />
-                <Text style={styles.emailText} selectable>
-                  {supportEmail}
-                </Text>
-              </View>
-            ) : null}
-
-            <Pressable
+            <PressableScale
               accessibilityRole="button"
-              accessibilityLabel="Email Support"
-              onPress={onEmail}
-              testID="help-support-modal-email-button"
-              style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}
+              accessibilityLabel="Close"
+              hitSlop={6}
+              onPress={onClose}
+              testID="help-support-modal-close"
+              style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}
             >
-              <Feather name="mail" size={22} color={colors.primaryText} />
-              <Text style={styles.primaryButtonText}>Email Support</Text>
-            </Pressable>
-          </ScrollView>
-        </View>
+              <Feather name="x" size={20} color={colors.text} />
+            </PressableScale>
+          </View>
+
+          <Text style={styles.message}>
+            Need help with Metriqo? Have a question, found a problem, or want to suggest a feature? We&apos;re happy
+            to hear from you.
+          </Text>
+
+          {supportEmail ? (
+            <View style={styles.emailBox} testID="help-support-modal-email">
+              <Feather name="mail" size={20} color={colors.textMuted} />
+              <Text style={styles.emailText} selectable>
+                {supportEmail}
+              </Text>
+            </View>
+          ) : null}
+
+          <PressableScale
+            accessibilityRole="button"
+            accessibilityLabel="Email Support"
+            onPress={onEmail}
+            testID="help-support-modal-email-button"
+            style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}
+          >
+            <Feather name="mail" size={22} color={colors.primaryText} />
+            <Text style={styles.primaryButtonText}>Email Support</Text>
+          </PressableScale>
+        </ScrollView>
       </View>
-    </Modal>
+    </OverlayModal>
   );
 }
 
 const useStyles = makeStyles((colors) => ({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.55)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: spacing.lg,
-  },
+  dialogArea: { alignItems: 'center', padding: spacing.lg },
   card: {
     ...surfaces.modal(colors),
     width: '100%',

@@ -33,6 +33,9 @@ interface CustomerState {
  * database — same pattern as `itemStore`.
  */
 export function createCustomerStore(repository: CustomerRepository = getCustomerRepository()) {
+  /** The search `customers` was loaded with; null before the first load. */
+  let loadedSearch: string | null = null;
+
   return create<CustomerState>((set, get) => ({
     status: 'idle',
     customers: [],
@@ -45,9 +48,15 @@ export function createCustomerStore(repository: CustomerRepository = getCustomer
     },
 
     load: async () => {
-      set({ status: 'loading', error: null });
+      const filter = get().filter;
+      const { status, customers: shown } = get();
+      // Keep the current list on screen while it reloads, rather than blanking it to a spinner. Not when an empty list
+      // was only empty because of a different search.
+      const keepShowing = status === 'ready' && (shown.length > 0 || loadedSearch === filter.searchText);
+      set({ status: keepShowing ? 'ready' : 'loading', error: null });
       try {
-        const customers = await repository.list(get().filter);
+        const customers = await repository.list(filter);
+        loadedSearch = filter.searchText;
         set({ customers, status: 'ready' });
       } catch (err) {
         set({ status: 'error', error: err instanceof Error ? err.message : String(err) });

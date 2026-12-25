@@ -1,7 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text } from '@/components/shared/ScaledText';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
@@ -185,7 +186,7 @@ export function InvoicePdfPreviewScreen({ navigation, route }: Props) {
             {INVOICE_TEMPLATE_OPTIONS.map((option) => {
               const selected = data.template === option.value;
               return (
-                <Pressable
+                <PressableScale
                   key={option.value}
                   accessibilityRole="radio"
                   accessibilityLabel={option.label}
@@ -201,7 +202,7 @@ export function InvoicePdfPreviewScreen({ navigation, route }: Props) {
                   )}
                   <TemplatePreview template={option.value} />
                   <Text style={[styles.templateLabel, selected && styles.templateLabelSelected]}>{option.label}</Text>
-                </Pressable>
+                </PressableScale>
               );
             })}
           </View>
@@ -290,7 +291,7 @@ function DispatchTile({
   const styles = useStyles();
   const toneStyle = useToneStyles()[tone];
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={label}
       testID={testID}
@@ -309,7 +310,7 @@ function DispatchTile({
           {caption}
         </Text>
       </View>
-    </Pressable>
+    </PressableScale>
   );
 }
 

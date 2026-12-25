@@ -147,7 +147,7 @@ export function SecurityScreen(_props: Props) {
         />
       </Section>
 
-      {!!dialog && <AppLockDialog mode={dialog} onClose={() => setDialog(null)} />}
+      <AppLockDialog mode={dialog} onClose={() => setDialog(null)} />
 
       {status === 'saving' && <ActivityIndicator color={colors.primary} testID="security-saving" />}
     </ScrollView>

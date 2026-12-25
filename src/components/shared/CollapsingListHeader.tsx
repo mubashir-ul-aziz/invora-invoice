@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, type LayoutChangeEvent } from 'react-native';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Animated, type LayoutChangeEvent, type View } from 'react-native';
 import { OffsetStickyHeader, VisiblePanelHeightContext } from './OffsetStickyHeader';
 
 export const StickyUnderPanel = VisiblePanelHeightContext.Provider;
@@ -20,6 +20,18 @@ export const StickyUnderPanel = VisiblePanelHeightContext.Provider;
 export function useCollapsingListHeader(listMounted: boolean) {
   const scrollY = useRef(new Animated.Value(0)).current;
   const [panelHeight, setPanelHeight] = useState(0);
+
+  // Measured before the first frame is shown; waiting for `onLayout` would draw the list under the panel, then jump.
+  const panelRef = useRef<View>(null);
+  useLayoutEffect(() => {
+    if (panelHeight === 0) {
+      panelRef.current?.measure?.((_x, _y, _width, height) => {
+        if (height > 0) {
+          setPanelHeight(Math.round(height));
+        }
+      });
+    }
+  });
 
   const { translateY, visiblePanelHeight } = useMemo(() => {
     const range = Math.max(panelHeight, 1);
@@ -56,6 +68,7 @@ export function useCollapsingListHeader(listMounted: boolean) {
   return {
     panelHeight,
     panelProps: {
+      ref: panelRef,
       onLayout: onPanelLayout,
       style: { transform: [{ translateY }] },
     },

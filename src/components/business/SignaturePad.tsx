@@ -3,7 +3,9 @@ import React, { useRef, useState } from 'react';
 import { Modal, Platform, Pressable, View, type GestureResponderEvent } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text } from '@/components/shared/ScaledText';
+import { useReduceMotion } from '@/lib/useReduceMotion';
 
 import {
   buildSignatureSvg,
@@ -86,9 +88,10 @@ export function SignaturePad({ visible, onCancel, onDone }: Props) {
   };
 
   const hasInk = strokes.current.length > 0;
+  const reduceMotion = useReduceMotion();
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={() => close(onCancel)} testID="signature-pad">
+    <Modal visible={visible} animationType={reduceMotion ? 'fade' : 'slide'} onRequestClose={() => close(onCancel)} testID="signature-pad">
       <SafeAreaView style={styles.screen}>
         <View style={styles.header}>
           <Pressable
@@ -144,7 +147,7 @@ export function SignaturePad({ visible, onCancel, onDone }: Props) {
         </View>
 
         <View style={styles.actions}>
-          <Pressable
+          <PressableScale
             onPress={clear}
             disabled={!hasInk}
             accessibilityRole="button"
@@ -154,8 +157,8 @@ export function SignaturePad({ visible, onCancel, onDone }: Props) {
           >
             <Feather name="rotate-ccw" size={16} color={colors.text} />
             <Text style={styles.secondaryLabel}>Clear</Text>
-          </Pressable>
-          <Pressable
+          </PressableScale>
+          <PressableScale
             onPress={done}
             disabled={!hasInk}
             accessibilityRole="button"
@@ -165,7 +168,7 @@ export function SignaturePad({ visible, onCancel, onDone }: Props) {
           >
             <Feather name="check" size={16} color={colors.primaryText} />
             <Text style={styles.primaryLabel}>Use signature</Text>
-          </Pressable>
+          </PressableScale>
         </View>
       </SafeAreaView>
     </Modal>

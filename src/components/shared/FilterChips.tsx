@@ -1,6 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, ScrollView } from 'react-native';
+import { ScrollView } from 'react-native';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { MAX_FONT_SCALE_TIGHT, Text } from '@/components/shared/ScaledText';
 
 import { MIN_TOUCH_TARGET } from '@/theme/colors';
@@ -59,7 +60,7 @@ export function FilterChip({
   const { colors } = useTheme();
   const styles = useStyles();
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={`Filter: ${label}`}
       accessibilityState={{ selected: active }}
@@ -74,7 +75,7 @@ export function FilterChip({
           ({count})
         </Text>
       )}
-    </Pressable>
+    </PressableScale>
   );
 }
 

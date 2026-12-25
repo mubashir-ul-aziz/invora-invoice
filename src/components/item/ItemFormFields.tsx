@@ -1,7 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import React, { useEffect } from 'react';
 import { Controller, useController, useWatch, type Control } from 'react-hook-form';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text } from '@/components/shared/ScaledText';
 
 import { OptionPicker } from '@/components/business/OptionPicker';
@@ -419,7 +420,7 @@ function TaxPresetChip({
   const currentValue = typeof field.value === 'string' ? field.value : '';
   const selected = preset.exempt ? isExempt : !isExempt && currentValue === preset.value;
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={preset.label}
       accessibilityState={{ selected }}
@@ -430,7 +431,7 @@ function TaxPresetChip({
       style={({ pressed }) => [styles.taxChip, selected && styles.taxChipSelected, pressed && !selected && styles.pressed]}
     >
       <Text style={[styles.taxChipLabel, selected && styles.taxChipLabelSelected]}>{preset.label}</Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 

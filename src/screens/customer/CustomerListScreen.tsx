@@ -2,6 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Animated, FlatList, Pressable, View } from 'react-native';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text, TextInput } from '@/components/shared/ScaledText';
 
 import { guardBusinessWrite } from '@/components/account/guardBusinessWrite';
@@ -262,7 +263,7 @@ export function CustomerListScreen({ navigation, route }: Props) {
           </View>
         </View>
 
-        <Pressable
+        <PressableScale
           accessibilityRole="button"
           accessibilityLabel="New customer"
           testID="action-create-customer"
@@ -286,7 +287,7 @@ export function CustomerListScreen({ navigation, route }: Props) {
             </View>
           </View>
           <Feather name="chevron-right" size={18} color={colors.primary} />
-        </Pressable>
+        </PressableScale>
 
         <View style={styles.directoryHeaderRow}>
           <View style={styles.directoryHeaderLeft}>
@@ -348,7 +349,7 @@ export function CustomerListScreen({ navigation, route }: Props) {
               <Text style={styles.noMatchesSubtitle}>
                 Double check your search or create a new profile instantly.
               </Text>
-              <Pressable
+              <PressableScale
                 accessibilityRole="button"
                 accessibilityLabel="Create this customer"
                 testID="customer-search-empty-create"
@@ -356,7 +357,7 @@ export function CustomerListScreen({ navigation, route }: Props) {
                 style={({ pressed }) => [styles.noMatchesButton, pressed && styles.pressedCard]}
               >
                 <Text style={styles.noMatchesButtonText}>Create This Customer</Text>
-              </Pressable>
+              </PressableScale>
             </View>
           )}
 
@@ -387,7 +388,11 @@ export function CustomerListScreen({ navigation, route }: Props) {
     <View style={styles.screen} testID="customer-list-screen">
       {/* Summary, search and filters scroll away with the list and return when it is back at its top. */}
       {(showSummary || showControlBar) && (
-        <Animated.View onLayout={collapsing.panelProps.onLayout} style={[styles.panel, collapsing.panelProps.style]}>
+        <Animated.View
+          ref={collapsing.panelProps.ref}
+          onLayout={collapsing.panelProps.onLayout}
+          style={[styles.panel, collapsing.panelProps.style]}
+        >
           {showSummary && (
             <View style={styles.summaryBarWrap}>
               <View style={styles.summaryBar} testID="customer-summary-bar">
@@ -440,7 +445,7 @@ export function CustomerListScreen({ navigation, route }: Props) {
                     </Pressable>
                   )}
                 </View>
-                <Pressable
+                <PressableScale
                   accessibilityRole="button"
                   accessibilityLabel="Toggle sort order"
                   testID="customer-sort-toggle"
@@ -449,7 +454,7 @@ export function CustomerListScreen({ navigation, route }: Props) {
                 >
                   <Feather name="repeat" size={16} color={colors.primary} />
                   <Text style={styles.sortButtonText}>{SORT_LABELS[sortMode]}</Text>
-                </Pressable>
+                </PressableScale>
               </View>
 
               <FilterChipRow>

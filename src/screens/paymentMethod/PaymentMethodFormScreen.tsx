@@ -3,7 +3,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { ActivityIndicator, Modal, Pressable, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text } from '@/components/shared/ScaledText';
 
 import { OptionPicker } from '@/components/business/OptionPicker';
@@ -13,6 +14,7 @@ import { FieldToggleRow } from '@/components/invoiceType/FieldToggleRow';
 import { BottomActionBar } from '@/components/shared/BottomActionBar';
 import { useContextualMenu } from '@/components/shared/ContextualMenu';
 import { KeyboardAvoidingScreen } from '@/components/shared/KeyboardAvoidingScreen';
+import { OverlayModal } from '@/components/shared/OverlayModal';
 import { ActivePaymentMethodLimitError, BusinessNotSetUpError } from '@/data/paymentMethod/PaymentMethodRepository';
 import {
   activeSwitchBlockedReason,
@@ -292,36 +294,41 @@ export function PaymentMethodFormScreen({ navigation, route }: Props) {
         />
       </View>
 
-      <Modal visible={deleteModalVisible} transparent animationType="fade" onRequestClose={() => setDeleteModalVisible(false)}>
-        <View style={styles.modalBackdrop} testID="confirm-delete-modal">
-          <View style={styles.modalCard}>
-            <View style={styles.modalIcon}>
-              <Feather name="trash-2" size={24} color={colors.danger} />
-            </View>
-            <Text style={styles.modalTitle}>Delete payment method?</Text>
-            <Text style={styles.modalMessage}>
-              <Text style={styles.modalMessageBold}>{method?.providerName}</Text> won't be offered on new invoices.
-              Invoices that already show it keep it.
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              testID="confirm-delete-btn"
-              onPress={handleDelete}
-              style={({ pressed }) => [styles.modalDeleteButton, pressed && styles.pressed]}
-            >
-              <Text style={styles.modalDeleteButtonText}>Yes, Delete</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              testID="cancel-delete-btn"
-              onPress={() => setDeleteModalVisible(false)}
-              style={({ pressed }) => [styles.modalCancelButton, pressed && styles.pressed]}
-            >
-              <Text style={styles.modalCancelButtonText}>Keep It</Text>
-            </Pressable>
+      <OverlayModal
+        visible={deleteModalVisible}
+        onClose={() => setDeleteModalVisible(false)}
+        variant="sheet"
+        backdropColor="rgba(11,28,48,0.4)"
+        dismissOnBackdrop={false}
+        testID="confirm-delete-modal"
+      >
+        <View style={styles.modalCard}>
+          <View style={styles.modalIcon}>
+            <Feather name="trash-2" size={24} color={colors.danger} />
           </View>
+          <Text style={styles.modalTitle}>Delete payment method?</Text>
+          <Text style={styles.modalMessage}>
+            <Text style={styles.modalMessageBold}>{method?.providerName}</Text> won't be offered on new invoices.
+            Invoices that already show it keep it.
+          </Text>
+          <PressableScale
+            accessibilityRole="button"
+            testID="confirm-delete-btn"
+            onPress={handleDelete}
+            style={({ pressed }) => [styles.modalDeleteButton, pressed && styles.pressed]}
+          >
+            <Text style={styles.modalDeleteButtonText}>Yes, Delete</Text>
+          </PressableScale>
+          <PressableScale
+            accessibilityRole="button"
+            testID="cancel-delete-btn"
+            onPress={() => setDeleteModalVisible(false)}
+            style={({ pressed }) => [styles.modalCancelButton, pressed && styles.pressed]}
+          >
+            <Text style={styles.modalCancelButtonText}>Keep It</Text>
+          </PressableScale>
         </View>
-      </Modal>
+      </OverlayModal>
     </KeyboardAvoidingScreen>
   );
 }
@@ -375,7 +382,6 @@ const useStyles = makeStyles((colors) => ({
   hint: { fontSize: 12, color: colors.textMuted, marginTop: -8 },
   warning: { fontSize: 12, color: colors.warning, marginTop: -8 },
 
-  modalBackdrop: { flex: 1, backgroundColor: 'rgba(11,28,48,0.4)', justifyContent: 'flex-end' },
   modalCard: {
     backgroundColor: colors.surface,
     borderTopLeftRadius: 20,

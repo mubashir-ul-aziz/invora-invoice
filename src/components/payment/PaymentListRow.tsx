@@ -1,6 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, View } from 'react-native';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text } from '@/components/shared/ScaledText';
 
 import type { Payment, PaymentMethod } from '@/domain/payment/types';
@@ -62,7 +63,7 @@ export function PaymentListRow({ payment, onPress, onEditPress, showInvoiceAndCu
   // In the payment's own invoice currency (C-01), not the business currency.
   const formatMoney = useInvoiceFormatMoney(payment.currency);
   return (
-    <Pressable
+    <PressableScale
       // A non-tappable row must not group its children, or screen readers can't reach the Det/Edit buttons.
       accessible={!!onPress}
       accessibilityRole={onPress ? 'button' : undefined}
@@ -141,7 +142,7 @@ export function PaymentListRow({ payment, onPress, onEditPress, showInvoiceAndCu
           )}
         </View>
       </View>
-    </Pressable>
+    </PressableScale>
   );
 }
 

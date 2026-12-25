@@ -1,6 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text } from '@/components/shared/ScaledText';
 
 import type { StorePackage } from '@/data/subscription/RevenueCatAdapter';
@@ -119,7 +120,7 @@ export function PlanCard({ config, period, pkg, savingsLabel, isCurrent, cta, ct
           </View>
         ) : (
           cta && (
-            <Pressable
+            <PressableScale
               accessibilityRole="button"
               accessibilityLabel={cta.label}
               accessibilityState={{ disabled: cta.disabled }}
@@ -129,7 +130,7 @@ export function PlanCard({ config, period, pkg, savingsLabel, isCurrent, cta, ct
               testID={testID ? `${testID}-cta` : undefined}
             >
               <Text style={styles.ctaText}>{cta.label}</Text>
-            </Pressable>
+            </PressableScale>
           )
         )}
         {!!ctaNote && <Text style={styles.ctaNote}>{ctaNote}</Text>}

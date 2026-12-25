@@ -1,6 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text } from '@/components/shared/ScaledText';
 
 import { Glyph, type GlyphName } from '@/components/shared/CurrencyIcon';
@@ -55,7 +56,7 @@ export function DashboardQuickActions({ onCreateInvoice, onAddCustomer, onRecord
   return (
     <View style={styles.row}>
       {actions.map((action) => (
-        <Pressable
+        <PressableScale
           key={action.testID}
           accessibilityRole="button"
           accessibilityLabel={action.label}
@@ -72,7 +73,7 @@ export function DashboardQuickActions({ onCreateInvoice, onAddCustomer, onRecord
           <Text style={[styles.sublabel, action.primary && styles.sublabelPrimary]} numberOfLines={1}>
             {action.sublabel}
           </Text>
-        </Pressable>
+        </PressableScale>
       ))}
     </View>
   );

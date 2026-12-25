@@ -1,6 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable } from 'react-native';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text } from '@/components/shared/ScaledText';
 
 import { surfaces } from '@/theme/surfaces';
@@ -29,7 +29,7 @@ export function FloatingActionButton({ label, icon, onPress, accessibilityLabel,
   const { colors } = useTheme();
   const styles = useStyles();
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       testID={testID}
@@ -38,7 +38,7 @@ export function FloatingActionButton({ label, icon, onPress, accessibilityLabel,
     >
       <Feather name={icon} size={18} color={colors.primaryText} />
       <Text style={styles.label}>{label}</Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 

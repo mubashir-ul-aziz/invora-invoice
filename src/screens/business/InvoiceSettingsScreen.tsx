@@ -3,7 +3,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text } from '@/components/shared/ScaledText';
 
 import { CurrencyField } from '@/components/business/CurrencyField';
@@ -252,7 +253,7 @@ export function InvoiceSettingsScreen({ navigation }: Props) {
               {INVOICE_TEMPLATE_OPTIONS.map((option) => {
                 const selected = value === option.value;
                 return (
-                  <Pressable
+                  <PressableScale
                     key={option.value}
                     accessibilityRole="radio"
                     accessibilityLabel={option.label}
@@ -268,7 +269,7 @@ export function InvoiceSettingsScreen({ navigation }: Props) {
                     )}
                     <TemplatePreview template={option.value as InvoiceTemplate} />
                     <Text style={[styles.templateLabel, selected && styles.templateLabelSelected]}>{option.label}</Text>
-                  </Pressable>
+                  </PressableScale>
                 );
               })}
             </View>

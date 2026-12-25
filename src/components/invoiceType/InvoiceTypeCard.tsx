@@ -1,6 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text } from '@/components/shared/ScaledText';
 
 import { useMethodStyles } from '@/components/item/ItemListRow';
@@ -35,7 +36,7 @@ export function InvoiceTypeCard({ id, label, description, fieldsPreview, selecte
   const styles = useStyles();
   const style = METHOD_STYLE[id];
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="radio"
       accessibilityLabel={label}
       accessibilityState={{ selected }}
@@ -81,7 +82,7 @@ export function InvoiceTypeCard({ id, label, description, fieldsPreview, selecte
           <Feather name="arrow-right" size={14} color={colors.primary} />
         </View>
       )}
-    </Pressable>
+    </PressableScale>
   );
 }
 

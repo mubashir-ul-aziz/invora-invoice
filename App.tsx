@@ -17,6 +17,7 @@ import { RootNavigator } from '@/navigation/RootNavigator';
 import { useAccountStore } from '@/state/accountStore';
 import { CurrencyProvider } from '@/state/currencyContext';
 import { useThemeStore } from '@/state/themeStore';
+import { APP_START_FADE_MS } from '@/theme/motion';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 export default function App() {
@@ -57,7 +58,7 @@ export default function App() {
     if (dbState === 'loading') return;
     Animated.timing(opacity, {
       toValue: 1,
-      duration: 700,
+      duration: APP_START_FADE_MS,
       easing: Easing.inOut(Easing.ease),
       useNativeDriver: true,
     }).start();

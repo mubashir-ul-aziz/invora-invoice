@@ -1,7 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import React, { useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text } from '@/components/shared/ScaledText';
 import { PIN_LENGTH } from '@/domain/security/pin';
 import { makeStyles, useTheme } from '@/theme/theme';
@@ -59,7 +60,7 @@ export function PinPad({ title, subtitle, error, disabled, onComplete }: Props) 
   };
 
   const key = (digit: string) => (
-    <Pressable
+    <PressableScale
       key={digit}
       accessibilityRole="button"
       accessibilityLabel={digit}
@@ -70,7 +71,7 @@ export function PinPad({ title, subtitle, error, disabled, onComplete }: Props) 
       style={({ pressed }) => [styles.key, styles.digitKey, disabled && styles.disabled, pressed && styles.pressed]}
     >
       <Text style={styles.keyText}>{digit}</Text>
-    </Pressable>
+    </PressableScale>
   );
 
   return (
@@ -96,7 +97,7 @@ export function PinPad({ title, subtitle, error, disabled, onComplete }: Props) 
       <View style={styles.row}>
         <View style={styles.key} />
         {key('0')}
-        <Pressable
+        <PressableScale
           accessibilityRole="button"
           accessibilityLabel="Delete last digit"
           disabled={disabled}
@@ -105,7 +106,7 @@ export function PinPad({ title, subtitle, error, disabled, onComplete }: Props) 
           style={({ pressed }) => [styles.key, disabled && styles.disabled, pressed && styles.pressed]}
         >
           <Feather name="delete" size={22} color={colors.text} />
-        </Pressable>
+        </PressableScale>
       </View>
     </View>
   );

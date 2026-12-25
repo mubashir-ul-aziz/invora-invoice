@@ -1,7 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Pressable, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, View } from 'react-native';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text } from '@/components/shared/ScaledText';
 
 import { guardBusinessWrite } from '@/components/account/guardBusinessWrite';
@@ -143,7 +144,7 @@ export function CloudBackupHistoryScreen({}: Props) {
                 <Feather name="cloud" size={18} color={colors.primary} />
               </View>
               <Text style={styles.summaryTitle}>Metriqo Cloud Vault</Text>
-              <Pressable
+              <PressableScale
                 accessibilityRole="button"
                 accessibilityLabel="Refresh backups"
                 testID="cloud-backup-history-refresh"
@@ -151,7 +152,7 @@ export function CloudBackupHistoryScreen({}: Props) {
                 style={({ pressed }) => [styles.refreshButton, pressed && styles.pressed]}
               >
                 <Feather name="refresh-cw" size={16} color={colors.text} />
-              </Pressable>
+              </PressableScale>
             </View>
             <View style={styles.summaryMetrics}>
               <View style={styles.summaryMetric}>
@@ -287,7 +288,7 @@ function HistoryRow({ entry, onRetry }: { entry: BackupLogEntry; onRetry?: () =>
         )}
         {failed && !!entry.errorMessage && <Text style={styles.errorText}>{entry.errorMessage}</Text>}
         {failed && !!onRetry && (
-          <Pressable
+          <PressableScale
             accessibilityRole="button"
             accessibilityLabel="Retry backup"
             testID={`retry-cloud-${entry.id}`}
@@ -296,7 +297,7 @@ function HistoryRow({ entry, onRetry }: { entry: BackupLogEntry; onRetry?: () =>
           >
             <Feather name="rotate-ccw" size={13} color={colors.primary} />
             <Text style={styles.retryText}>Retry</Text>
-          </Pressable>
+          </PressableScale>
         )}
       </View>
     </View>

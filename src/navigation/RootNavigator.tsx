@@ -1,9 +1,11 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 
 import { withReadOnlyGate } from '@/components/account/ReadOnlyGate';
 import { AppHeader } from '@/components/shared/AppHeader';
+import { useReduceMotion } from '@/lib/useReduceMotion';
 import { PricingScreen } from '@/screens/subscription/PricingScreen';
 import { BusinessScreen } from '@/screens/business/BusinessScreen';
 import { BusinessSettingsScreen } from '@/screens/business/BusinessSettingsScreen';
@@ -49,6 +51,7 @@ import { SettingsScreen } from '@/screens/settings/SettingsScreen';
 
 import { MainTabBar } from './MainTabBar';
 import { MAIN_TABS, type MainTabParamList } from './tabs';
+import { screenTransition } from './transitions';
 import type { RootStackParamList } from './types';
 
 
@@ -80,6 +83,9 @@ const Gated = {
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
+/** Long enough for the Dashboard to appear and its start fade to finish before the other tabs are built. */
+const PRELOAD_TABS_DELAY_MS = 600;
+
 /**
  * App shell: a bottom tab navigator (Dashboard / Invoices / Customers /
  * Settings, see `tabs.ts`) whose tabs each host a stack of every screen. The
@@ -88,15 +94,26 @@ const Tab = createBottomTabNavigator<MainTabParamList>();
  * `MainTabBar` highlights the tab you're in on every screen.
  */
 export function RootNavigator() {
+  const [preloadTabs, setPreloadTabs] = useState(false);
+  useEffect(() => {
+    // Web (used for development and browser tests) builds each tab when it is first opened.
+    if (Platform.OS === 'web') {
+      return undefined;
+    }
+    const timer = setTimeout(() => setPreloadTabs(true), PRELOAD_TABS_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
   return (
     <Tab.Navigator
       initialRouteName="DashboardTab"
       backBehavior="firstRoute"
-      screenOptions={{ headerShown: false }}
+      // A quick cross-fade between tabs; nothing moves, so it also suits "reduce motion".
+      screenOptions={{ headerShown: false, animation: 'fade' }}
       tabBar={(props) => <MainTabBar {...props} />}
     >
       {MAIN_TABS.map((tab) => (
-        <Tab.Screen key={tab.key} name={tab.route} options={{ title: tab.label }}>
+        <Tab.Screen key={tab.key} name={tab.route} options={{ title: tab.label, lazy: !(tab.preload && preloadTabs) }}>
           {() => <TabStack initialRouteName={tab.rootScreen} />}
         </Tab.Screen>
       ))}
@@ -110,10 +127,14 @@ export function RootNavigator() {
  * instead of jumping tabs; use `navigateToTab` to go to another tab's root.
  */
 function TabStack({ initialRouteName }: { initialRouteName: keyof RootStackParamList }) {
+  const reduceMotion = useReduceMotion();
   return (
     <Stack.Navigator
       initialRouteName={initialRouteName}
-      screenOptions={{ header: (props) => <AppHeader {...props} /> }}
+      screenOptions={({ route }) => ({
+        header: (props) => <AppHeader {...props} />,
+        ...screenTransition(route, reduceMotion),
+      })}
     >
       <Stack.Screen name="Dashboard" component={DashboardScreen} options={{ title: 'Dashboard' }} />
       <Stack.Screen

@@ -1,7 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Animated, Pressable, View } from 'react-native';
+import { ActivityIndicator, Animated, View } from 'react-native';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text, TextInput } from '@/components/shared/ScaledText';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
@@ -199,6 +200,7 @@ export function InvoiceListScreen({ navigation, route }: Props) {
           The panel scrolls away with the list and returns when the list is back at its top. */}
       {showControlBar && (
         <Animated.View
+          ref={collapsing.panelProps.ref}
           onLayout={collapsing.panelProps.onLayout}
           style={[styles.controlBar, collapsing.panelProps.style]}
         >
@@ -217,7 +219,7 @@ export function InvoiceListScreen({ navigation, route }: Props) {
               />
             </View>
             {!onSelectInvoice && (
-              <Pressable
+              <PressableScale
                 accessibilityRole="button"
                 accessibilityLabel="Toggle sort order"
                 testID="invoice-sort-toggle"
@@ -226,7 +228,7 @@ export function InvoiceListScreen({ navigation, route }: Props) {
               >
                 <Feather name="repeat" size={16} color={colors.primary} />
                 <Text style={styles.sortButtonText}>{sortMode === 'newest' ? 'Newest' : 'Oldest'}</Text>
-              </Pressable>
+              </PressableScale>
             )}
           </View>
 

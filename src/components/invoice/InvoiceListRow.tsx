@@ -1,6 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text } from '@/components/shared/ScaledText';
 
 import { InvoiceStatusBadge, useStatusColors } from '@/components/invoice/InvoiceStatusBadge';
@@ -49,7 +50,7 @@ export function InvoiceListRow({ entry, onPress, testID }: Props) {
   const formatMoney = useInvoiceFormatMoney(invoice.currency);
 
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={`Open invoice ${invoice.invoiceNumber}`}
       testID={testID}
@@ -99,7 +100,7 @@ export function InvoiceListRow({ entry, onPress, testID }: Props) {
           />
         </View>
       </View>
-    </Pressable>
+    </PressableScale>
   );
 }
 

@@ -1,4 +1,4 @@
-import { act, render, fireEvent } from '@testing-library/react-native';
+import { act, render, fireEvent, waitFor } from '@testing-library/react-native';
 import React from 'react';
 import { Alert, Linking } from 'react-native';
 
@@ -127,7 +127,7 @@ describe('AccountScreen — Delete Account', () => {
       fireEvent.press(view.getByTestId('delete-account-cancel'));
     });
 
-    expect(view.queryByTestId('delete-account-request')).toBeNull();
+    await waitFor(() => expect(view.queryByTestId('delete-account-request')).toBeNull());
     expect(Linking.openURL).not.toHaveBeenCalled();
     expect(useAccountStore.getState()).toBe(accountBefore);
     expect(useSubscriptionStore.getState()).toBe(subscriptionBefore);

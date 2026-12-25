@@ -1,6 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text } from '@/components/shared/ScaledText';
 
 import { getInvoiceTypeDefinition } from '@/domain/invoiceType/invoiceTypeRegistry';
@@ -53,7 +54,7 @@ export function ItemListRow({ item, onPress, onEdit, onDelete, testID }: Props) 
   const detailParts = [item.sku ? `SKU ${item.sku}` : null, methodDef.label].filter(Boolean);
 
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={item.name}
       testID={testID}
@@ -92,7 +93,7 @@ export function ItemListRow({ item, onPress, onEdit, onDelete, testID }: Props) 
       </View>
 
       <View style={styles.actions}>
-        <Pressable
+        <PressableScale
           accessibilityRole="button"
           accessibilityLabel={`Edit ${item.name}`}
           testID={testID ? `${testID}-edit` : undefined}
@@ -100,8 +101,8 @@ export function ItemListRow({ item, onPress, onEdit, onDelete, testID }: Props) 
           style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}
         >
           <Feather name="edit-2" size={15} color={colors.textMuted} />
-        </Pressable>
-        <Pressable
+        </PressableScale>
+        <PressableScale
           accessibilityRole="button"
           accessibilityLabel={`Delete ${item.name}`}
           testID={testID ? `${testID}-delete` : undefined}
@@ -109,9 +110,9 @@ export function ItemListRow({ item, onPress, onEdit, onDelete, testID }: Props) 
           style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}
         >
           <Feather name="trash-2" size={15} color={colors.danger} />
-        </Pressable>
+        </PressableScale>
       </View>
-    </Pressable>
+    </PressableScale>
   );
 }
 

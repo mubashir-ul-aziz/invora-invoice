@@ -78,7 +78,7 @@ describe('SecurityScreen', () => {
     await enterPin(view, '1234');
     await enterPin(view, '1234');
     await waitFor(() => expect(view.getByText('App Lock is on with your Metriqo PIN')).toBeTruthy());
-    expect(view.queryByTestId('app-lock-dialog')).toBeNull();
+    await waitFor(() => expect(view.queryByTestId('app-lock-dialog')).toBeNull());
 
     await fireEvent.press(view.getByTestId('toggle-app-lock'));
     await waitFor(() => expect(view.getByTestId('pin-check')).toBeTruthy());

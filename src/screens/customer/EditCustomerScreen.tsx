@@ -3,13 +3,15 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { ActivityIndicator, Modal, Pressable, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text } from '@/components/shared/ScaledText';
 
 import { FormField } from '@/components/businessCard/FormField';
 import { BottomActionBar } from '@/components/shared/BottomActionBar';
 import { useContextualMenu } from '@/components/shared/ContextualMenu';
 import { KeyboardAvoidingScreen } from '@/components/shared/KeyboardAvoidingScreen';
+import { OverlayModal } from '@/components/shared/OverlayModal';
 import { CustomerHasBillingHistoryError, customerHasBillingHistoryMessage } from '@/domain/customer/errors';
 import { customerToFormDefaults, formValuesToCustomerInput } from '@/domain/customer/formMapping';
 import type { Customer } from '@/domain/customer/types';
@@ -178,13 +180,13 @@ export function EditCustomerScreen({ navigation, route }: Props) {
     return (
       <View style={styles.centered} testID="edit-customer-not-found">
         <Text style={styles.errorText}>This customer no longer exists.</Text>
-        <Pressable
+        <PressableScale
           accessibilityRole="button"
           onPress={() => navigation.goBack()}
           style={({ pressed }) => [styles.backLinkButton, pressed && styles.pressed]}
         >
           <Text style={styles.backLinkText}>Go back</Text>
-        </Pressable>
+        </PressableScale>
       </View>
     );
   }
@@ -193,13 +195,13 @@ export function EditCustomerScreen({ navigation, route }: Props) {
     return (
       <View style={styles.centered} testID="edit-customer-error">
         <Text style={styles.errorText}>Couldn't load this customer.</Text>
-        <Pressable
+        <PressableScale
           accessibilityRole="button"
           onPress={() => navigation.goBack()}
           style={({ pressed }) => [styles.backLinkButton, pressed && styles.pressed]}
         >
           <Text style={styles.backLinkText}>Go back</Text>
-        </Pressable>
+        </PressableScale>
       </View>
     );
   }
@@ -396,41 +398,41 @@ export function EditCustomerScreen({ navigation, route }: Props) {
       </View>
 
       {/* Deletion Confirmation Modal — opened from "Delete Customer" in the header's ☰ menu. */}
-      <Modal
+      <OverlayModal
         visible={deleteModalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setDeleteModalVisible(false)}
+        onClose={() => setDeleteModalVisible(false)}
+        variant="sheet"
+        backdropColor="rgba(11,28,48,0.4)"
+        dismissOnBackdrop={false}
+        testID="confirm-delete-modal"
       >
-        <View style={styles.modalBackdrop} testID="confirm-delete-modal">
-          <View style={styles.modalCard}>
-            <View style={styles.modalIcon}>
-              <Feather name="trash-2" size={24} color={colors.danger} />
-            </View>
-            <Text style={styles.modalTitle}>Confirm Deletion?</Text>
-            <Text style={styles.modalMessage}>
-              Are you sure you want to remove <Text style={styles.modalMessageBold}>{customer.name}</Text>? This
-              action cannot be undone.
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              testID="confirm-delete-btn"
-              onPress={handleDelete}
-              style={({ pressed }) => [styles.modalDeleteButton, pressed && styles.pressed]}
-            >
-              <Text style={styles.modalDeleteButtonText}>Yes, Delete Customer</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              testID="cancel-delete-btn"
-              onPress={() => setDeleteModalVisible(false)}
-              style={({ pressed }) => [styles.modalCancelButton, pressed && styles.pressed]}
-            >
-              <Text style={styles.modalCancelButtonText}>Keep Customer</Text>
-            </Pressable>
+        <View style={styles.modalCard}>
+          <View style={styles.modalIcon}>
+            <Feather name="trash-2" size={24} color={colors.danger} />
           </View>
+          <Text style={styles.modalTitle}>Confirm Deletion?</Text>
+          <Text style={styles.modalMessage}>
+            Are you sure you want to remove <Text style={styles.modalMessageBold}>{customer.name}</Text>? This
+            action cannot be undone.
+          </Text>
+          <PressableScale
+            accessibilityRole="button"
+            testID="confirm-delete-btn"
+            onPress={handleDelete}
+            style={({ pressed }) => [styles.modalDeleteButton, pressed && styles.pressed]}
+          >
+            <Text style={styles.modalDeleteButtonText}>Yes, Delete Customer</Text>
+          </PressableScale>
+          <PressableScale
+            accessibilityRole="button"
+            testID="cancel-delete-btn"
+            onPress={() => setDeleteModalVisible(false)}
+            style={({ pressed }) => [styles.modalCancelButton, pressed && styles.pressed]}
+          >
+            <Text style={styles.modalCancelButtonText}>Keep Customer</Text>
+          </PressableScale>
         </View>
-      </Modal>
+      </OverlayModal>
     </KeyboardAvoidingScreen>
   );
 }
@@ -483,7 +485,6 @@ const useStyles = makeStyles((colors) => ({
   notesFooterRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   notesCount: { fontSize: 11, color: colors.textMuted, fontVariant: ['tabular-nums'] },
 
-  modalBackdrop: { flex: 1, backgroundColor: 'rgba(11,28,48,0.4)', justifyContent: 'flex-end' },
   modalCard: {
     backgroundColor: colors.surface,
     borderTopLeftRadius: 20,

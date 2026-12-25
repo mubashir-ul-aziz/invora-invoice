@@ -1,6 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { SlidingHighlight } from '@/components/shared/SlidingHighlight';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text } from '@/components/shared/ScaledText';
 
 import { PlanCard } from '@/components/subscription/PlanCard';
@@ -224,7 +226,7 @@ export function PricingScreen() {
             </View>
           </View>
         )}
-        <Pressable
+        <PressableScale
           accessibilityRole="button"
           accessibilityLabel="Upgrade now"
           testID="pricing-reason-upgrade"
@@ -233,7 +235,7 @@ export function PricingScreen() {
           style={({ pressed }) => [styles.reasonUpgradeButton, pressed && styles.pressed]}
         >
           <Text style={styles.reasonUpgradeText}>{working ? 'Working…' : 'Upgrade now'}</Text>
-        </Pressable>
+        </PressableScale>
       </View>
 
       {/* trust === 'stale': the cache hasn't been verified for longer than the offline policy allows
@@ -302,7 +304,7 @@ export function PricingScreen() {
         </View>
 
         {sub.isPaid && (
-          <Pressable
+          <PressableScale
             accessibilityRole="button"
             accessibilityLabel="Change plan"
             testID="pricing-change-plan"
@@ -311,7 +313,7 @@ export function PricingScreen() {
           >
             <Text style={styles.changePlanText}>Change Plan</Text>
             <Feather name="chevron-down" size={16} color={colors.primary} />
-          </Pressable>
+          </PressableScale>
         )}
       </View>
 
@@ -359,6 +361,7 @@ export function PricingScreen() {
       </View>
 
       <View style={styles.toggle} accessibilityRole="tablist">
+        <SlidingHighlight index={BILLING_PERIODS.indexOf(period)} count={BILLING_PERIODS.length} inset={spacing.xs} gap={spacing.xs} style={styles.toggleHighlight} />
         {BILLING_PERIODS.map((p) => {
           const active = period === p;
           return (
@@ -368,7 +371,7 @@ export function PricingScreen() {
               accessibilityState={{ selected: active }}
               testID={`billing-toggle-${p}`}
               onPress={() => setPeriod(p)}
-              style={[styles.toggleOption, active && styles.toggleOptionActive]}
+              style={styles.toggleOption}
             >
               <Text style={[styles.toggleText, active && styles.toggleTextActive]}>{PERIOD_LABELS[p]}</Text>
             </Pressable>
@@ -389,7 +392,7 @@ export function PricingScreen() {
             )}
           </View>
           {notice.retry && (
-            <Pressable
+            <PressableScale
               accessibilityRole="button"
               accessibilityLabel="Try again"
               testID="pricing-retry-offerings"
@@ -397,7 +400,7 @@ export function PricingScreen() {
               style={({ pressed }) => [styles.retryButton, pressed && styles.pressed]}
             >
               <Text style={styles.retryText}>Retry</Text>
-            </Pressable>
+            </PressableScale>
           )}
         </View>
       )}
@@ -597,7 +600,7 @@ const useStyles = makeStyles((colors) => ({
     alignSelf: 'stretch',
   },
   toggleOption: { flex: 1, alignItems: 'center', paddingVertical: spacing.sm + 1, borderRadius: radius.sm + 1 },
-  toggleOptionActive: { backgroundColor: colors.primary },
+  toggleHighlight: { backgroundColor: colors.primary, borderRadius: radius.sm + 1 },
   toggleText: { fontSize: typography.bodyBold.fontSize, fontWeight: '700', color: colors.textMuted },
   toggleTextActive: { color: colors.primaryText },
 

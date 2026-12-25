@@ -2,6 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import React from 'react';
 import { Image, Pressable, View } from 'react-native';
+import { PressableScale } from '@/components/shared/PressableScale';
 import { Text } from '@/components/shared/ScaledText';
 
 import { toast } from '@/state/toastStore';
@@ -37,7 +38,7 @@ export function LogoPicker({ logoUri, onChange }: Props) {
 
   return (
     <View style={styles.container}>
-      <Pressable
+      <PressableScale
         onPress={pickLogo}
         accessibilityRole="button"
         accessibilityLabel="Choose business logo"
@@ -55,7 +56,7 @@ export function LogoPicker({ logoUri, onChange }: Props) {
         <View style={styles.cameraBadge}>
           <Feather name="camera" size={14} color={colors.primaryText} />
         </View>
-      </Pressable>
+      </PressableScale>
       <Pressable accessibilityRole="button" onPress={pickLogo}>
         <Text style={styles.uploadLink}>Upload new logo</Text>
       </Pressable>

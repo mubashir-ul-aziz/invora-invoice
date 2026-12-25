@@ -1,6 +1,7 @@
 import React from 'react';
-import { Pressable, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
+import { useAnimatedTo } from '@/lib/useAnimatedTo';
 import { makeStyles } from '@/theme/theme';
 
 interface Props {
@@ -16,6 +17,7 @@ interface Props {
 const SWITCH_WIDTH = 42;
 const SWITCH_HEIGHT = 24;
 const THUMB_SIZE = 18;
+const THUMB_TRAVEL = SWITCH_WIDTH - THUMB_SIZE - 4;
 
 /**
  * The app's on/off switch: a primary-coloured pill when on, the background colour when off. Drawn in plain views
@@ -24,9 +26,12 @@ const THUMB_SIZE = 18;
  */
 export function ToggleSwitch({ checked, disabled, onToggle, accessibilityLabel, testID }: Props) {
   const styles = useStyles();
+  const progress = useAnimatedTo(checked ? 1 : 0);
   const track = (
-    <View style={[styles.switch, checked && styles.switchOn, disabled && styles.switchDisabled]} testID={onToggle ? undefined : testID}>
-      <View style={[styles.switchThumb, checked && styles.switchThumbOn]} />
+    <View style={[styles.switch, disabled && styles.switchDisabled]} testID={onToggle ? undefined : testID}>
+      {/* The "on" colour fades in over the "off" track while the thumb slides. */}
+      <Animated.View style={[StyleSheet.absoluteFill, styles.switchOn, { opacity: progress }]} />
+      <Animated.View style={[styles.switchThumb, { transform: [{ translateX: Animated.multiply(progress, THUMB_TRAVEL) }] }]} />
     </View>
   );
   if (!onToggle) {
@@ -57,7 +62,7 @@ const useStyles = makeStyles((colors) => ({
     padding: 2,
     flexShrink: 0,
   },
-  switchOn: { backgroundColor: colors.primary },
+  switchOn: { backgroundColor: colors.primary, borderRadius: SWITCH_HEIGHT / 2 },
   switchDisabled: { opacity: 0.85 },
   switchThumb: {
     width: THUMB_SIZE,
@@ -65,6 +70,5 @@ const useStyles = makeStyles((colors) => ({
     borderRadius: THUMB_SIZE / 2,
     backgroundColor: colors.surface,
   },
-  switchThumbOn: { transform: [{ translateX: SWITCH_WIDTH - THUMB_SIZE - 4 }] },
   pressed: { opacity: 0.7 },
 }));

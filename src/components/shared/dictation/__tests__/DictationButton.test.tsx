@@ -60,7 +60,7 @@ describe('DictationButton', () => {
     await confirm(view);
 
     await waitFor(() => expect(onChange).toHaveBeenCalledWith('Oak table with two drawers.'));
-    expect(view.queryByTestId('dictation-sheet')).toBeNull();
+    await waitFor(() => expect(view.queryByTestId('dictation-sheet')).toBeNull());
   });
 
   it('✓ adds no extra space when the value already ends with whitespace, or is empty', async () => {
@@ -89,7 +89,7 @@ describe('DictationButton', () => {
 
     expect(recognizer.abort).toHaveBeenCalled();
     expect(onChange).not.toHaveBeenCalled();
-    expect(view.queryByTestId('dictation-sheet')).toBeNull();
+    await waitFor(() => expect(view.queryByTestId('dictation-sheet')).toBeNull());
   });
 
   it('shows a hint instead of changing the value when nothing was heard', async () => {
@@ -152,7 +152,7 @@ describe('DictationButton', () => {
     await waitFor(() => expect(alert).toHaveBeenCalled());
     const buttons = alert.mock.calls[0][2] ?? [];
     expect(buttons.map((button) => button.text)).toContain('Open Settings');
-    expect(view.queryByTestId('dictation-sheet')).toBeNull();
+    await waitFor(() => expect(view.queryByTestId('dictation-sheet')).toBeNull());
     expect(recognizer.start).not.toHaveBeenCalled();
   });
 
