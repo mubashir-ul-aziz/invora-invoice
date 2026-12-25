@@ -11,6 +11,7 @@ import { openEmail, openSms, shareViaWhatsApp } from '@/lib/linking';
 import { shareBusinessCard } from '@/lib/shareBusinessCard';
 import type { RootStackParamList } from '@/navigation/types';
 import { useBusinessCardStore } from '@/state/businessCardStore';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ShareCard'>;
@@ -127,17 +128,12 @@ const useStyles = makeStyles((colors) => ({
   quickShareRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   quickShareButton: { flex: 1, alignItems: 'center', gap: 6, paddingVertical: 8 },
   quickShareIcon: {
+    ...surfaces.card(colors),
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   quickShareLabel: { fontSize: 11, fontWeight: '600', color: colors.text },
 

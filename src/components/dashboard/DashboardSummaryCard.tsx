@@ -6,6 +6,7 @@ import { Text } from '@/components/shared/ScaledText';
 import { formatAmount } from '@/domain/business/currency';
 import type { DashboardSummary } from '@/domain/dashboard/types';
 import { useCurrencySymbol } from '@/state/currencyContext';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 interface Props {
@@ -133,12 +134,9 @@ const useStyles = makeStyles((colors) => ({
   grid: { gap: 10 },
   row: { flexDirection: 'row', gap: 10 },
   tile: {
+    ...surfaces.card(colors),
     flex: 1,
-    backgroundColor: colors.surface,
-    borderRadius: 14,
     padding: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
     gap: 4,
   },
   tileHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

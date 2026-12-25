@@ -12,6 +12,7 @@ import {
   type BillingPeriod,
   type PlanConfig,
 } from '@/domain/subscription/plans';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 interface Props {
@@ -139,12 +140,9 @@ export function PlanCard({ config, period, pkg, savingsLabel, isCurrent, cta, ct
 
 const useStyles = makeStyles((colors) => ({
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
+    ...surfaces.card(colors),
     padding: 16,
     gap: 10,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
   cardCurrent: { borderColor: colors.primary },
   cardBadged: { borderColor: colors.primary, borderWidth: 2 },
@@ -170,7 +168,7 @@ const useStyles = makeStyles((colors) => ({
     minHeight: 40,
     paddingVertical: 9,
     paddingHorizontal: 14,
-    borderRadius: 10,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.background,

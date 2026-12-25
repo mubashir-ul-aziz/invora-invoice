@@ -6,6 +6,7 @@ import { Text } from '@/components/shared/ScaledText';
 import { InvoiceStatusBadge, useStatusColors } from '@/components/invoice/InvoiceStatusBadge';
 import { useInvoiceFormatMoney } from '@/state/currencyContext';
 import type { InvoiceWithStatus } from '@/state/invoiceStore';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles } from '@/theme/theme';
 import { todayLocalIso } from '@/domain/shared/localDate';
 
@@ -126,14 +127,8 @@ function formatShortDate(isoDate: string): string {
 
 const useStyles = makeStyles((colors) => ({
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: 14,
+    ...surfaces.row(colors),
     padding: 14,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   pressed: { opacity: 0.7 },
   topRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },

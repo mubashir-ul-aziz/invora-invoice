@@ -9,6 +9,7 @@ import { formatUnitPrice } from '@/domain/business/currency';
 import type { Item } from '@/domain/item/types';
 import { useCurrencyCode, useFormatMoney } from '@/state/currencyContext';
 import { MIN_TOUCH_TARGET, spacing } from '@/theme/colors';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, makeThemed, useTheme } from '@/theme/theme';
 
 interface Props {
@@ -116,17 +117,11 @@ export function ItemListRow({ item, onPress, onEdit, onDelete, testID }: Props) 
 
 const useStyles = makeStyles((colors) => ({
   card: {
+    ...surfaces.row(colors),
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 10,
-    backgroundColor: colors.surface,
-    borderRadius: 14,
     padding: 12,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   pressed: { opacity: 0.7 },
   icon: { width: 40, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 2 },

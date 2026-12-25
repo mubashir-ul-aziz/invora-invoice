@@ -12,6 +12,7 @@ import type { BackupLogEntry, BackupTrigger } from '@/domain/backup/types';
 import type { RootStackParamList } from '@/navigation/types';
 import { useCloudBackupStore } from '@/state/cloudBackupStore';
 import { toast } from '@/state/toastStore';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CloudBackupHistory'>;
@@ -319,15 +320,9 @@ const useStyles = makeStyles((colors) => ({
   emptyState: { fontSize: 13, color: colors.textMuted },
 
   summaryCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 14,
+    ...surfaces.card(colors),
     padding: 14,
     gap: 10,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   summaryTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   summaryIcon: { width: 32, height: 32, borderRadius: 9, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' },
@@ -339,17 +334,11 @@ const useStyles = makeStyles((colors) => ({
 
 
   row: {
+    ...surfaces.row(colors),
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderRadius: 12,
     padding: 12,
     gap: 10,
-    shadowColor: '#000',
-    shadowOpacity: 0.03,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 1 },
-    elevation: 1,
   },
   rowIcon: { width: 30, height: 30, borderRadius: 9, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' },
   rowText: { flex: 1, gap: 2 },
@@ -358,18 +347,12 @@ const useStyles = makeStyles((colors) => ({
   errorText: { fontSize: 12, color: colors.danger },
 
   historyRow: {
+    ...surfaces.row(colors),
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 10,
-    backgroundColor: colors.surface,
-    borderRadius: 12,
     padding: 12,
     marginBottom: 8,
-    shadowColor: '#000',
-    shadowOpacity: 0.03,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 1 },
-    elevation: 1,
   },
   historyIcon: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.tintGreen, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   historyIconFailed: { backgroundColor: colors.dangerBg },

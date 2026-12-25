@@ -5,6 +5,7 @@ import { Text, TextInput } from '@/components/shared/ScaledText';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 
 import { accessibleFieldName, hiddenFromScreenReader } from '@/components/businessCard/FormField';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 interface Option<T> {
@@ -150,7 +151,7 @@ const useStyles = makeStyles((colors) => ({
     justifyContent: 'space-between',
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 10,
+    borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 10,
     backgroundColor: colors.surface,
@@ -161,7 +162,7 @@ const useStyles = makeStyles((colors) => ({
   search: {
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 10,
+    borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 15,
@@ -179,8 +180,7 @@ const useStyles = makeStyles((colors) => ({
     padding: 24,
   },
   sheet: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
+    ...surfaces.modal(colors),
     padding: 16,
     gap: 4,
     maxHeight: '70%',

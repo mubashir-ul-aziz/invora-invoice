@@ -8,6 +8,7 @@ import { ActionButton } from '@/components/businessCard/ActionButton';
 import { formatBackupSize, formatStorageUsage, storageUsageRatio } from '@/domain/cloudBackup/formatting';
 import type { CloudStoragePlanId } from '@/domain/cloudBackup/types';
 import { useCloudBackupStore } from '@/state/cloudBackupStore';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 import type { RootStackParamList } from '@/navigation/types';
 import { toast } from '@/state/toastStore';
@@ -141,15 +142,9 @@ const useStyles = makeStyles((colors) => ({
   intro: { fontSize: 13, color: colors.textMuted },
 
   gaugeCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 14,
+    ...surfaces.card(colors),
     padding: 14,
     gap: 8,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   gaugeTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   gaugeLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -159,11 +154,8 @@ const useStyles = makeStyles((colors) => ({
   gaugeHint: { fontSize: 11, color: colors.textMuted },
 
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
+    ...surfaces.card(colors),
     padding: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
     gap: 8,
   },
   cardCurrent: { borderColor: colors.primary },
@@ -175,8 +167,7 @@ const useStyles = makeStyles((colors) => ({
   planPrice: { fontSize: 12, color: colors.textMuted },
 
   trustCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 14,
+    ...surfaces.card(colors),
     padding: 14,
     gap: 8,
   },

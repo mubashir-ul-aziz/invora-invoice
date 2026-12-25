@@ -9,6 +9,7 @@ import { buildBusinessCardVCard } from '@/domain/businessCard/qrPayload';
 import { shareBusinessCard } from '@/lib/shareBusinessCard';
 import type { RootStackParamList } from '@/navigation/types';
 import { useBusinessCardStore } from '@/state/businessCardStore';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'QRCode'>;
@@ -120,20 +121,15 @@ const useStyles = makeStyles((colors) => ({
   subtitle: { fontSize: 12, color: colors.textMuted },
 
   qrWrapper: {
+    ...surfaces.card(colors),
     padding: 20,
-    backgroundColor: colors.surface,
-    borderRadius: 16,
-    shadowColor: '#000',
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
   },
   hintRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, maxWidth: 320, marginTop: 4 },
   hint: { fontSize: 12, color: colors.textMuted, flexShrink: 1, textAlign: 'left' },
 
   actions: { width: '100%', maxWidth: 340, gap: 10, marginTop: 8 },
   actionButton: {
+    ...surfaces.flat(colors),
     height: 48,
     borderRadius: 12,
     backgroundColor: colors.surface,
@@ -142,7 +138,7 @@ const useStyles = makeStyles((colors) => ({
     justifyContent: 'center',
     gap: 8,
   },
-  actionButtonPrimary: { backgroundColor: colors.primary },
+  actionButtonPrimary: { backgroundColor: colors.primary, borderColor: colors.primary },
   actionButtonText: { fontSize: 13, fontWeight: '600', color: colors.text },
   actionButtonTextPrimary: { color: colors.primaryText },
 }));

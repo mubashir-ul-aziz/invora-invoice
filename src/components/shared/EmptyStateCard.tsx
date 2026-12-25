@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { Text } from '@/components/shared/ScaledText';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 interface Props {
@@ -65,9 +66,8 @@ export function EmptyStateCard({
 const useStyles = makeStyles((colors) => ({
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16 },
   card: {
+    ...surfaces.card(colors),
     width: '100%',
-    backgroundColor: colors.surface,
-    borderRadius: 16,
     padding: 20,
     alignItems: 'center',
     gap: 6,

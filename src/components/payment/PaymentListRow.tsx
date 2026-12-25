@@ -8,6 +8,7 @@ import { PAYMENT_METHOD_LABELS } from '@/domain/payment/types';
 import { formatDisplayDate } from '@/domain/shared/dateDisplay';
 import { Glyph, type GlyphName } from '@/components/shared/CurrencyIcon';
 import { useInvoiceFormatMoney } from '@/state/currencyContext';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, makeThemed, useTheme } from '@/theme/theme';
 
 interface Props {
@@ -151,17 +152,11 @@ function formatDate(isoDate: string): string {
 
 const useStyles = makeStyles((colors) => ({
   row: {
+    ...surfaces.row(colors),
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 10,
-    backgroundColor: colors.surface,
-    borderRadius: 14,
     padding: 12,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   pressed: { opacity: 0.7 },
   icon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 1 },

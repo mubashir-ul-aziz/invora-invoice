@@ -19,6 +19,7 @@ import { useInvoiceTypeStore } from '@/state/invoiceTypeStore';
 import { useCurrencySymbol } from '@/state/currencyContext';
 import { CurrencyIcon } from '@/components/shared/CurrencyIcon';
 import { DictationButton } from '@/components/shared/dictation/DictationButton';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 /** Matches the exact `useForm<ItemFormValues, unknown, ItemFormOutput>()` shape both screens use. */
@@ -511,15 +512,9 @@ const PRICE_INPUT_HEIGHT = 52;
 
 const useStyles = makeStyles((colors) => ({
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
+    ...surfaces.card(colors),
     padding: 16,
     gap: 14,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   cardHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   cardHeaderLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },

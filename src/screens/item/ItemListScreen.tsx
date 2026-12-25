@@ -17,6 +17,7 @@ import type { Item } from '@/domain/item/types';
 import type { RootStackParamList } from '@/navigation/types';
 import { useItemStore } from '@/state/itemStore';
 import { toast } from '@/state/toastStore';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ItemList'>;
@@ -169,7 +170,7 @@ export function ItemListScreen({ navigation, route }: Props) {
             <TextInput
               value={filter.searchText}
               onChangeText={(text) => setFilter({ searchText: text })}
-              placeholder="Search items, SKU, or category..."
+              placeholder="Search items"
               placeholderTextColor={colors.placeholderText}
               style={styles.searchInput}
               accessibilityLabel="Search items"
@@ -300,6 +301,7 @@ const useStyles = makeStyles((colors) => ({
   subtitle: { fontSize: 12, color: colors.textMuted, marginTop: -4 },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   searchPill: {
+    ...surfaces.flat(colors),
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
@@ -313,6 +315,7 @@ const useStyles = makeStyles((colors) => ({
   countPill: { backgroundColor: colors.background, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
   countPillText: { fontSize: 10, fontWeight: '700', color: colors.textMuted },
   sortButton: {
+    ...surfaces.flat(colors),
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -329,9 +332,8 @@ const useStyles = makeStyles((colors) => ({
   errorDetail: { color: colors.textMuted, fontSize: 12, textAlign: 'center' },
   emptyText: { color: colors.textMuted, textAlign: 'center' },
   emptyCard: {
+    ...surfaces.card(colors),
     width: '100%',
-    backgroundColor: colors.surface,
-    borderRadius: 16,
     padding: 20,
     alignItems: 'center',
     gap: 6,
@@ -350,6 +352,7 @@ const useStyles = makeStyles((colors) => ({
   listContent: { paddingHorizontal: 16, paddingBottom: 96 },
   separator: { height: 8 },
   fab: {
+    ...surfaces.floating(colors),
     position: 'absolute',
     right: 16,
     bottom: 24,
@@ -360,11 +363,6 @@ const useStyles = makeStyles((colors) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    shadowColor: '#000',
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 4,
   },
   fabPressed: { opacity: 0.85 },
   fabText: { color: colors.primaryText, fontWeight: '700', fontSize: 14 },

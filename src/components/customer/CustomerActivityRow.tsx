@@ -5,6 +5,7 @@ import { Text } from '@/components/shared/ScaledText';
 import type { CustomerActivityEntry } from '@/domain/customer/types';
 import { formatDisplayDate } from '@/domain/shared/dateDisplay';
 import { useInvoiceFormatMoney } from '@/state/currencyContext';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles } from '@/theme/theme';
 
 interface Props {
@@ -47,13 +48,10 @@ function formatDate(iso: string): string {
 
 const useStyles = makeStyles((colors) => ({
   row: {
+    ...surfaces.row(colors),
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: colors.surface,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
     paddingVertical: 12,
     paddingHorizontal: 14,
   },

@@ -16,6 +16,7 @@ import {
 import { useCustomUnitsStore } from '@/state/customUnitsStore';
 import { toast } from '@/state/toastStore';
 import { MIN_TOUCH_TARGET } from '@/theme/colors';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 /** Sentinel chip value that opens the "Add custom unit" prompt instead of selecting a real unit. */
@@ -298,8 +299,7 @@ const useStyles = makeStyles((colors) => ({
     padding: 24,
   },
   sheet: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
+    ...surfaces.modal(colors),
     padding: 16,
     gap: 14,
   },
@@ -315,7 +315,7 @@ const useStyles = makeStyles((colors) => ({
     justifyContent: 'space-between',
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 10,
+    borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 10,
     backgroundColor: colors.surface,

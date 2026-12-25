@@ -25,6 +25,7 @@ import { useCustomerActivityStore } from '@/state/customerActivityStore';
 import { useCustomerStore } from '@/state/customerStore';
 import { useCurrencyCode, useFormatMoney } from '@/state/currencyContext';
 import { toast } from '@/state/toastStore';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'EditCustomer'>;
@@ -440,19 +441,13 @@ const useStyles = makeStyles((colors) => ({
   pressed: { opacity: 0.75 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 },
   errorText: { color: colors.danger, fontWeight: '600' },
-  backLinkButton: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 12, backgroundColor: colors.surface },
+  backLinkButton: { ...surfaces.flat(colors), paddingHorizontal: 16, paddingVertical: 10, borderRadius: 12, backgroundColor: colors.surface },
   backLinkText: { fontSize: 14, fontWeight: '700', color: colors.text },
 
   heroCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
+    ...surfaces.card(colors),
     padding: 16,
     gap: 10,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   heroStatsRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
   heroStatRight: { alignItems: 'flex-end' },
@@ -461,15 +456,9 @@ const useStyles = makeStyles((colors) => ({
   heroStatValueSmall: { fontSize: 14, fontWeight: '700', color: colors.text, marginTop: 2 },
 
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
+    ...surfaces.card(colors),
     padding: 16,
     gap: 14,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   cardHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   cardHeaderLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },

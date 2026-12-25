@@ -14,6 +14,7 @@ import type { RootStackParamList } from '@/navigation/types';
 import { useBusinessProfileStore } from '@/state/businessProfileStore';
 import { useInvoiceSettingsStore } from '@/state/invoiceSettingsStore';
 import { toast } from '@/state/toastStore';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 import { SHOW_CLOUD_BACKUP_AND_STORAGE_UPGRADES } from '@/config/releaseFlags';
 
@@ -287,17 +288,11 @@ const useStyles = makeStyles((colors) => ({
   pressed: { opacity: 0.75 },
 
   identityCard: {
+    ...surfaces.card(colors),
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: colors.surface,
-    borderRadius: 16,
     padding: 14,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   identityLogo: { width: 48, height: 48, borderRadius: 12, backgroundColor: colors.background },
   identityLogoPlaceholder: {

@@ -25,6 +25,7 @@ import { InvoiceCurrencyProvider, useFormatMoney } from '@/state/currencyContext
 import { useInvoiceStore } from '@/state/invoiceStore';
 import { usePaymentStore } from '@/state/paymentStore';
 import { toast } from '@/state/toastStore';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'EditPayment'>;
@@ -354,15 +355,9 @@ const useStyles = makeStyles((colors) => ({
   flexShrink: { flexShrink: 1, minWidth: 0 },
 
   headerCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
+    ...surfaces.card(colors),
     padding: 14,
     gap: 10,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   headerTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   refBadge: { backgroundColor: colors.background, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, flexShrink: 1 },
@@ -384,15 +379,9 @@ const useStyles = makeStyles((colors) => ({
   recordedText: { fontSize: 11, color: colors.textMuted },
 
   ledgerCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
+    ...surfaces.card(colors),
     padding: 14,
     gap: 10,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   ledgerTitle: { fontSize: 11, fontWeight: '700', color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.4 },
   ledgerGrid: { flexDirection: 'row', gap: 8 },

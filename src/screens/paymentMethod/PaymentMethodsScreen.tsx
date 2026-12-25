@@ -22,6 +22,7 @@ import { useBusinessProfileStore } from '@/state/businessProfileStore';
 import { isReadOnlyModeError } from '@/state/businessWriteGuard';
 import { usePaymentMethodStore } from '@/state/paymentMethodStore';
 import { toast } from '@/state/toastStore';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PaymentMethods'>;
@@ -265,19 +266,13 @@ const useStyles = makeStyles((colors) => ({
   errorBox: { alignItems: 'center', gap: 8, padding: 16 },
   errorText: { fontSize: 13, color: colors.text, textAlign: 'center' },
   row: {
+    ...surfaces.row(colors),
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderRadius: 16,
     paddingLeft: 14,
     paddingRight: 8,
     paddingVertical: 12,
     gap: 8,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   rowMain: { flex: 1, minWidth: 0, gap: 2 },
   pressed: { opacity: 0.7 },

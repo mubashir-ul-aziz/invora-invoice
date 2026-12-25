@@ -56,6 +56,11 @@ export const lightColors = {
   onTintGreen: '#006243',
   tintNavy: '#DCE9FF',
   onTintNavy: '#003EA8',
+
+  /** `boxShadow` values, applied through `surfaces` in `./surfaces` — navy, so they sit with the blue-grey palette. Empty = no shadow. */
+  shadowCard: '0px 1px 2px rgba(15, 23, 42, 0.04), 0px 2px 8px rgba(15, 23, 42, 0.05)',
+  shadowFloating: '0px 4px 12px rgba(15, 23, 42, 0.14)',
+  shadowModal: '0px 12px 32px rgba(15, 23, 42, 0.18)',
 };
 
 export type ThemeColors = typeof lightColors;
@@ -63,8 +68,8 @@ export type ThemeColors = typeof lightColors;
 /** Same meaning per key as `lightColors`, tuned for contrast on dark surfaces. */
 export const darkColors: ThemeColors = {
   background: '#0F1115',
-  surface: '#191C22',
-  surfaceAlt: '#20242C',
+  surface: '#1F232B',
+  surfaceAlt: '#272C36',
 
   primary: '#5B8DF6',
   primaryDark: '#3F73E3',
@@ -75,10 +80,10 @@ export const darkColors: ThemeColors = {
   textMuted: '#A7AEBC',
   textFaint: '#6F7788',
 
-  border: '#2B303A',
-  borderStrong: '#3C4350',
+  border: '#343A46',
+  borderStrong: '#464E5D',
   placeholder: '#5E6575',
-  placeholderText: '#858D9C',
+  placeholderText: '#8D95A4',
 
   danger: '#F2766B',
   dangerBg: '#3B1F1D',
@@ -89,7 +94,7 @@ export const darkColors: ThemeColors = {
   warningBg: '#362D15',
 
   locked: '#A7AEBC',
-  lockedBg: '#252932',
+  lockedBg: '#2B303B',
 
   tintBlue: '#1B2945',
   tintSky: '#1D2C48',
@@ -99,6 +104,11 @@ export const darkColors: ThemeColors = {
   onTintGreen: '#6FD6A0',
   tintNavy: '#1A2741',
   onTintNavy: '#8DB4FF',
+
+  // A dark shadow can't show on a near-black background, so cards and dialogs rely on their border.
+  shadowCard: '',
+  shadowFloating: '0px 4px 16px rgba(0, 0, 0, 0.5)',
+  shadowModal: '',
 };
 
 /** 4px-based spacing scale. Existing screens mostly use literal numbers in their own `StyleSheet.create` — this is for new/refined code, not a required migration. */

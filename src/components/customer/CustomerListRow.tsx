@@ -8,6 +8,7 @@ import type { CustomerBalanceStatus } from '@/domain/customer/activity';
 import type { Customer, CustomerBalanceSummary } from '@/domain/customer/types';
 import { useCurrencySymbol } from '@/state/currencyContext';
 import { actionHitSlop, ICON_ACTION_SIZE, spacing } from '@/theme/colors';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, makeThemed, useTheme } from '@/theme/theme';
 import type { ThemeColors } from '@/theme/colors';
 
@@ -155,18 +156,12 @@ export function CustomerListRow({ customer, balance, balanceStatus, onPress, onE
 
 const useStyles = makeStyles((colors) => ({
   row: {
+    ...surfaces.row(colors),
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: colors.surface,
-    borderRadius: 14,
     paddingVertical: 12,
     paddingHorizontal: 12,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   pressed: { opacity: 0.7 },
   // Two equal halves; minWidth: 0 lets each shrink so text truncates instead of pushing into the other half.

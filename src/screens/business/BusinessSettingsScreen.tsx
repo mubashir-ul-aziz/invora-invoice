@@ -5,6 +5,7 @@ import { Text } from '@/components/shared/ScaledText';
 
 import { SettingsRow } from '@/components/business/SettingsRow';
 import type { RootStackParamList } from '@/navigation/types';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'BusinessSettings'>;
@@ -89,13 +90,7 @@ const useStyles = makeStyles((colors) => ({
   linkCard: { gap: 8 },
 
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
+    ...surfaces.card(colors),
     paddingVertical: 4,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
 }));

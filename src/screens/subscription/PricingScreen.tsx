@@ -31,6 +31,7 @@ import type { OfferingsIssue } from '@/state/subscriptionStore';
 import { useSubscription } from '@/state/useSubscription';
 import { toast } from '@/state/toastStore';
 import { radius, spacing, typography } from '@/theme/colors';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, makeThemed, useTheme } from '@/theme/theme';
 
 import { customerCenterOutcomeMessage, paywallOutcomeMessage, purchaseOutcomeMessage, restoreOutcomeMessage } from './outcomeMessages';
@@ -557,7 +558,7 @@ const useStyles = makeStyles((colors) => ({
   staleTitle: { fontSize: typography.h3.fontSize, fontWeight: typography.h3.weight, color: colors.text },
   staleMessage: { fontSize: typography.caption.fontSize, color: colors.textMuted, marginTop: 2, lineHeight: 17 },
 
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.md },
+  card: { ...surfaces.card(colors), padding: spacing.lg, gap: spacing.md },
   currentTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: spacing.sm },
   eyebrow: { fontSize: typography.label.fontSize, fontWeight: typography.label.weight, color: colors.textMuted, letterSpacing: 0.6 },
   currentPlanRow: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
@@ -587,6 +588,7 @@ const useStyles = makeStyles((colors) => ({
   sectionHeading: { fontSize: typography.h2.fontSize, fontWeight: typography.h2.weight, color: colors.text, paddingTop: spacing.sm },
 
   toggle: {
+    ...surfaces.flat(colors),
     flexDirection: 'row',
     backgroundColor: colors.surface,
     borderRadius: radius.md,
@@ -611,7 +613,7 @@ const useStyles = makeStyles((colors) => ({
   },
   errorTitle: { fontSize: typography.bodyBold.fontSize, fontWeight: '700', color: colors.text },
   devDetail: { fontSize: typography.caption.fontSize, color: colors.warning, marginTop: spacing.xs, lineHeight: 16 },
-  retryButton: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.sm, backgroundColor: colors.warningBg },
+  retryButton: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.md, backgroundColor: colors.warningBg },
   retryText: { fontSize: typography.caption.fontSize, fontWeight: '700', color: colors.warning },
   testStoreNote: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start', paddingHorizontal: spacing.sm },
 

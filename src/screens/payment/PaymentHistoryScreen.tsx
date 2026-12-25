@@ -15,6 +15,7 @@ import { otherCurrencyNote, splitByCurrencyScope } from '@/domain/shared/currenc
 import { useCurrencyCode, useFormatMoney } from '@/state/currencyContext';
 import { usePaymentStore } from '@/state/paymentStore';
 import { CurrencyIcon } from '@/components/shared/CurrencyIcon';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PaymentHistory'>;
@@ -123,7 +124,7 @@ export function PaymentHistoryScreen({ navigation, route }: Props) {
           <TextInput
             value={filter.searchText}
             onChangeText={(text) => setFilter({ searchText: text })}
-            placeholder="Search by client, invoice #, reference..."
+            placeholder="Search payments"
             placeholderTextColor={colors.placeholderText}
             style={styles.searchInput}
             accessibilityLabel="Search payments"
@@ -249,15 +250,9 @@ const useStyles = makeStyles((colors) => ({
   invoiceScope: { fontSize: 13, fontWeight: '600', color: colors.primary, flexShrink: 1, marginLeft: 8 },
 
   heroCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
+    ...surfaces.card(colors),
     padding: 14,
     gap: 8,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   heroTopRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
   heroLabel: { fontSize: 11, color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.4 },
@@ -268,6 +263,7 @@ const useStyles = makeStyles((colors) => ({
   heroStatText: { fontSize: 12, color: colors.textMuted },
 
   searchPill: {
+    ...surfaces.flat(colors),
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
@@ -297,6 +293,7 @@ const useStyles = makeStyles((colors) => ({
   sectionHeaderTotalSuffix: { fontSize: 10, fontWeight: '400', color: colors.textMuted },
 
   fab: {
+    ...surfaces.floating(colors),
     position: 'absolute',
     right: 16,
     bottom: 24,
@@ -307,11 +304,6 @@ const useStyles = makeStyles((colors) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    shadowColor: '#000',
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 4,
   },
   fabPressed: { opacity: 0.85 },
   fabText: { color: colors.primaryText, fontWeight: '700', fontSize: 14 },

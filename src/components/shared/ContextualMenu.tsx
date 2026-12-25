@@ -322,11 +322,6 @@ const useStyles = makeStyles((colors) => ({
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
     paddingTop: spacing.sm,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.12,
-    shadowRadius: 12,
-    elevation: 12,
   },
   handle: {
     alignSelf: 'center',

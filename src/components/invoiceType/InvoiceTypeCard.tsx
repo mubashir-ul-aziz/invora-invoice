@@ -5,6 +5,7 @@ import { Text } from '@/components/shared/ScaledText';
 
 import { useMethodStyles } from '@/components/item/ItemListRow';
 import type { InvoiceTypeId } from '@/domain/invoiceType/invoiceTypeRegistry';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 interface Props {
@@ -86,15 +87,9 @@ export function InvoiceTypeCard({ id, label, description, fieldsPreview, selecte
 
 const useStyles = makeStyles((colors) => ({
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: 14,
+    ...surfaces.card(colors),
     padding: 14,
     gap: 8,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   cardSelected: { borderWidth: 2, borderColor: colors.primary },
   pressed: { opacity: 0.85 },

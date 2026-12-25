@@ -4,6 +4,7 @@ import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Text } from '@/components/shared/ScaledText';
 
 import type { InvoiceTemplate } from '@/domain/business/types';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 interface Props {
@@ -181,15 +182,9 @@ export function TemplatePreview({ template }: { template: InvoiceTemplate }) {
 
 const useStyles = makeStyles((colors) => ({
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
+    ...surfaces.card(colors),
     padding: 16,
     gap: 12,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   cardSelected: { borderWidth: 2, borderColor: colors.primary },
   pressed: { opacity: 0.9 },

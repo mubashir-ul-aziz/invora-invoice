@@ -19,6 +19,7 @@ import {
 } from '@/domain/payment/validation';
 import { useCurrencySymbol } from '@/state/currencyContext';
 import { MIN_TOUCH_TARGET } from '@/theme/colors';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 /** Matches the exact `useForm<PaymentFormValues, unknown, PaymentFormOutput>()` shape both screens use. */
@@ -257,15 +258,9 @@ function Field({
 
 const useStyles = makeStyles((colors) => ({
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
+    ...surfaces.card(colors),
     padding: 14,
     gap: 12,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   pressed: { opacity: 0.75 },
   fieldGroup: { gap: 6 },

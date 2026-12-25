@@ -14,6 +14,7 @@ import type { BackupPreview } from '@/domain/backup/types';
 import type { RootStackParamList } from '@/navigation/types';
 import { useBackupStore, type BackupBusyAction, type PrepareOutcome } from '@/state/backupStore';
 import { toast } from '@/state/toastStore';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Backup'>;
@@ -527,14 +528,8 @@ const useStyles = makeStyles((colors) => ({
   flexShrink: { flexShrink: 1, flex: 1, minWidth: 0, gap: 2 },
 
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
+    ...surfaces.card(colors),
     padding: 16,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
     gap: 10,
   },
   cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -561,17 +556,11 @@ const useStyles = makeStyles((colors) => ({
   sectionHeader: { fontSize: 12, fontWeight: '700', color: colors.textMuted, textTransform: 'uppercase', marginTop: 6 },
 
   historyRow: {
+    ...surfaces.row(colors),
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 10,
-    backgroundColor: colors.surface,
-    borderRadius: 12,
     padding: 12,
-    shadowColor: '#000',
-    shadowOpacity: 0.03,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 1 },
-    elevation: 1,
   },
   historyIcon: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.tintGreen, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   historyIconFailed: { backgroundColor: colors.dangerBg },

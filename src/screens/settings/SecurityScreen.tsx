@@ -11,6 +11,7 @@ import { EMPTY_SECURITY_SETTINGS_INPUT } from '@/domain/security/types';
 import type { RootStackParamList } from '@/navigation/types';
 import { useSecurityStore } from '@/state/securityStore';
 import { toast } from '@/state/toastStore';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Security'>;
@@ -172,17 +173,11 @@ const useStyles = makeStyles((colors) => ({
   flexShrink: { flexShrink: 1, minWidth: 0 },
 
   banner: {
+    ...surfaces.card(colors),
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 10,
-    backgroundColor: colors.surface,
-    borderRadius: 14,
     padding: 14,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   bannerIcon: {
     width: 38,
@@ -215,14 +210,8 @@ const useStyles = makeStyles((colors) => ({
     paddingHorizontal: 2,
   },
   sectionCard: {
+    ...surfaces.card(colors),
     gap: 4,
-    backgroundColor: colors.surface,
-    borderRadius: 14,
     padding: 6,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
 }));

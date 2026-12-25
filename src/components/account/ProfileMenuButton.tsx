@@ -5,6 +5,7 @@ import { Text } from '@/components/shared/ScaledText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAccountStore } from '@/state/accountStore';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 import { useAccountActions } from './useAccountActions';
@@ -158,18 +159,13 @@ const useStyles = makeStyles((colors) => ({
 
   backdrop: { flex: 1, alignItems: 'flex-end' },
   menu: {
+    ...surfaces.flat(colors),
+    ...surfaces.floating(colors),
     marginRight: 12,
     width: 270,
     backgroundColor: colors.surface,
     borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
     overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.12,
-    shadowRadius: 12,
-    elevation: 6,
   },
   identity: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingHorizontal: 16 },
   identityText: { flexShrink: 1, minWidth: 0 },

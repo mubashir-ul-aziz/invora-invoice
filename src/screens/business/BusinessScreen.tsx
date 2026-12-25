@@ -14,6 +14,7 @@ import type { RootStackParamList } from '@/navigation/types';
 import { useBusinessCardStore } from '@/state/businessCardStore';
 import { useBusinessProfileStore } from '@/state/businessProfileStore';
 import { Glyph, type GlyphName } from '@/components/shared/CurrencyIcon';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Business'>;
@@ -362,15 +363,9 @@ const useStyles = makeStyles((colors) => ({
   pressed: { opacity: 0.75 },
 
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
+    ...surfaces.card(colors),
     padding: 18,
     gap: 12,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   identityBlock: { alignItems: 'center', gap: 6 },
   logo: {
@@ -407,14 +402,8 @@ const useStyles = makeStyles((colors) => ({
   sectionTitle: { fontSize: 11, fontWeight: '700', color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.4 },
 
   contactCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
+    ...surfaces.card(colors),
     padding: 4,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   contactRow: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12 },
   contactIcon: { width: 36, height: 36, borderRadius: 10, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' },
@@ -429,17 +418,11 @@ const useStyles = makeStyles((colors) => ({
 
   quickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   quickTile: {
+    ...surfaces.card(colors),
     width: '31%',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: colors.surface,
-    borderRadius: 14,
     paddingVertical: 14,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   quickTileIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' },
   quickTileLabel: { fontSize: 11, fontWeight: '600', color: colors.text },

@@ -1,11 +1,12 @@
 import { Feather } from '@expo/vector-icons';
 import React, { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Platform, View } from 'react-native';
 import { Text } from '@/components/shared/ScaledText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useToastStore, type ToastType } from '@/state/toastStore';
 import { radius, spacing, typography } from '@/theme/colors';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, makeThemed } from '@/theme/theme';
 
 export const TOAST_SLIDE_MS = 400;
@@ -130,6 +131,8 @@ const useStyles = makeStyles((colors) => ({
     elevation: 1000,
   },
   card: {
+    ...surfaces.flat(colors),
+    ...surfaces.floating(colors),
     width: '100%',
     maxWidth: 560,
     flexDirection: 'row',
@@ -139,13 +142,6 @@ const useStyles = makeStyles((colors) => ({
     paddingHorizontal: spacing.lg,
     backgroundColor: colors.surface,
     borderRadius: radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    shadowColor: '#0F172A',
-    shadowOpacity: 0.12,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 8,
   },
   iconWrap: {
     width: 32,

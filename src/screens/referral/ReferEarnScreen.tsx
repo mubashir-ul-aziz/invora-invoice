@@ -17,6 +17,7 @@ import {
 import { openWebsite } from '@/lib/linking';
 import type { RootStackParamList } from '@/navigation/types';
 import { toast } from '@/state/toastStore';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ReferEarn'> & {
@@ -161,12 +162,9 @@ const useStyles = makeStyles((colors) => ({
   subtitle: { fontSize: 16, lineHeight: 22, color: colors.textMuted, paddingHorizontal: 2 },
 
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
+    ...surfaces.card(colors),
     padding: 16,
     gap: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
   rewardIcon: {
     width: 44,

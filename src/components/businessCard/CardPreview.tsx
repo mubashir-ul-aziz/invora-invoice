@@ -5,6 +5,7 @@ import QRCode from 'react-native-qrcode-svg';
 
 import { buildBusinessCardVCard } from '@/domain/businessCard/qrPayload';
 import { socialLinkValue, type BusinessCard } from '@/domain/businessCard/types';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 interface Props {
@@ -152,16 +153,8 @@ const useStyles = makeStyles((colors) => ({
     height: CARD_HEIGHT,
   },
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
+    ...surfaces.card(colors),
     padding: 20,
-    borderWidth: 1,
-    borderColor: colors.border,
-    shadowColor: '#000',
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
   },
   face: {
     position: 'absolute',

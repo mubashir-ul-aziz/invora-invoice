@@ -37,6 +37,7 @@ import { useCurrencyCode, useCurrencySymbol, useFormatMoney } from '@/state/curr
 import { CurrencyIcon } from '@/components/shared/CurrencyIcon';
 import { DictationButton } from '@/components/shared/dictation/DictationButton';
 import { MIN_TOUCH_TARGET } from '@/theme/colors';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 /** Matches the exact `useForm<InvoiceLineFormValues, unknown, InvoiceLineFormOutput>()` shape the screen uses. */
@@ -752,15 +753,9 @@ const PRICE_INPUT_HEIGHT = 48;
 
 const useStyles = makeStyles((colors) => ({
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
+    ...surfaces.card(colors),
     padding: 14,
     gap: 12,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   cardHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   cardTitle: { fontSize: 15, fontWeight: '700', color: colors.text },
@@ -813,15 +808,9 @@ const useStyles = makeStyles((colors) => ({
   presetChipTextSelected: { color: colors.primaryText },
 
   previewCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
+    ...surfaces.card(colors),
     padding: 14,
     gap: 6,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   previewHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   previewHeaderLeft: { flexDirection: 'row', alignItems: 'center', gap: 6 },

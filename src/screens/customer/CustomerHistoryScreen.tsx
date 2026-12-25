@@ -16,6 +16,7 @@ import { useCustomerActivityStore } from '@/state/customerActivityStore';
 import { useCustomerStore } from '@/state/customerStore';
 import { otherCurrencyNote } from '@/domain/shared/currencyScope';
 import { useCurrencyCode, useFormatMoney, useInvoiceFormatMoney } from '@/state/currencyContext';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CustomerHistory'>;
@@ -403,15 +404,9 @@ const useStyles = makeStyles((colors) => ({
   listContent: { padding: 16, paddingBottom: 28, gap: 0 },
 
   banner: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
+    ...surfaces.card(colors),
     padding: 16,
     marginBottom: 10,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   bannerTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   bannerNameRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1, minWidth: 0 },
@@ -462,17 +457,11 @@ const useStyles = makeStyles((colors) => ({
   },
 
   entryCard: {
+    ...surfaces.row(colors),
     flex: 1,
     marginLeft: 8,
     marginBottom: 10,
-    backgroundColor: colors.surface,
-    borderRadius: 14,
     padding: 12,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   entryTopRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 },
   entryTitleBlock: { flex: 1, minWidth: 0, gap: 2 },

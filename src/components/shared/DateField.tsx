@@ -92,7 +92,7 @@ export function DateField({
           style: {
             fontSize: 15,
             padding: '10px 12px',
-            borderRadius: 10,
+            borderRadius: 12,
             border: `1px solid ${error ? colors.danger : colors.border}`,
             backgroundColor: colors.surface,
             color: colors.text,
@@ -191,7 +191,7 @@ const useStyles = makeStyles((colors) => ({
     justifyContent: 'space-between',
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 10,
+    borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 10,
     backgroundColor: colors.surface,
@@ -209,8 +209,8 @@ const useStyles = makeStyles((colors) => ({
   },
   sheet: {
     backgroundColor: colors.surface,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
     paddingBottom: 8,
   },
   doneButton: { alignItems: 'center', paddingVertical: 14 },

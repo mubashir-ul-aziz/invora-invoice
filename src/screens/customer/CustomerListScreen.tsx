@@ -8,7 +8,7 @@ import { guardBusinessWrite } from '@/components/account/guardBusinessWrite';
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { CustomerListRow } from '@/components/customer/CustomerListRow';
 import { StickyUnderPanel, useCollapsingListHeader } from '@/components/shared/CollapsingListHeader';
-import { DateSectionHeader } from '@/components/shared/DateSectionHeader';
+import { DateSectionFooter, DateSectionHeader } from '@/components/shared/DateSectionHeader';
 import { EmptyStateCard } from '@/components/shared/EmptyStateCard';
 import { FilterChip, FilterChipRow } from '@/components/shared/FilterChips';
 import { FAB_LIST_BOTTOM_PADDING, FloatingActionButton } from '@/components/shared/FloatingActionButton';
@@ -22,6 +22,7 @@ import { otherCurrencyNote } from '@/domain/shared/currencyScope';
 import { groupByDateSection, type DateSection } from '@/domain/shared/dateSections';
 import { useCurrencyCode, useFormatMoney } from '@/state/currencyContext';
 import { toast } from '@/state/toastStore';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CustomerList'>;
@@ -242,7 +243,7 @@ export function CustomerListScreen({ navigation, route }: Props) {
             <TextInput
               value={filter.searchText}
               onChangeText={(text) => setFilter({ searchText: text })}
-              placeholder="Search customers by name, company, email..."
+              placeholder="Search customers"
               placeholderTextColor={colors.placeholderText}
               style={styles.searchInput}
               accessibilityLabel="Search customers"
@@ -422,7 +423,7 @@ export function CustomerListScreen({ navigation, route }: Props) {
                   <TextInput
                     value={filter.searchText}
                     onChangeText={(text) => setFilter({ searchText: text })}
-                    placeholder="Search by name, email or phone..."
+                    placeholder="Search customers"
                     placeholderTextColor={colors.placeholderText}
                     style={styles.searchInput}
                     accessibilityLabel="Search customers"
@@ -543,6 +544,7 @@ export function CustomerListScreen({ navigation, route }: Props) {
               renderSectionHeader={({ section }) =>
                 section.title ? <DateSectionHeader label={section.title} /> : null
               }
+              renderSectionFooter={() => <DateSectionFooter />}
               renderItem={({ item: customer }) => (
                 <CustomerListRow
                   customer={customer}
@@ -584,14 +586,15 @@ const useStyles = makeStyles((colors) => ({
     zIndex: 20,
     backgroundColor: colors.background,
   },
+  // No fill of its own: `panel` is already opaque, and a second one would cover the summary card's shadow.
   controlBar: {
     padding: 16,
     paddingBottom: 10,
     gap: 10,
-    backgroundColor: colors.background,
   },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   searchPill: {
+    ...surfaces.flat(colors),
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
@@ -602,6 +605,7 @@ const useStyles = makeStyles((colors) => ({
   },
   searchInput: { flex: 1, fontSize: 14, color: colors.text, padding: 0 },
   sortButton: {
+    ...surfaces.flat(colors),
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -630,9 +634,8 @@ const useStyles = makeStyles((colors) => ({
   separator: { height: 8 },
   summaryBarWrap: { paddingHorizontal: 16, paddingTop: 16 },
   summaryBar: {
+    ...surfaces.card(colors),
     padding: 14,
-    backgroundColor: colors.surface,
-    borderRadius: 14,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -682,21 +685,15 @@ const useStyles = makeStyles((colors) => ({
   },
   pickerSearchRow: { paddingHorizontal: 16, paddingVertical: 8 },
   newCustomerCard: {
+    ...surfaces.card(colors),
     marginHorizontal: 16,
     marginTop: 4,
     marginBottom: 12,
     padding: 14,
-    borderRadius: 14,
-    backgroundColor: colors.surface,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 10,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   newCustomerLeft: {
     flexDirection: 'row',

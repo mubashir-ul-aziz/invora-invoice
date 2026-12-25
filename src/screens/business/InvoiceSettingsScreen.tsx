@@ -31,6 +31,7 @@ import type { RootStackParamList } from '@/navigation/types';
 import { useInvoiceSettingsStore } from '@/state/invoiceSettingsStore';
 import { toast } from '@/state/toastStore';
 import { CurrencyIcon } from '@/components/shared/CurrencyIcon';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'InvoiceSettings'>;
@@ -298,15 +299,9 @@ const useStyles = makeStyles((colors) => ({
   flexShrink: { flexShrink: 1, minWidth: 0 },
 
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
+    ...surfaces.card(colors),
     padding: 16,
     gap: 12,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   cardHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   cardTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
@@ -315,7 +310,7 @@ const useStyles = makeStyles((colors) => ({
   twoCol: { flexDirection: 'row', gap: 10 },
   colHalf: { flex: 1, minWidth: 0, gap: 6 },
   label: { fontSize: 13, fontWeight: '600', color: colors.text },
-  readOnlyBox: { height: 44, borderRadius: 10, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' },
+  readOnlyBox: { height: 44, borderRadius: 12, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' },
   readOnlyBoxText: { fontSize: 15, fontWeight: '700', color: colors.textMuted },
 
   previewBanner: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, backgroundColor: colors.background, borderRadius: 12, padding: 12 },
@@ -325,7 +320,7 @@ const useStyles = makeStyles((colors) => ({
   hint: { fontSize: 12, color: colors.textMuted, fontStyle: 'italic' },
 
   templateGrid: { flexDirection: 'row', gap: 8 },
-  templateCard: { flex: 1, backgroundColor: colors.background, borderRadius: 14, padding: 8, gap: 6 },
+  templateCard: { flex: 1, backgroundColor: colors.background, borderRadius: 16, padding: 8, gap: 6 },
   templateCardSelected: { borderWidth: 2, borderColor: colors.primary },
   templateCheck: {
     position: 'absolute',

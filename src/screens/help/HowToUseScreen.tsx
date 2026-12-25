@@ -8,6 +8,7 @@ import { ActionButton } from '@/components/businessCard/ActionButton';
 import { OnboardingTour } from '@/components/onboarding/OnboardingTour';
 import { FIRST_INVOICE_STEPS } from '@/domain/onboarding/content';
 import type { RootStackParamList } from '@/navigation/types';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'HowToUse'>;
@@ -70,12 +71,9 @@ const useStyles = makeStyles((colors) => ({
   content: { padding: 16, gap: 14, paddingBottom: 40 },
   intro: { fontSize: 20, lineHeight: 28, fontWeight: '600', color: colors.text },
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
+    ...surfaces.card(colors),
     padding: 18,
     gap: 10,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
   stepHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   number: {

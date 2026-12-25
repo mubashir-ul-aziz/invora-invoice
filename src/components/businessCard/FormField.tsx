@@ -159,7 +159,7 @@ const useStyles = makeStyles((colors) => ({
     minHeight: MIN_TOUCH_TARGET,
     borderWidth: INPUT_BORDER,
     borderColor: colors.border,
-    borderRadius: 10,
+    borderRadius: 12,
     paddingHorizontal: INPUT_PADDING_H,
     paddingVertical: INPUT_PADDING_V,
     fontSize: INPUT_FONT_SIZE,

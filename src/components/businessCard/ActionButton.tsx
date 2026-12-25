@@ -64,7 +64,7 @@ const useStyles = makeStyles((colors) => ({
     flexDirection: 'row',
     paddingVertical: 9,
     paddingHorizontal: 14,
-    borderRadius: 10,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
     minWidth: 88,

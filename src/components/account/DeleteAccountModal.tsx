@@ -9,6 +9,7 @@ import { ACCOUNT_DELETION_SUBJECT, buildAccountDeletionEmail } from '@/domain/ac
 import { getSupportEmail } from '@/domain/feedback/feedback';
 import { toast } from '@/state/toastStore';
 import { radius, spacing } from '@/theme/colors';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 interface Props {
@@ -178,16 +179,10 @@ const useStyles = makeStyles((colors) => ({
     padding: spacing.lg,
   },
   card: {
+    ...surfaces.modal(colors),
     width: '100%',
     maxWidth: 440,
     maxHeight: '90%',
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    shadowColor: '#000',
-    shadowOpacity: 0.15,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 8,
   },
   cardContent: { padding: spacing.xl, gap: spacing.lg },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },

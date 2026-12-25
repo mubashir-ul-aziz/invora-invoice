@@ -19,6 +19,7 @@ import {
 } from '@/domain/feedback/feedback';
 import type { RootStackParamList } from '@/navigation/types';
 import { toast } from '@/state/toastStore';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'HelpFeedback'> & {
@@ -153,16 +154,13 @@ const useStyles = makeStyles((colors) => ({
   heading: { fontSize: 20, lineHeight: 28, fontWeight: '700', color: colors.text },
   options: { gap: 10 },
   option: {
+    ...surfaces.row(colors),
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
     minHeight: 64,
     paddingVertical: 14,
     paddingHorizontal: 16,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
   },
   optionSelected: { borderColor: colors.primary, borderWidth: 2, backgroundColor: colors.primarySurface },
   pressed: { opacity: 0.75 },

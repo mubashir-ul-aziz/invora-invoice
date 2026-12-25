@@ -8,6 +8,7 @@ import type { PriceMode } from '@/domain/invoice/types';
 import { formatMeasure } from '@/domain/shared/numberDisplay';
 import { useCurrencyCode, useFormatMoney } from '@/state/currencyContext';
 import { actionHitSlop, ICON_ACTION_SIZE, spacing } from '@/theme/colors';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 interface Props {
@@ -160,18 +161,12 @@ function formatNumber(value: number): string {
 
 const useStyles = makeStyles((colors) => ({
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: 14,
+    ...surfaces.row(colors),
     padding: 12,
     // Content on the left, the stacked edit/delete buttons on the right edge.
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   pressed: { opacity: 0.7 },
   content: { flex: 1, gap: 8 },

@@ -18,6 +18,7 @@ import { useSubscription } from '@/state/useSubscription';
 import { formatBackupTimestamp } from '@/domain/backup/formatting';
 import { restoreOutcomeMessage, verifyOutcomeMessage } from '@/screens/subscription/outcomeMessages';
 import { toast } from '@/state/toastStore';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 import { SHOW_CLOUD_BACKUP_AND_STORAGE_UPGRADES } from '@/config/releaseFlags';
 
@@ -292,17 +293,11 @@ const useStyles = makeStyles((colors) => ({
   flexShrink: { flexShrink: 1, minWidth: 0 },
 
   identityCard: {
+    ...surfaces.card(colors),
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: colors.surface,
-    borderRadius: 16,
     padding: 14,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   identityLogo: { width: 44, height: 44, borderRadius: 11, backgroundColor: colors.background },
   identityLogoPlaceholder: {
@@ -318,15 +313,9 @@ const useStyles = makeStyles((colors) => ({
   identityCaption: { fontSize: 12, color: colors.textMuted, marginTop: 1 },
 
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: 14,
+    ...surfaces.card(colors),
     padding: 16,
     gap: 8,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { fontSize: 15, fontWeight: '700', color: colors.text, flex: 1 },

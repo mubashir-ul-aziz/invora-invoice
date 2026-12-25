@@ -4,6 +4,7 @@ import { Pressable, ScrollView } from 'react-native';
 import { MAX_FONT_SCALE_TIGHT, Text } from '@/components/shared/ScaledText';
 
 import { MIN_TOUCH_TARGET } from '@/theme/colors';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 /**
@@ -81,6 +82,7 @@ const useStyles = makeStyles((colors) => ({
   scroll: { flexGrow: 0, flexShrink: 0 },
   row: { flexDirection: 'row', gap: 8 },
   chip: {
+    ...surfaces.flat(colors),
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -91,7 +93,7 @@ const useStyles = makeStyles((colors) => ({
     borderRadius: 999,
     backgroundColor: colors.surface,
   },
-  chipActive: { backgroundColor: colors.primary },
+  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipPressed: { opacity: 0.75 },
   chipText: { fontSize: 12, fontWeight: '700', color: colors.textMuted },
   chipTextActive: { color: colors.primaryText },

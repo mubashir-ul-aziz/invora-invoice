@@ -4,6 +4,7 @@ import { Text } from '@/components/shared/ScaledText';
 
 import type { InvoicePaymentSummary } from '@/domain/payment/calculations';
 import { useFormatMoney } from '@/state/currencyContext';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles } from '@/theme/theme';
 
 interface Props {
@@ -58,11 +59,8 @@ function Row({
 
 const useStyles = makeStyles((colors) => ({
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
+    ...surfaces.card(colors),
     padding: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
     gap: 8,
   },
   row: { flexDirection: 'row', justifyContent: 'space-between' },

@@ -11,6 +11,7 @@ import { getCloudStoragePlan } from '@/domain/cloudBackup/types';
 import type { RootStackParamList } from '@/navigation/types';
 import { useCloudBackupStore } from '@/state/cloudBackupStore';
 import { toast } from '@/state/toastStore';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 import { SHOW_CLOUD_BACKUP_AND_STORAGE_UPGRADES } from '@/config/releaseFlags';
 
@@ -243,14 +244,8 @@ const useStyles = makeStyles((colors) => ({
   flexShrink: { flexShrink: 1, minWidth: 0 },
 
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
+    ...surfaces.card(colors),
     padding: 16,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
     gap: 10,
   },
   cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -283,7 +278,7 @@ const useStyles = makeStyles((colors) => ({
     flexDirection: 'row',
     gap: 10,
     backgroundColor: colors.warningBg,
-    borderRadius: 14,
+    borderRadius: 16,
     padding: 14,
   },
   warningTitle: { fontSize: 13, fontWeight: '700', color: colors.warning },
@@ -291,7 +286,7 @@ const useStyles = makeStyles((colors) => ({
   warningButton: {
     marginTop: 10,
     height: 40,
-    borderRadius: 10,
+    borderRadius: 12,
     backgroundColor: colors.primary,
     flexDirection: 'row',
     alignItems: 'center',
@@ -307,17 +302,11 @@ const useStyles = makeStyles((colors) => ({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
 
   navRow: {
+    ...surfaces.row(colors),
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: colors.surface,
-    borderRadius: 16,
     padding: 14,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   navIcon: { width: 36, height: 36, borderRadius: 10, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' },
   navLabel: { fontSize: 14, fontWeight: '700', color: colors.text },

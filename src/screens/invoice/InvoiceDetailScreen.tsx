@@ -36,6 +36,7 @@ import { useInvoiceStore, type InvoiceWithStatus } from '@/state/invoiceStore';
 import { usePaymentStore } from '@/state/paymentStore';
 import { useInvoiceLimitGuard } from '@/components/subscription/useInvoiceLimitGuard';
 import { toast } from '@/state/toastStore';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'InvoiceDetail'>;
@@ -682,29 +683,21 @@ const useStyles = makeStyles((colors) => ({
   pressed: { opacity: 0.75 },
 
   cancelledBanner: {
+    ...surfaces.card(colors),
     flexDirection: 'row',
     gap: 10,
     alignItems: 'flex-start',
-    backgroundColor: colors.surface,
-    borderWidth: 1,
     borderColor: colors.borderStrong,
-    borderRadius: 14,
     padding: 14,
   },
   cancelledBannerText: { flex: 1, gap: 4 },
   cancelledTitle: { fontSize: 15, fontWeight: '700', color: colors.text },
   cancelledBody: { fontSize: 13, color: colors.textMuted },
   heroCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
+    ...surfaces.card(colors),
     padding: 16,
     gap: 14,
     overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   heroTint: { position: 'absolute', top: 0, left: 0, right: 0, height: 4, backgroundColor: colors.danger },
   heroTopRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
@@ -742,15 +735,9 @@ const useStyles = makeStyles((colors) => ({
   metaValueOverdue: { color: colors.danger },
 
   balancesCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
+    ...surfaces.card(colors),
     padding: 16,
     gap: 12,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   balancesHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sectionTitle: { fontSize: 15, fontWeight: '700', color: colors.text },
@@ -776,6 +763,7 @@ const useStyles = makeStyles((colors) => ({
 
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   iconButton: {
+    ...surfaces.flat(colors),
     width: 44,
     height: 44,
     borderRadius: 12,
@@ -785,15 +773,9 @@ const useStyles = makeStyles((colors) => ({
   },
 
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
+    ...surfaces.card(colors),
     padding: 16,
     gap: 12,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   cardHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   cardHeaderLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -819,8 +801,7 @@ const useStyles = makeStyles((colors) => ({
   detailsCellFull: { width: '100%', gap: 2 },
 
   textCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 12,
+    ...surfaces.card(colors),
     padding: 14,
     gap: 4,
   },

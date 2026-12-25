@@ -25,6 +25,7 @@ import { useInvoiceDraftStore } from '@/state/invoiceDraftStore';
 import { useInvoiceSettingsStore } from '@/state/invoiceSettingsStore';
 import { useInvoiceTypeStore } from '@/state/invoiceTypeStore';
 import { toast } from '@/state/toastStore';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 import { SHOW_CATALOG_ADD_BUTTON } from './invoiceItemsVisibility';
@@ -342,17 +343,11 @@ const useStyles = makeStyles((colors) => ({
   stepSegmentDone: { backgroundColor: colors.primary },
 
   customerRow: {
+    ...surfaces.row(colors),
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: colors.surface,
-    borderRadius: 12,
     padding: 12,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   customerIcon: { width: 32, height: 32, borderRadius: 10, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' },
   customerTextCol: { flex: 1, minWidth: 0 },
@@ -360,18 +355,11 @@ const useStyles = makeStyles((colors) => ({
   customerName: { fontSize: 15, fontWeight: '700', color: colors.text, marginTop: 1, flexShrink: 1 },
 
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: 14,
+    ...surfaces.card(colors),
     padding: 14,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   readonlyCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 14,
+    ...surfaces.card(colors),
     padding: 14,
     gap: 4,
   },
@@ -382,7 +370,7 @@ const useStyles = makeStyles((colors) => ({
   sectionTitle: { fontSize: 15, fontWeight: '700', color: colors.text },
   itemsCountText: { fontSize: 12, color: colors.textMuted },
 
-  emptyCard: { alignItems: 'center', gap: 4, padding: 24, backgroundColor: colors.surface, borderRadius: 14 },
+  emptyCard: { ...surfaces.card(colors), alignItems: 'center', gap: 4, padding: 24 },
   emptyIconCircle: {
     width: 48,
     height: 48,
@@ -396,6 +384,7 @@ const useStyles = makeStyles((colors) => ({
   emptySubtitle: { fontSize: 12, color: colors.textMuted, textAlign: 'center' },
 
   addItemButton: {
+    ...surfaces.flat(colors),
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

@@ -10,6 +10,7 @@ import { getPdfItemDetailLines, PDF_ITEM_TABLE_COLUMNS } from '@/domain/pdf/item
 import { formatDiscount, formatMoney } from '@/domain/pdf/money';
 import type { InvoicePdfData } from '@/domain/pdf/types';
 import { formatDisplayDate } from '@/domain/shared/dateDisplay';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles } from '@/theme/theme';
 
 interface Props {
@@ -328,16 +329,10 @@ function cellStyle(styles: Styles, key: (typeof PDF_ITEM_TABLE_COLUMNS)[number][
 
 const useStyles = makeStyles((colors) => ({
   paper: {
+    ...surfaces.card(colors),
     width: '100%',
-    backgroundColor: colors.surface,
-    borderRadius: 16,
     padding: 16,
     gap: 12,
-    shadowColor: '#000',
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 2,
   },
   flexShrink: { flexShrink: 1, minWidth: 0 },
   right: { textAlign: 'right' },

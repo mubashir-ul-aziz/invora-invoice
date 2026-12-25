@@ -7,7 +7,7 @@ import { Text, TextInput } from '@/components/shared/ScaledText';
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { InvoiceListRow } from '@/components/invoice/InvoiceListRow';
 import { StickyUnderPanel, useCollapsingListHeader } from '@/components/shared/CollapsingListHeader';
-import { DateSectionHeader } from '@/components/shared/DateSectionHeader';
+import { DateSectionFooter, DateSectionHeader } from '@/components/shared/DateSectionHeader';
 import { EmptyStateCard } from '@/components/shared/EmptyStateCard';
 import { FilterChip, FilterChipRow } from '@/components/shared/FilterChips';
 import { FAB_LIST_BOTTOM_PADDING, FloatingActionButton } from '@/components/shared/FloatingActionButton';
@@ -24,6 +24,7 @@ import { useInvoiceSettingsStore } from '@/state/invoiceSettingsStore';
 import { useInvoiceStore, type InvoiceWithStatus } from '@/state/invoiceStore';
 import { useInvoiceTypeStore } from '@/state/invoiceTypeStore';
 import { useInvoiceLimitGuard } from '@/components/subscription/useInvoiceLimitGuard';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'InvoiceList'>;
@@ -207,7 +208,7 @@ export function InvoiceListScreen({ navigation, route }: Props) {
               <TextInput
                 value={filter.searchText}
                 onChangeText={(text) => setFilter({ searchText: text })}
-                placeholder="Search invoices, clients, INV#..."
+                placeholder="Search invoices"
                 placeholderTextColor={colors.placeholderText}
                 style={styles.searchInput}
                 accessibilityLabel="Search invoices"
@@ -329,6 +330,7 @@ export function InvoiceListScreen({ navigation, route }: Props) {
               contentContainerStyle={[styles.listContent, { paddingTop: panelOffset }]}
               ItemSeparatorComponent={() => <View style={styles.separator} />}
               renderSectionHeader={({ section }) => <DateSectionHeader label={section.title} />}
+              renderSectionFooter={() => <DateSectionFooter />}
               renderItem={({ item: entry }) => (
                 <InvoiceListRow
                   entry={entry}
@@ -372,6 +374,7 @@ const useStyles = makeStyles((colors) => ({
   },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   searchPill: {
+    ...surfaces.flat(colors),
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
@@ -383,6 +386,7 @@ const useStyles = makeStyles((colors) => ({
   },
   searchInput: { flex: 1, fontSize: 14, color: colors.text, padding: 0 },
   sortButton: {
+    ...surfaces.flat(colors),
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -394,18 +398,12 @@ const useStyles = makeStyles((colors) => ({
   sortButtonText: { fontSize: 12, fontWeight: '700', color: colors.text },
 
   summaryCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
+    ...surfaces.card(colors),
     padding: 14,
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
     gap: 10,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   summaryLeft: { flex: 1, gap: 2 },
   summaryEyebrow: { flexDirection: 'row', alignItems: 'center', gap: 6 },

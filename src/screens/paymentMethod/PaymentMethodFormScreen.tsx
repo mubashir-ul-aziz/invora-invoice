@@ -33,6 +33,7 @@ import {
 import type { RootStackParamList } from '@/navigation/types';
 import { usePaymentMethodStore } from '@/state/paymentMethodStore';
 import { toast } from '@/state/toastStore';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PaymentMethodForm'>;
@@ -367,15 +368,9 @@ const useStyles = makeStyles((colors) => ({
   errorText: { color: colors.danger, fontWeight: '600' },
   pressed: { opacity: 0.75 },
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
+    ...surfaces.card(colors),
     padding: 16,
     gap: 14,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   hint: { fontSize: 12, color: colors.textMuted, marginTop: -8 },
   warning: { fontSize: 12, color: colors.warning, marginTop: -8 },

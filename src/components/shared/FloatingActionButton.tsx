@@ -3,6 +3,7 @@ import React from 'react';
 import { Pressable } from 'react-native';
 import { Text } from '@/components/shared/ScaledText';
 
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 /**
@@ -43,6 +44,7 @@ export function FloatingActionButton({ label, icon, onPress, accessibilityLabel,
 
 const useStyles = makeStyles((colors) => ({
   fab: {
+    ...surfaces.floating(colors),
     position: 'absolute',
     right: 16,
     bottom: 24,
@@ -53,11 +55,6 @@ const useStyles = makeStyles((colors) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    shadowColor: '#000',
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 4,
   },
   pressed: { opacity: 0.85 },
   label: { color: colors.primaryText, fontWeight: '700', fontSize: 14 },

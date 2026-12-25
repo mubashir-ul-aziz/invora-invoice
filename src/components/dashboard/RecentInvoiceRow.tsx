@@ -7,6 +7,7 @@ import { useStatusColors } from '@/components/invoice/InvoiceStatusBadge';
 import type { DashboardRecentInvoice } from '@/domain/dashboard/types';
 import { todayLocalIso } from '@/domain/shared/localDate';
 import { useInvoiceFormatMoney } from '@/state/currencyContext';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles } from '@/theme/theme';
 
 interface Props {
@@ -112,13 +113,10 @@ function formatShortDate(isoDate: string): string {
 
 const useStyles = makeStyles((colors) => ({
   row: {
+    ...surfaces.row(colors),
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: colors.surface,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
     paddingVertical: 10,
     paddingHorizontal: 12,
   },

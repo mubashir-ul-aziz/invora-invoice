@@ -6,6 +6,7 @@ import { Text } from '@/components/shared/ScaledText';
 
 import { ActionButton } from '@/components/businessCard/ActionButton';
 import { useAccountStore } from '@/state/accountStore';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 import { useAccountActions } from './useAccountActions';
@@ -70,9 +71,8 @@ export function withReadOnlyGate<P extends object>(Screen: React.ComponentType<P
 const useStyles = makeStyles((colors) => ({
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16, backgroundColor: colors.background },
   card: {
+    ...surfaces.card(colors),
     width: '100%',
-    backgroundColor: colors.surface,
-    borderRadius: 16,
     padding: 20,
     alignItems: 'center',
     gap: 6,

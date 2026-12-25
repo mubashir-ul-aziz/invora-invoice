@@ -4,6 +4,7 @@ import { Pressable, View } from 'react-native';
 import { Text } from '@/components/shared/ScaledText';
 
 import { Glyph, type GlyphName } from '@/components/shared/CurrencyIcon';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 interface ActionSpec {
@@ -80,14 +81,11 @@ export function DashboardQuickActions({ onCreateInvoice, onAddCustomer, onRecord
 const useStyles = makeStyles((colors) => ({
   row: { flexDirection: 'row', gap: 10 },
   tile: {
+    ...surfaces.card(colors),
     flex: 1,
-    backgroundColor: colors.surface,
-    borderRadius: 14,
     paddingVertical: 12,
     paddingHorizontal: 6,
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: colors.border,
   },
   tilePrimary: { backgroundColor: colors.primary, borderColor: colors.primary },
   pressed: { opacity: 0.85 },

@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native';
 import { PaymentMethodDetailsSheet } from '@/components/paymentMethod/PaymentMethodDetailsSheet';
 import { Text } from '@/components/shared/ScaledText';
 import type { InvoicePaymentMethodDisplay } from '@/domain/paymentMethod/invoiceDisplay';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 interface Props {
@@ -67,15 +68,9 @@ export function InvoicePaymentMethodsReadOnly({ methods, testID = 'invoice-detai
 
 const useStyles = makeStyles((colors) => ({
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
+    ...surfaces.card(colors),
     padding: 16,
     gap: 4,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
   title: { fontSize: 15, fontWeight: '700', color: colors.text },

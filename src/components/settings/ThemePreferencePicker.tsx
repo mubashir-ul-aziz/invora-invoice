@@ -6,6 +6,7 @@ import { Text } from '@/components/shared/ScaledText';
 import { THEME_PREFERENCE_OPTIONS, type ThemePreference } from '@/domain/theme/types';
 import { useThemeStore } from '@/state/themeStore';
 import { toast } from '@/state/toastStore';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 const ICONS: Record<ThemePreference, keyof typeof Feather.glyphMap> = {
@@ -62,13 +63,7 @@ export function ThemePreferencePicker() {
 
 const useStyles = makeStyles((colors) => ({
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: 12,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
+    ...surfaces.card(colors),
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingHorizontal: 16, minHeight: 60 },
   divider: { borderTopWidth: 1, borderTopColor: colors.border },

@@ -17,6 +17,7 @@ import { itemFormSchema, type ItemFormOutput, type ItemFormValues } from '@/doma
 import type { RootStackParamList } from '@/navigation/types';
 import { useItemStore } from '@/state/itemStore';
 import { toast } from '@/state/toastStore';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'EditItem'>;
@@ -241,7 +242,7 @@ const useStyles = makeStyles((colors) => ({
   topBadges: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1, flexWrap: 'wrap' },
   idBadge: { backgroundColor: colors.surface, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
   idBadgeText: { fontSize: 11, fontWeight: '700', color: colors.textMuted },
-  savePill: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 12, backgroundColor: colors.surface },
+  savePill: { ...surfaces.flat(colors), paddingHorizontal: 14, paddingVertical: 7, borderRadius: 12, backgroundColor: colors.surface },
   savePillText: { fontSize: 14, fontWeight: '700', color: colors.primary },
 
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(11,28,48,0.4)', justifyContent: 'flex-end' },

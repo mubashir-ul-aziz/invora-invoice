@@ -23,6 +23,7 @@ import { InvoiceCurrencyProvider, useFormatMoney } from '@/state/currencyContext
 import { useInvoiceStore, type InvoiceWithStatus } from '@/state/invoiceStore';
 import { usePaymentStore } from '@/state/paymentStore';
 import { toast } from '@/state/toastStore';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'RecordPayment'>;
@@ -359,15 +360,9 @@ const useStyles = makeStyles((colors) => ({
   paidBody: { fontSize: 14, color: colors.textMuted, textAlign: 'center' },
 
   headerCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
+    ...surfaces.card(colors),
     padding: 14,
     gap: 10,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   headerTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   invoiceNumber: { fontSize: 17, fontWeight: '700', color: colors.text },

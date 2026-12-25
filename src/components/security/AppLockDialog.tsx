@@ -7,6 +7,7 @@ import { Text } from '@/components/shared/ScaledText';
 import { useSecurityStore } from '@/state/securityStore';
 import { toast } from '@/state/toastStore';
 import { radius, spacing } from '@/theme/colors';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 import { PinCheck } from './PinCheck';
@@ -150,7 +151,7 @@ const useStyles = makeStyles((colors) => ({
     alignItems: 'center',
     padding: spacing.lg,
   },
-  card: { width: '100%', maxWidth: 440, maxHeight: '95%', backgroundColor: colors.surface, borderRadius: radius.xl },
+  card: { ...surfaces.modal(colors), width: '100%', maxWidth: 440, maxHeight: '95%' },
   content: { padding: spacing.xl, gap: spacing.md },
   title: { fontSize: 18, lineHeight: 24, fontWeight: '700', color: colors.text },
   option: {

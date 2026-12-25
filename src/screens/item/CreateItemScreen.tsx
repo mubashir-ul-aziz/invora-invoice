@@ -15,6 +15,7 @@ import type { RootStackParamList } from '@/navigation/types';
 import { useInvoiceSettingsStore } from '@/state/invoiceSettingsStore';
 import { useItemStore } from '@/state/itemStore';
 import { toast } from '@/state/toastStore';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CreateItem'>;
@@ -135,17 +136,11 @@ const useStyles = makeStyles((colors) => ({
   content: { padding: 16, gap: 14, paddingBottom: 40 },
 
   contextCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
+    ...surfaces.card(colors),
     padding: 14,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   contextLeft: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 },
   contextIcon: {

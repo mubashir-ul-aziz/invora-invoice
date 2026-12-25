@@ -17,6 +17,7 @@ import { formatDisplayDate } from '@/domain/shared/dateDisplay';
 import type { RootStackParamList } from '@/navigation/types';
 import { usePdfStore } from '@/state/pdfStore';
 import { toast } from '@/state/toastStore';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, makeThemed, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'InvoicePdfPreview'>;
@@ -329,7 +330,7 @@ const useStyles = makeStyles((colors) => ({
   pressed: { opacity: 0.8 },
   flexShrink: { flexShrink: 1, minWidth: 0 },
 
-  headerStrip: { backgroundColor: colors.surface, borderRadius: 16, padding: 14, gap: 8 },
+  headerStrip: { ...surfaces.card(colors), padding: 14, gap: 8 },
   headerTopRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   headerNumber: { fontSize: 20, fontWeight: '700', color: colors.text, letterSpacing: -0.3 },
   headerTotal: { fontSize: 18, fontWeight: '700', color: colors.primary },
@@ -350,16 +351,10 @@ const useStyles = makeStyles((colors) => ({
   activeTemplateBadgeText: { fontSize: 11, fontWeight: '700', color: colors.primaryText },
   templateGrid: { flexDirection: 'row', gap: 8 },
   templateCard: {
+    ...surfaces.card(colors),
     flex: 1,
-    backgroundColor: colors.surface,
-    borderRadius: 14,
     padding: 8,
     gap: 6,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   templateCardSelected: { borderWidth: 2, borderColor: colors.primary },
   templateCheck: {
@@ -392,19 +387,13 @@ const useStyles = makeStyles((colors) => ({
   unavailableText: { flex: 1, color: colors.text, fontSize: 13 },
   dispatchGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   dispatchTile: {
+    ...surfaces.card(colors),
     flexBasis: '47%',
     flexGrow: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: colors.surface,
-    borderRadius: 14,
     padding: 12,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   dispatchTileDisabled: { opacity: 0.6 },
   dispatchIcon: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },

@@ -25,6 +25,7 @@ import { useInvoiceSettingsStore } from '@/state/invoiceSettingsStore';
 import { useInvoiceTypeStore } from '@/state/invoiceTypeStore';
 import { useSubscription } from '@/state/useSubscription';
 import { MIN_TOUCH_TARGET, spacing } from '@/theme/colors';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Dashboard'>;
@@ -212,11 +213,10 @@ const useStyles = makeStyles((colors) => ({
   errorText: { color: colors.danger, fontWeight: '600' },
   errorDetail: { color: colors.textMuted, fontSize: 12, textAlign: 'center' },
   usageCard: {
+    ...surfaces.card(colors),
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: colors.surface,
-    borderRadius: 14,
     padding: 14,
   },
   section: { gap: 10 },

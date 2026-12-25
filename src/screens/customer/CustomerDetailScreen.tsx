@@ -28,6 +28,7 @@ import { useInvoiceSettingsStore } from '@/state/invoiceSettingsStore';
 import { useInvoiceStore, type InvoiceWithStatus } from '@/state/invoiceStore';
 import { useInvoiceTypeStore } from '@/state/invoiceTypeStore';
 import { toast } from '@/state/toastStore';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CustomerDetail'>;
@@ -581,14 +582,8 @@ const useStyles = makeStyles((colors) => ({
   pressed: { opacity: 0.75 },
 
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
+    ...surfaces.card(colors),
     padding: 16,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
 
   profileRow: { flexDirection: 'row', gap: 12 },
@@ -665,6 +660,7 @@ const useStyles = makeStyles((colors) => ({
   },
   ctaPrimaryText: { color: colors.primaryText, fontWeight: '700', fontSize: 14 },
   ctaSecondary: {
+    ...surfaces.flat(colors),
     flex: 1,
     height: 48,
     borderRadius: 12,
@@ -678,6 +674,7 @@ const useStyles = makeStyles((colors) => ({
 
   iconRow: { flexDirection: 'row', gap: 10, flexWrap: 'wrap' },
   iconButton: {
+    ...surfaces.flat(colors),
     width: 44,
     height: 44,
     borderRadius: 12,
@@ -696,7 +693,7 @@ const useStyles = makeStyles((colors) => ({
     paddingVertical: 9,
     borderRadius: 10,
   },
-  tabActive: { backgroundColor: colors.surface, shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 4, elevation: 1 },
+  tabActive: { ...surfaces.raised(colors), backgroundColor: colors.surface },
   tabText: { fontSize: 13, fontWeight: '700', color: colors.textMuted },
   tabTextActive: { color: colors.primary },
   tabCount: { paddingHorizontal: 6, paddingVertical: 1, borderRadius: 999, backgroundColor: colors.background },
@@ -715,18 +712,12 @@ const useStyles = makeStyles((colors) => ({
   emptyText: { fontSize: 13, color: colors.textMuted },
 
   ledgerRow: {
+    ...surfaces.row(colors),
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 10,
-    backgroundColor: colors.surface,
-    borderRadius: 14,
     padding: 12,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   ledgerRowLeft: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 },
   ledgerIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },

@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { Text } from '@/components/shared/ScaledText';
 
 import type { DashboardSummary } from '@/domain/dashboard/types';
+import { surfaces } from '@/theme/surfaces';
 import { makeStyles, useTheme } from '@/theme/theme';
 
 interface Props {
@@ -68,11 +69,8 @@ function LegendItem({ color, label }: { color: string; label: string }) {
 
 const useStyles = makeStyles((colors) => ({
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: 14,
+    ...surfaces.card(colors),
     padding: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
     gap: 10,
   },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
